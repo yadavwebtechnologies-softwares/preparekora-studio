@@ -1,8 +1,7 @@
-
 /* ================================================================
    PREPAREKORA STUDIO
    Clean White UI | 8px Radius | Soft Grey Borders
-   Responsive Desktop + Mobile Navigation
+   Home + Workspace + PIN Access + Admin Dashboard
    ================================================================ */
 
 :root {
@@ -187,25 +186,9 @@ input, select, textarea {
   color: #fff;
 }
 
-.nav-lock-state {
-  min-height: 27px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 3px 10px;
-  margin-left: 3px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-soft);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
 
 /* ================================================================
-   MOBILE HAMBURGER
+   MOBILE NAVIGATION BUTTON
    ================================================================ */
 
 .nav-toggle {
@@ -230,12 +213,21 @@ input, select, textarea {
 
 
 /* ================================================================
-   MAIN LAYOUT
+   MAIN LAYOUT AND PAGE VISIBILITY
    ================================================================ */
 
 .main-content {
   width: 100%;
   min-height: calc(100vh - 130px);
+}
+
+.page-view {
+  display: none;
+}
+
+.page-view.active {
+  display: block;
+  animation: section-appear .22s ease;
 }
 
 .tool-section {
@@ -252,6 +244,7 @@ input, select, textarea {
     opacity: 0;
     transform: translateY(4px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -318,7 +311,9 @@ input, select, textarea {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  transition: border-color var(--transition), box-shadow var(--transition);
+  transition:
+    border-color var(--transition),
+    box-shadow var(--transition);
 }
 
 .panel:hover {
@@ -351,7 +346,188 @@ input, select, textarea {
 
 
 /* ================================================================
-   FORM GRID
+   HOME PAGE
+   ================================================================ */
+
+.home-workspace {
+  min-height: min(680px, calc(100vh - 130px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 45px;
+  padding-bottom: 65px;
+}
+
+.home-panel {
+  width: min(100%, 620px);
+  padding: 48px 42px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.home-panel .section-eyebrow {
+  margin-bottom: 13px;
+}
+
+.home-panel h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(27px, 5vw, 38px);
+  font-weight: 800;
+  letter-spacing: -1.2px;
+  line-height: 1.2;
+}
+
+.home-description {
+  max-width: 440px;
+  margin: 17px auto 25px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+#home-workspace-btn {
+  min-width: 180px;
+  min-height: 45px;
+  font-size: 13px;
+}
+
+
+/* ================================================================
+   WORKSPACE ACCESS PAGE
+   ================================================================ */
+
+.gate-workspace {
+  width: min(100% - 40px, 600px);
+  padding-top: 35px;
+  padding-bottom: 55px;
+}
+
+.gate-workspace > .page-heading {
+  align-items: center;
+}
+
+.gate-workspace > .page-heading .btn {
+  flex-shrink: 0;
+}
+
+.workspace-pin-panel {
+  width: min(100%, 420px);
+  padding: 25px;
+  margin: 20px auto 30px;
+}
+
+.workspace-pin-panel .panel-heading {
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.workspace-pin-panel .lock-icon {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.pin-display-field {
+  margin-bottom: 17px;
+}
+
+#workspace-pin-input {
+  min-height: 49px;
+  padding: 0 14px;
+  background: var(--surface-soft);
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: 8px;
+  cursor: default;
+}
+
+#workspace-pin-input:focus {
+  border-color: var(--border-strong);
+  box-shadow: none;
+}
+
+.workspace-pin-keypad {
+  width: min(100%, 285px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 0 auto 19px;
+}
+
+.workspace-pin-keypad button {
+  min-width: 0;
+  min-height: 55px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background var(--transition),
+    border-color var(--transition),
+    transform var(--transition);
+}
+
+.workspace-pin-keypad button:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.workspace-pin-keypad button:active {
+  transform: scale(.96);
+  background: var(--surface-hover);
+}
+
+.workspace-pin-keypad button.keypad-action {
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.workspace-pin-keypad button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+#workspace-pin-submit {
+  width: 100%;
+  min-height: 44px;
+}
+
+#workspace-pin-message,
+#workspace-pin-lockout {
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+#workspace-pin-lockout {
+  color: var(--danger);
+  font-weight: 650;
+}
+
+
+/* ================================================================
+   COMMON FORM GRID
    ================================================================ */
 
 .form-grid {
@@ -630,7 +806,7 @@ input, select, textarea {
 
 
 /* ================================================================
-   SETTINGS HEADING AND LOGIN
+   ADMIN LOGIN
    ================================================================ */
 
 .settings-login-panel {
@@ -669,41 +845,9 @@ input, select, textarea {
   margin-top: 3px;
 }
 
-.settings-data-message {
-  display: block;
-  margin: 15px auto 0;
-  max-width: 1120px;
-}
-
 
 /* ================================================================
-   MANAGEMENT HEADER
-   ================================================================ */
-
-.manager-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 18px 20px;
-  margin-bottom: 17px;
-}
-
-.manager-header h2 {
-  margin: 0 0 4px;
-  font-size: 16px;
-  font-weight: 750;
-}
-
-.manager-header p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-
-/* ================================================================
-   SUBJECT AND SUBTOPIC MANAGER
+   SETTINGS MANAGEMENT
    ================================================================ */
 
 .manager-grid {
@@ -729,6 +873,17 @@ input, select, textarea {
 .manager-card .form-actions {
   margin-top: 5px;
 }
+
+.settings-data-message {
+  display: block;
+  margin: 15px auto 0;
+  max-width: 1120px;
+}
+
+
+/* ================================================================
+   SUBJECT AND SUBTOPIC MANAGEMENT
+   ================================================================ */
 
 .list-heading {
   display: flex;
@@ -775,7 +930,9 @@ input, select, textarea {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: #fff;
-  transition: background var(--transition), border-color var(--transition);
+  transition:
+    background var(--transition),
+    border-color var(--transition);
 }
 
 .manager-item:hover {
@@ -840,7 +997,9 @@ input, select, textarea {
   font-size: 11px;
   font-weight: 650;
   cursor: pointer;
-  transition: background var(--transition), border-color var(--transition);
+  transition:
+    background var(--transition),
+    border-color var(--transition);
 }
 
 .manager-item-actions button:hover {
@@ -943,7 +1102,7 @@ input, select, textarea {
     height: 33px;
   }
 
-  .nav-toggle {
+  .nav-toggle:not([hidden]) {
     display: inline-flex;
   }
 
@@ -974,6 +1133,7 @@ input, select, textarea {
       opacity: 0;
       transform: translateY(-5px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
@@ -985,11 +1145,6 @@ input, select, textarea {
     min-height: 43px;
     padding: 0 13px;
     text-align: left;
-  }
-
-  .nav-lock-state {
-    align-self: flex-start;
-    margin: 4px 0 2px 2px;
   }
 
   .workspace {
@@ -1009,8 +1164,21 @@ input, select, textarea {
 
   .paper-form,
   .paper-summary,
-  .settings-login-panel {
+  .settings-login-panel,
+  .workspace-pin-panel {
     padding: 18px;
+  }
+
+  .home-workspace {
+    min-height: calc(100vh - 120px);
+  }
+
+  .home-panel {
+    padding: 37px 24px;
+  }
+
+  .gate-workspace {
+    width: calc(100% - 28px);
   }
 }
 
@@ -1059,16 +1227,6 @@ input, select, textarea {
     font-size: 12px;
   }
 
-  .manager-header {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 16px;
-  }
-
-  .manager-header .btn {
-    width: 100%;
-  }
-
   .manager-item-main {
     align-items: center;
   }
@@ -1084,6 +1242,23 @@ input, select, textarea {
 
   .id-preview {
     gap: 8px;
+  }
+
+  .gate-workspace > .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .gate-workspace > .page-heading .btn {
+    width: 100%;
+  }
+
+  .workspace-pin-keypad {
+    gap: 8px;
+  }
+
+  .workspace-pin-keypad button {
+    min-height: 52px;
   }
 }
 
@@ -1106,6 +1281,10 @@ input, select, textarea {
     width: calc(100% - 22px);
   }
 
+  .gate-workspace {
+    width: calc(100% - 22px);
+  }
+
   .page-heading h1 {
     font-size: 22px;
   }
@@ -1117,7 +1296,8 @@ input, select, textarea {
 
   .paper-form,
   .paper-summary,
-  .settings-login-panel {
+  .settings-login-panel,
+  .workspace-pin-panel {
     padding: 14px 12px;
   }
 
@@ -1128,6 +1308,18 @@ input, select, textarea {
   .manager-item-main {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .home-panel {
+    padding: 30px 17px;
+  }
+
+  .workspace-pin-keypad {
+    gap: 6px;
+  }
+
+  .workspace-pin-keypad button {
+    min-height: 48px;
   }
 }
 
@@ -1140,6 +1332,8 @@ input, select, textarea {
 
   .app-header,
   .app-footer,
+  #home-page,
+  #workspace-page,
   #tool-settings,
   .page-heading,
   .paper-form,
