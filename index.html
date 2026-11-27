@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,24 +6,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#ffffff">
 
-  <title>PrepareKora Studio — MCQ PDF Builder</title>
+  <title>PrepareKora Studio</title>
 
   <link rel="stylesheet" href="styles.css">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-
 </head>
 
 <body>
 
-  <!-- ================= HEADER ================= -->
+  <!-- HEADER -->
 
   <header class="app-header" id="header">
-
     <div class="header-inner">
 
-      <a href="#paper" class="brand" aria-label="PrepareKora Studio">
+      <a href="#home" class="brand" id="brand-home-link" aria-label="PrepareKora Studio Home">
         <span class="brand-mark">P</span>
         <span class="brand-name">PrepareKora <span>Studio</span></span>
       </a>
@@ -34,6 +33,7 @@
         aria-label="Open navigation"
         aria-expanded="false"
         aria-controls="studio-navigation"
+        hidden
       >
         <svg viewBox="0 0 24 24" width="22" height="22"
              fill="none" stroke="currentColor"
@@ -42,7 +42,7 @@
         </svg>
       </button>
 
-      <nav class="tool-tabs" id="studio-navigation" aria-label="Main navigation">
+      <nav class="tool-tabs" id="studio-navigation" aria-label="Studio navigation" hidden>
 
         <button
           class="tab active"
@@ -61,276 +61,40 @@
           Settings
         </button>
 
-        <button
-          class="tab nav-lock-button"
-          id="nav-lock-btn"
-          type="button"
-        >
-          Lock
-        </button>
-
-        <span class="nav-lock-state" id="nav-lock-state">
-          Locked
-        </span>
-
       </nav>
 
     </div>
-
   </header>
 
 
-  <!-- ================= MAIN CONTENT ================= -->
+  <!-- MAIN CONTENT -->
 
   <main class="main-content">
 
+    <!-- HOME PAGE -->
 
-    <!-- ==========================================================
-         CREATE FILE
-         ========================================================== -->
+    <section id="home-page" class="page-view active">
 
-    <section id="tool-paper" class="tool-section active">
+      <div class="workspace home-workspace">
 
-      <div class="workspace">
+        <div class="home-panel panel">
 
-        <div class="page-heading">
+          <span class="section-eyebrow">PREPAREKORA.IN</span>
 
-          <div>
-            <span class="section-eyebrow">PREPAREKORA STUDIO</span>
-            <h1>Create MCQ Paper</h1>
-            <p>Generate professional bilingual A4 question papers.</p>
-          </div>
+          <h1>PrepareKora Studio</h1>
 
-          <span class="page-tag">PDF BUILDER</span>
+          <p class="home-description">
+            A dedicated workspace for creating professional bilingual
+            MCQ question papers and managing your question paper settings.
+          </p>
 
-        </div>
-
-
-        <!-- PDF FORM -->
-
-        <div class="panel paper-form">
-
-          <div class="panel-heading">
-            <div>
-              <h2>Paper Details</h2>
-              <p>Configure your question paper.</p>
-            </div>
-          </div>
-
-
-          <div class="form-grid">
-
-            <!-- SUBJECT -->
-
-            <label class="form-field">
-              <span>Subject <span class="required">*</span></span>
-
-              <select id="paper-subject" required>
-                <option value="">— Select subject —</option>
-                <option value="Custom">Custom</option>
-              </select>
-            </label>
-
-
-            <!-- SUBTOPIC -->
-
-            <label class="form-field">
-              <span>Subtopic</span>
-
-              <select id="paper-subtopic" disabled>
-                <option value="">— Select subtopic —</option>
-              </select>
-            </label>
-
-
-            <!-- CUSTOM SUBJECT -->
-
-            <label class="form-field" id="paper-custom-wrap" hidden>
-              <span>Custom Subject <span class="required">*</span></span>
-
-              <input
-                id="paper-custom-subject"
-                type="text"
-                placeholder="Enter subject name"
-                autocomplete="off"
-              >
-            </label>
-
-
-            <!-- TITLE -->
-
-            <label class="form-field full">
-              <span>
-                Test Title
-                <small>(Optional — generated automatically if blank)</small>
-              </span>
-
-              <input
-                id="paper-title"
-                type="text"
-                placeholder="Enter test title"
-                autocomplete="off"
-              >
-            </label>
-
-
-            <!-- EXAM TYPE -->
-
-            <label class="form-field">
-              <span>Exam Type</span>
-
-              <input
-                id="paper-exam-type"
-                type="text"
-                placeholder="e.g. Mock Examination"
-                autocomplete="off"
-              >
-            </label>
-
-
-            <!-- EXAM NAME -->
-
-            <label class="form-field">
-              <span>Exam Name</span>
-
-              <input
-                id="paper-exam-name"
-                type="text"
-                placeholder="e.g. ADRE"
-                autocomplete="off"
-              >
-            </label>
-
-
-            <!-- QR URL -->
-
-            <label class="form-field full">
-              <span>QR Destination URL</span>
-
-              <input
-                id="paper-qr-url"
-                type="url"
-                placeholder="https://example.com"
-                autocomplete="url"
-              >
-            </label>
-
-          </div>
-
-
-          <!-- MT ID PREVIEW -->
-
-          <div id="paper-id-preview" class="id-preview" hidden>
-
-            <div>
-              <span class="preview-label">NEXT MT ID</span>
-              <strong id="paper-next-id">—</strong>
-            </div>
-
-            <span
-              id="paper-issued-count"
-              class="id-preview-issued"
-            ></span>
-
-          </div>
-
-
-          <!-- MCQ INPUT -->
-
-          <div class="input-section">
-
-            <div class="input-heading">
-              <label for="paper-input">Question Input</label>
-              <span>English + Assamese</span>
-            </div>
-
-            <textarea
-              id="paper-input"
-              spellcheck="false"
-              placeholder="Paste your bilingual MCQ questions here..."
-            ></textarea>
-
-          </div>
-
-
-          <!-- ACTION -->
-
-          <div class="form-actions">
-
-            <button
-              id="paper-create"
-              class="btn btn-primary"
-              type="button"
-            >
-              Create PDF
-            </button>
-
-            <span
-              id="paper-msg"
-              class="message"
-              role="status"
-              aria-live="polite"
-            ></span>
-
-          </div>
-
-        </div>
-
-
-        <!-- GENERATED PDF SUMMARY -->
-
-        <div
-          id="paper-summary"
-          class="panel paper-summary"
-          hidden
-        >
-
-          <div class="panel-heading">
-            <div>
-              <h2>PDF Ready</h2>
-              <p>Your question paper has been generated.</p>
-            </div>
-
-            <span class="status-label">Ready</span>
-          </div>
-
-
-          <dl class="summary-list">
-
-            <dt>MT ID</dt>
-            <dd id="sum-mtid">—</dd>
-
-            <dt>Subject</dt>
-            <dd id="sum-subject">—</dd>
-
-            <dt>Title</dt>
-            <dd id="sum-title">—</dd>
-
-            <dt>Questions</dt>
-            <dd id="sum-count">—</dd>
-
-          </dl>
-
-
-          <div class="form-actions">
-
-            <button
-              id="paper-open-pdf"
-              class="btn btn-primary"
-              type="button"
-            >
-              Open PDF
-            </button>
-
-            <button
-              id="paper-download-raster"
-              class="btn btn-secondary"
-              type="button"
-            >
-              Quick PDF
-            </button>
-
-          </div>
+          <button
+            id="home-workspace-btn"
+            class="btn btn-primary"
+            type="button"
+          >
+            Open Workspace
+          </button>
 
         </div>
 
@@ -339,32 +103,151 @@
     </section>
 
 
-    <!-- ==========================================================
-         SETTINGS
-         ========================================================== -->
+    <!-- WORKSPACE ACCESS PAGE -->
 
-    <section id="tool-settings" class="tool-section">
+    <section id="workspace-page" class="page-view" hidden>
 
-      <div class="workspace">
+      <div class="workspace gate-workspace">
 
         <div class="page-heading">
 
           <div>
-            <span class="section-eyebrow">WORKSPACE MANAGEMENT</span>
-            <h1>Settings</h1>
-            <p>Manage subjects, subtopics and Studio access.</p>
+            <span class="section-eyebrow">PREPAREKORA STUDIO</span>
+            <h1>Workspace Access</h1>
+            <p>Enter your workspace PIN to continue.</p>
           </div>
 
-          <span class="page-tag">ADMIN AREA</span>
+          <button
+            id="workspace-home-btn"
+            class="btn btn-secondary"
+            type="button"
+          >
+            Back to Home
+          </button>
 
         </div>
 
 
-        <!-- LOGIN PANEL -->
+        <!-- WORKSPACE PIN PANEL -->
+
+        <div
+          id="workspace-pin-panel"
+          class="panel workspace-pin-panel"
+        >
+
+          <div class="panel-heading">
+
+            <div class="lock-icon">
+              <svg viewBox="0 0 24 24" width="25" height="25"
+                   fill="none" stroke="currentColor"
+                   stroke-width="1.8" stroke-linecap="round"
+                   stroke-linejoin="round">
+                <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+                <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+              </svg>
+            </div>
+
+            <div>
+              <h2>Workspace Locked</h2>
+              <p>Enter your numeric access PIN.</p>
+            </div>
+
+          </div>
+
+
+          <label class="form-field pin-display-field">
+            <span>Workspace PIN</span>
+
+            <input
+              id="workspace-pin-input"
+              type="password"
+              inputmode="none"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              maxlength="12"
+              readonly
+              aria-label="Workspace PIN"
+              placeholder="Enter PIN using the keypad"
+            >
+          </label>
+
+
+          <!-- ON-SCREEN NUMERIC KEYPAD -->
+
+          <div
+            id="workspace-pin-keypad"
+            class="workspace-pin-keypad"
+            aria-label="Numeric keypad"
+          >
+
+            <button type="button" data-pin-key="1">1</button>
+            <button type="button" data-pin-key="2">2</button>
+            <button type="button" data-pin-key="3">3</button>
+
+            <button type="button" data-pin-key="4">4</button>
+            <button type="button" data-pin-key="5">5</button>
+            <button type="button" data-pin-key="6">6</button>
+
+            <button type="button" data-pin-key="7">7</button>
+            <button type="button" data-pin-key="8">8</button>
+            <button type="button" data-pin-key="9">9</button>
+
+            <button
+              type="button"
+              id="workspace-pin-clear"
+              class="keypad-action"
+            >
+              Clear
+            </button>
+
+            <button type="button" data-pin-key="0">0</button>
+
+            <button
+              type="button"
+              id="workspace-pin-backspace"
+              class="keypad-action"
+              aria-label="Delete last digit"
+            >
+              Delete
+            </button>
+
+          </div>
+
+
+          <button
+            id="workspace-pin-submit"
+            class="btn btn-primary login-submit"
+            type="button"
+          >
+            Continue
+          </button>
+
+
+          <p
+            id="workspace-pin-message"
+            class="message"
+            role="status"
+            aria-live="polite"
+          ></p>
+
+          <p
+            id="workspace-pin-lockout"
+            class="message"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></p>
+
+        </div>
+
+
+        <!-- ADMIN LOGIN PANEL -->
 
         <div
           id="settings-login-panel"
           class="panel settings-login-panel"
+          hidden
         >
 
           <div class="panel-heading login-heading">
@@ -380,8 +263,8 @@
             </div>
 
             <div>
-              <h2>Settings Locked</h2>
-              <p>Admin authentication is required to continue.</p>
+              <h2>Admin Login</h2>
+              <p>Verify your administrator credentials to open Studio.</p>
             </div>
 
           </div>
@@ -420,7 +303,7 @@
               class="btn btn-primary login-submit"
               type="submit"
             >
-              Unlock Settings
+              Sign In
             </button>
 
 
@@ -435,202 +318,584 @@
 
         </div>
 
+      </div>
 
-        <!-- MANAGEMENT PANEL -->
+    </section>
 
-        <div id="settings-manager-panel" hidden>
 
-          <div class="panel manager-header">
+    <!-- STUDIO DASHBOARD -->
+
+    <section id="studio-dashboard" class="page-view" hidden>
+
+
+      <!-- CREATE FILE -->
+
+      <section id="tool-paper" class="tool-section active">
+
+        <div class="workspace">
+
+          <div class="page-heading">
 
             <div>
-              <h2>Subject Management</h2>
-              <p>Changes are saved in Firebase Realtime Database.</p>
+              <span class="section-eyebrow">PREPAREKORA STUDIO</span>
+              <h1>Create MCQ Paper</h1>
+              <p>Generate professional bilingual A4 question papers.</p>
             </div>
 
-            <button
-              id="settings-lock-btn"
-              class="btn btn-secondary"
-              type="button"
+            <span class="page-tag">PDF BUILDER</span>
+
+          </div>
+
+
+          <!-- PDF FORM -->
+
+          <div class="panel paper-form">
+
+            <div class="panel-heading">
+              <div>
+                <h2>Paper Details</h2>
+                <p>Configure your question paper.</p>
+              </div>
+            </div>
+
+
+            <div class="form-grid">
+
+              <!-- SUBJECT -->
+
+              <label class="form-field">
+                <span>Subject <span class="required">*</span></span>
+
+                <select id="paper-subject" required>
+                  <option value="">— Select subject —</option>
+                  <option value="Custom">Custom</option>
+                </select>
+              </label>
+
+
+              <!-- SUBTOPIC -->
+
+              <label class="form-field">
+                <span>Subtopic</span>
+
+                <select id="paper-subtopic" disabled>
+                  <option value="">— Select subtopic —</option>
+                </select>
+              </label>
+
+
+              <!-- CUSTOM SUBJECT -->
+
+              <label class="form-field" id="paper-custom-wrap" hidden>
+                <span>Custom Subject <span class="required">*</span></span>
+
+                <input
+                  id="paper-custom-subject"
+                  type="text"
+                  placeholder="Enter subject name"
+                  autocomplete="off"
+                >
+              </label>
+
+
+              <!-- TITLE -->
+
+              <label class="form-field full">
+                <span>
+                  Test Title
+                  <small>(Optional — generated automatically if blank)</small>
+                </span>
+
+                <input
+                  id="paper-title"
+                  type="text"
+                  placeholder="Enter test title"
+                  autocomplete="off"
+                >
+              </label>
+
+
+              <!-- EXAM TYPE -->
+
+              <label class="form-field">
+                <span>Exam Type</span>
+
+                <input
+                  id="paper-exam-type"
+                  type="text"
+                  placeholder="e.g. Mock Examination"
+                  autocomplete="off"
+                >
+              </label>
+
+
+              <!-- EXAM NAME -->
+
+              <label class="form-field">
+                <span>Exam Name</span>
+
+                <input
+                  id="paper-exam-name"
+                  type="text"
+                  placeholder="e.g. ADRE"
+                  autocomplete="off"
+                >
+              </label>
+
+            </div>
+
+
+            <!-- GLOBAL QR URL COMPATIBILITY FIELD -->
+
+            <input
+              id="paper-qr-url"
+              type="hidden"
+              value=""
             >
-              Lock Settings
-            </button>
-
-          </div>
 
 
-          <div class="manager-grid">
+            <!-- MT ID PREVIEW -->
 
+            <div id="paper-id-preview" class="id-preview" hidden>
 
-            <!-- SUBJECT MANAGER -->
-
-            <div class="panel manager-card">
-
-              <div class="panel-heading">
-                <div>
-                  <h2>Subjects</h2>
-                  <p>Add, edit or delete subjects.</p>
-                </div>
+              <div>
+                <span class="preview-label">NEXT MT ID</span>
+                <strong id="paper-next-id">—</strong>
               </div>
 
-
-              <form id="subject-form">
-
-                <label class="form-field">
-                  <span>Subject Name</span>
-
-                  <input
-                    id="subject-name-input"
-                    type="text"
-                    placeholder="Enter subject name"
-                    autocomplete="off"
-                    maxlength="80"
-                    required
-                  >
-                </label>
-
-
-                <div class="form-actions">
-
-                  <button
-                    id="subject-save-btn"
-                    class="btn btn-primary"
-                    type="submit"
-                  >
-                    Add Subject
-                  </button>
-
-                  <button
-                    id="subject-cancel-edit"
-                    class="btn btn-secondary"
-                    type="button"
-                    hidden
-                  >
-                    Cancel
-                  </button>
-
-                </div>
-
-              </form>
-
-
-              <div class="list-heading">
-                <span>Saved Subjects</span>
-                <span id="subject-count" class="count">0</span>
-              </div>
-
-
-              <div
-                id="subject-list"
-                class="manager-list"
-                aria-live="polite"
-              >
-                <p class="empty-state">Loading subjects...</p>
-              </div>
+              <span
+                id="paper-issued-count"
+                class="id-preview-issued"
+              ></span>
 
             </div>
 
 
-            <!-- SUBTOPIC MANAGER -->
+            <!-- MCQ INPUT -->
 
-            <div class="panel manager-card">
+            <div class="input-section">
 
-              <div class="panel-heading">
-                <div>
-                  <h2>Subtopics</h2>
-                  <p>Manage topics within each subject.</p>
-                </div>
+              <div class="input-heading">
+                <label for="paper-input">Question Input</label>
+                <span>English + Assamese</span>
               </div>
 
+              <textarea
+                id="paper-input"
+                spellcheck="false"
+                placeholder="Paste your bilingual MCQ questions here..."
+              ></textarea>
 
-              <div class="selected-subject-info">
-                <span>Selected Subject</span>
-
-                <strong id="selected-subject-name">
-                  No subject selected
-                </strong>
-              </div>
-
-
-              <form id="subtopic-form">
-
-                <label class="form-field">
-                  <span>Subtopic Name</span>
-
-                  <input
-                    id="subtopic-name-input"
-                    type="text"
-                    placeholder="Enter subtopic name"
-                    autocomplete="off"
-                    maxlength="80"
-                    disabled
-                    required
-                  >
-                </label>
+            </div>
 
 
-                <div class="form-actions">
+            <!-- ACTION -->
 
-                  <button
-                    id="subtopic-save-btn"
-                    class="btn btn-primary"
-                    type="submit"
-                    disabled
-                  >
-                    Add Subtopic
-                  </button>
+            <div class="form-actions">
 
-                  <button
-                    id="subtopic-cancel-edit"
-                    class="btn btn-secondary"
-                    type="button"
-                    hidden
-                  >
-                    Cancel
-                  </button>
-
-                </div>
-
-              </form>
-
-
-              <div class="list-heading">
-                <span>Saved Subtopics</span>
-                <span id="subtopic-count" class="count">0</span>
-              </div>
-
-
-              <div
-                id="subtopic-list"
-                class="manager-list"
-                aria-live="polite"
+              <button
+                id="paper-create"
+                class="btn btn-primary"
+                type="button"
               >
-                <p class="empty-state">
-                  Select a subject to view subtopics.
-                </p>
-              </div>
+                Create PDF
+              </button>
+
+              <span
+                id="paper-msg"
+                class="message"
+                role="status"
+                aria-live="polite"
+              ></span>
 
             </div>
 
           </div>
 
 
-          <p
-            id="settings-data-message"
-            class="message settings-data-message"
-            role="status"
-            aria-live="polite"
-          ></p>
+          <!-- GENERATED PDF SUMMARY -->
+
+          <div
+            id="paper-summary"
+            class="panel paper-summary"
+            hidden
+          >
+
+            <div class="panel-heading">
+              <div>
+                <h2>PDF Ready</h2>
+                <p>Your question paper has been generated.</p>
+              </div>
+
+              <span class="status-label">Ready</span>
+            </div>
+
+
+            <dl class="summary-list">
+
+              <dt>MT ID</dt>
+              <dd id="sum-mtid">—</dd>
+
+              <dt>Subject</dt>
+              <dd id="sum-subject">—</dd>
+
+              <dt>Title</dt>
+              <dd id="sum-title">—</dd>
+
+              <dt>Questions</dt>
+              <dd id="sum-count">—</dd>
+
+            </dl>
+
+
+            <div class="form-actions">
+
+              <button
+                id="paper-open-pdf"
+                class="btn btn-primary"
+                type="button"
+              >
+                Open PDF
+              </button>
+
+              <button
+                id="paper-download-raster"
+                class="btn btn-secondary"
+                type="button"
+              >
+                Quick PDF
+              </button>
+
+            </div>
+
+          </div>
 
         </div>
 
-      </div>
+      </section>
+
+
+      <!-- SETTINGS -->
+
+      <section id="tool-settings" class="tool-section">
+
+        <div class="workspace">
+
+          <div class="page-heading">
+
+            <div>
+              <span class="section-eyebrow">WORKSPACE MANAGEMENT</span>
+              <h1>Settings</h1>
+              <p>Manage subjects, subtopics and workspace configuration.</p>
+            </div>
+
+            <span class="page-tag">ADMIN AREA</span>
+
+          </div>
+
+
+          <div id="settings-manager-panel">
+
+            <div class="manager-grid">
+
+
+              <!-- SUBJECT MANAGER -->
+
+              <div class="panel manager-card">
+
+                <div class="panel-heading">
+                  <div>
+                    <h2>Subjects</h2>
+                    <p>Add, edit or delete subjects.</p>
+                  </div>
+                </div>
+
+
+                <form id="subject-form">
+
+                  <label class="form-field">
+                    <span>Subject Name</span>
+
+                    <input
+                      id="subject-name-input"
+                      type="text"
+                      placeholder="Enter subject name"
+                      autocomplete="off"
+                      maxlength="80"
+                      required
+                    >
+                  </label>
+
+
+                  <div class="form-actions">
+
+                    <button
+                      id="subject-save-btn"
+                      class="btn btn-primary"
+                      type="submit"
+                    >
+                      Add Subject
+                    </button>
+
+                    <button
+                      id="subject-cancel-edit"
+                      class="btn btn-secondary"
+                      type="button"
+                      hidden
+                    >
+                      Cancel
+                    </button>
+
+                  </div>
+
+                </form>
+
+
+                <div class="list-heading">
+                  <span>Saved Subjects</span>
+                  <span id="subject-count" class="count">0</span>
+                </div>
+
+
+                <div
+                  id="subject-list"
+                  class="manager-list"
+                  aria-live="polite"
+                >
+                  <p class="empty-state">Loading subjects...</p>
+                </div>
+
+              </div>
+
+
+              <!-- SUBTOPIC MANAGER -->
+
+              <div class="panel manager-card">
+
+                <div class="panel-heading">
+                  <div>
+                    <h2>Subtopics</h2>
+                    <p>Manage topics within each subject.</p>
+                  </div>
+                </div>
+
+
+                <div class="selected-subject-info">
+                  <span>Selected Subject</span>
+
+                  <strong id="selected-subject-name">
+                    No subject selected
+                  </strong>
+                </div>
+
+
+                <form id="subtopic-form">
+
+                  <label class="form-field">
+                    <span>Subtopic Name</span>
+
+                    <input
+                      id="subtopic-name-input"
+                      type="text"
+                      placeholder="Enter subtopic name"
+                      autocomplete="off"
+                      maxlength="80"
+                      disabled
+                      required
+                    >
+                  </label>
+
+
+                  <div class="form-actions">
+
+                    <button
+                      id="subtopic-save-btn"
+                      class="btn btn-primary"
+                      type="submit"
+                      disabled
+                    >
+                      Add Subtopic
+                    </button>
+
+                    <button
+                      id="subtopic-cancel-edit"
+                      class="btn btn-secondary"
+                      type="button"
+                      hidden
+                    >
+                      Cancel
+                    </button>
+
+                  </div>
+
+                </form>
+
+
+                <div class="list-heading">
+                  <span>Saved Subtopics</span>
+                  <span id="subtopic-count" class="count">0</span>
+                </div>
+
+
+                <div
+                  id="subtopic-list"
+                  class="manager-list"
+                  aria-live="polite"
+                >
+                  <p class="empty-state">
+                    Select a subject to view subtopics.
+                  </p>
+                </div>
+
+              </div>
+
+
+              <!-- GLOBAL QR URL SETTINGS -->
+
+              <div class="panel manager-card">
+
+                <div class="panel-heading">
+                  <div>
+                    <h2>QR Code Destination</h2>
+                    <p>Set one URL for QR codes in all generated PDFs.</p>
+                  </div>
+                </div>
+
+
+                <form id="qr-url-form">
+
+                  <label class="form-field">
+                    <span>QR Destination URL</span>
+
+                    <input
+                      id="settings-qr-url-input"
+                      type="url"
+                      placeholder="https://example.com"
+                      autocomplete="url"
+                      required
+                    >
+                  </label>
+
+
+                  <div class="form-actions">
+
+                    <button
+                      id="qr-url-save-btn"
+                      class="btn btn-primary"
+                      type="submit"
+                    >
+                      Save QR URL
+                    </button>
+
+                  </div>
+
+
+                  <p
+                    id="qr-url-message"
+                    class="message"
+                    role="status"
+                    aria-live="polite"
+                  ></p>
+
+                </form>
+
+              </div>
+
+
+              <!-- WORKSPACE PIN SETTINGS -->
+
+              <div class="panel manager-card">
+
+                <div class="panel-heading">
+                  <div>
+                    <h2>Workspace PIN</h2>
+                    <p>Change the PIN required to enter the workspace.</p>
+                  </div>
+                </div>
+
+
+                <form id="workspace-pin-form">
+
+                  <label class="form-field">
+                    <span>New Workspace PIN</span>
+
+                    <input
+                      id="settings-workspace-pin-new"
+                      type="password"
+                      inputmode="numeric"
+                      autocomplete="new-password"
+                      placeholder="Enter new numeric PIN"
+                      minlength="4"
+                      maxlength="12"
+                      pattern="[0-9]{4,12}"
+                      required
+                    >
+                  </label>
+
+
+                  <label class="form-field">
+                    <span>Confirm New PIN</span>
+
+                    <input
+                      id="settings-workspace-pin-confirm"
+                      type="password"
+                      inputmode="numeric"
+                      autocomplete="new-password"
+                      placeholder="Confirm new PIN"
+                      minlength="4"
+                      maxlength="12"
+                      pattern="[0-9]{4,12}"
+                      required
+                    >
+                  </label>
+
+
+                  <div class="form-actions">
+
+                    <button
+                      id="workspace-pin-save-btn"
+                      class="btn btn-primary"
+                      type="submit"
+                    >
+                      Update Workspace PIN
+                    </button>
+
+                  </div>
+
+
+                  <p
+                    id="workspace-pin-settings-message"
+                    class="message"
+                    role="status"
+                    aria-live="polite"
+                  ></p>
+
+                </form>
+
+              </div>
+
+            </div>
+
+
+            <p
+              id="settings-data-message"
+              class="message settings-data-message"
+              role="status"
+              aria-live="polite"
+            ></p>
+
+          </div>
+
+        </div>
+
+      </section>
 
     </section>
 
   </main>
 
 
-  <!-- ================= FOOTER ================= -->
+  <!-- FOOTER -->
 
   <footer class="app-footer">
 
@@ -642,7 +907,7 @@
   </footer>
 
 
-  <!-- ================= SCRIPTS ================= -->
+  <!-- SCRIPTS -->
 
   <script src="state.js"></script>
   <script src="mcq.js"></script>
