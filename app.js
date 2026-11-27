@@ -1,12 +1,6 @@
 /* ================================================================
-   app.js — PrepareKora Studio shell
-
-   Responsibilities:
-     • Create File and Settings navigation
-     • Hamburger menu on small screens only
-     • Desktop horizontal navigation
-     • URL hash synchronization
-     • Mobile navigation auto-close
+   PREPAREKORA STUDIO
+   Main application controller
    ================================================================ */
 
 (function initApp(global, document){
@@ -15,64 +9,132 @@
   const TABS = ['paper', 'settings'];
   const DEFAULT_TAB = 'paper';
 
-  const tabButtons = Array.prototype.slice.call(
-    document.querySelectorAll('.tool-tabs button[data-tool]')
-  );
-
   const sections = {
     paper: document.getElementById('tool-paper'),
     settings: document.getElementById('tool-settings')
   };
 
-  const navToggle = document.getElementById('nav-toggle');
-  const navigation = document.getElementById('studio-navigation');
+  const tabButtons = Array.prototype.slice.call(
+    document.querySelectorAll('.tool-tabs button[data-tool]')
+  );
 
-  if(!tabButtons.length || !sections.paper || !sections.settings) return;
+  const navigation = document.getElementById('studio-navigation');
+  const burger = document.getElementById('nav-toggle');
+  const header = document.getElementById('header');
+
+  const loginPanel = document.getElementById('settings-login-panel');
+  const managerPanel = document.getElementById('settings-manager-panel');
+  const lockState = document.getElementById('nav-lock-state');
+  const lockButton = document.getElementById('nav-lock-btn');
+
+  const loginForm = document.getElementById('settings-login-form');
+  const authMessage = document.getElementById('settings-auth-message');
 
   let currentTab = null;
+  let settingsUnlocked = false;
 
 
-  /* ================= TAB HELPERS ================= */
+  /* ================= HELPERS ================= */
+
+  function getElement(id){
+    return document.getElementById(id);
+  }
+
+  function isMobile(){
+    return global.matchMedia('(max-width: 760px)').matches;
+  }
 
   function normalizeTab(name){
     return TABS.indexOf(name) >= 0 ? name : DEFAULT_TAB;
   }
 
   function readHash(){
-    const raw = String(global.location.hash || '').replace(/^#\/?/, '');
-    return normalizeTab(raw || DEFAULT_TAB);
+    const hash = String(global.location.hash || '').replace(/^#\/?/, '');
+    return normalizeTab(hash);
   }
 
 
   /* ================= MOBILE NAVIGATION ================= */
 
-  function isMobile(){
-    return global.matchMedia('(max-width: 600px)').matches;
-  }
-
   function openNavigation(){
-    if(!navigation || !navToggle || !isMobile()) return;
+    if(!navigation || !burger || !isMobile()) return;
 
     navigation.classList.add('open');
-    navToggle.setAttribute('aria-expanded', 'true');
-    navToggle.setAttribute('aria-label', 'Close navigation');
+
+    burger.setAttribute('aria-expanded', 'true');
+    burger.setAttribute('aria-label', 'Close menu');
   }
 
   function closeNavigation(){
-    if(!navigation || !navToggle) return;
+    if(!navigation || !burger) return;
 
     navigation.classList.remove('open');
-    navToggle.setAttribute('aria-expanded', 'false');
-    navToggle.setAttribute('aria-label', 'Open navigation');
+
+    burger.setAttribute('aria-expanded', 'false');
+    burger.setAttribute('aria-label', 'Open menu');
   }
 
   function toggleNavigation(){
-    if(!navigation || !navToggle || !isMobile()) return;
+    if(!navigation || !burger || !isMobile()) return;
 
     if(navigation.classList.contains('open')){
       closeNavigation();
     } else {
       openNavigation();
+    }
+  }
+
+
+  /* ================= SETTINGS LOCK STATE ================= */
+
+  function setSettingsUnlocked(unlocked){
+    settingsUnlocked = Boolean(unlocked);
+
+    if(loginPanel){
+      loginPanel.hidden = settingsUnlocked;
+    }
+
+    if(managerPanel){
+      managerPanel.hidden = !settingsUnlocked;
+    }
+
+    if(lockState){
+      lockState.textContent = settingsUnlocked ? 'Unlocked' : 'Locked';
+    }
+
+    if(lockButton){
+      lockButton.disabled = !settingsUnlocked;
+    }
+
+    global.dispatchEvent(new CustomEvent(
+      'pk:settingslockchanged',
+      {
+        detail: {
+          unlocked: settingsUnlocked
+        }
+      }
+    ));
+  }
+
+  async function lockSettings(){
+    if(!settingsUnlocked) return;
+
+    try{
+      if(
+        global.PKSettings &&
+        typeof global.PKSettings.lock === 'function'
+      ){
+        await global.PKSettings.lock();
+      } else {
+        setSettingsUnlocked(false);
+      }
+
+      global.dispatchEvent(
+        new CustomEvent('pk:settings-lockrequested')
+      );
+
+    }catch(error){
+      console.error('[PrepareKora] Settings lock error:', error);
     }
   }
 
@@ -83,11 +145,6 @@
     options = options || {};
 
     const tab = normalizeTab(name);
-
-    if(tab === currentTab && !options.force){
-      closeNavigation();
-      return;
-    }
 
     TABS.forEach(function(key){
       const active = key === tab;
@@ -115,13 +172,13 @@
     closeNavigation();
 
     if(!options.silentHash){
-      const newHash = '#' + tab;
+      const hash = '#' + tab;
 
-      if(global.location.hash !== newHash){
+      if(global.location.hash !== hash){
         try{
-          global.history.replaceState(null, '', newHash);
-        }catch(e){
-          global.location.hash = newHash;
+          global.history.replaceState(null, '', hash);
+        }catch(error){
+          global.location.hash = hash;
         }
       }
     }
@@ -132,7 +189,190 @@
         behavior: 'smooth'
       });
     }
+
+    return true;
   }
+
+
+  /* ================= CREATE AND SETTINGS BUTTONS ================= */
+
+  function openCreate(){
+    setTab('paper');
+
+    const workspace = getElement('pdf-workspace');
+
+    if(workspace){
+      workspace.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }
+  }
+
+  function openSettings(){
+    setTab('settings');
+  }
+
+  const heroCreate = getElement('hero-create-btn');
+  const heroSettings = getElement('hero-settings-btn');
+
+  if(heroCreate){
+    heroCreate.addEventListener('click', openCreate);
+  }
+
+  if(heroSettings){
+    heroSettings.addEventListener('click', openSettings);
+  }
+
+
+  /* ================= LOGIN FORM ================= */
+
+  if(loginForm){
+    loginForm.addEventListener('submit', async function(event){
+      event.preventDefault();
+
+      if(authMessage){
+        authMessage.textContent = '';
+        authMessage.classList.remove('success');
+      }
+
+      try{
+        if(
+          !global.PKSettings ||
+          typeof global.PKSettings.unlock !== 'function'
+        ){
+          throw new Error(
+            'Firebase Authentication is not connected yet.'
+          );
+        }
+
+        const email = getElement('settings-admin-email').value.trim();
+        const password = getElement('settings-admin-password').value;
+
+        await global.PKSettings.unlock(email, password);
+
+      }catch(error){
+        console.error('[PrepareKora] Authentication:', error);
+
+        if(authMessage){
+          authMessage.textContent =
+            error.message || 'Unable to unlock Settings.';
+        }
+      }
+    });
+  }
+
+
+  /* ================= LOCK BUTTON ================= */
+
+  if(lockButton){
+    lockButton.addEventListener('click', lockSettings);
+  }
+
+  const settingsLockButton = getElement('settings-lock-btn');
+
+  if(settingsLockButton){
+    settingsLockButton.addEventListener('click', lockSettings);
+  }
+
+
+  /* ================= HAMBURGER ================= */
+
+  if(burger){
+    burger.addEventListener('click', function(event){
+      event.stopPropagation();
+      toggleNavigation();
+    });
+  }
+
+  tabButtons.forEach(function(button){
+    button.addEventListener('click', function(){
+      setTab(button.dataset.tool);
+    });
+  });
+
+  document.addEventListener('click', function(event){
+    if(
+      navigation &&
+      burger &&
+      navigation.classList.contains('open') &&
+      !navigation.contains(event.target) &&
+      !burger.contains(event.target)
+    ){
+      closeNavigation();
+    }
+  });
+
+  document.addEventListener('keydown', function(event){
+    if(event.key === 'Escape'){
+      closeNavigation();
+    }
+  });
+
+  global.addEventListener('resize', function(){
+    if(!isMobile()){
+      closeNavigation();
+    }
+  });
+
+
+  /* ================= HEADER SCROLL EFFECT ================= */
+
+  function updateHeader(){
+    if(!header) return;
+
+    header.classList.toggle(
+      'scrolled',
+      global.scrollY > 8
+    );
+  }
+
+  global.addEventListener('scroll', updateHeader, {
+    passive: true
+  });
+
+  updateHeader();
+
+
+  /* ================= REVEAL ANIMATIONS ================= */
+
+  const revealItems = document.querySelectorAll('.reveal');
+
+  if('IntersectionObserver' in global){
+    const observer = new IntersectionObserver(
+      function(entries){
+        entries.forEach(function(entry){
+          if(entry.isIntersecting){
+            entry.target.classList.add('in');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        threshold: 0.08,
+        rootMargin: '0px 0px -35px 0px'
+      }
+    );
+
+    revealItems.forEach(function(element){
+      observer.observe(element);
+    });
+
+  } else {
+    revealItems.forEach(function(element){
+      element.classList.add('in');
+    });
+  }
+
+
+  /* ================= HASH ROUTING ================= */
+
+  global.addEventListener('hashchange', function(){
+    setTab(readHash(), {
+      silentHash: true,
+      scroll: false
+    });
+  });
 
 
   /* ================= PUBLIC API ================= */
@@ -146,77 +386,32 @@
       return currentTab;
     },
 
-    openNavigation: openNavigation,
+    openCreate: openCreate,
 
-    closeNavigation: closeNavigation
+    openSettings: openSettings,
+
+    closeNavigation: closeNavigation,
+
+    setSettingsUnlocked: setSettingsUnlocked,
+
+    isSettingsUnlocked: function(){
+      return settingsUnlocked;
+    },
+
+    lockSettings: lockSettings
   };
 
 
-  /* ================= HAMBURGER BUTTON ================= */
-
-  if(navToggle){
-    navToggle.addEventListener('click', toggleNavigation);
-  }
-
-
-  /* ================= NAVIGATION BUTTONS ================= */
-
-  tabButtons.forEach(function(button){
-    button.addEventListener('click', function(){
-      setTab(button.dataset.tool);
-    });
-  });
-
-
-  /* ================= OUTSIDE CLICK ================= */
-
-  document.addEventListener('click', function(event){
-    if(!navigation || !navToggle || !navigation.classList.contains('open')){
-      return;
-    }
-
-    if(
-      !navigation.contains(event.target) &&
-      !navToggle.contains(event.target)
-    ){
-      closeNavigation();
-    }
-  });
-
-
-  /* ================= KEYBOARD SUPPORT ================= */
-
-  document.addEventListener('keydown', function(event){
-    if(event.key === 'Escape'){
-      closeNavigation();
-    }
-  });
-
-
-  /* ================= RESPONSIVE RESIZE ================= */
-
-  global.addEventListener('resize', function(){
-    if(!isMobile()){
-      closeNavigation();
-    }
-  });
-
-
-  /* ================= HASH ROUTING ================= */
-
-  global.addEventListener('hashchange', function(){
-    setTab(readHash(), {
-      silentHash: true
-    });
-  });
-
-
   /* ================= INITIALIZATION ================= */
+
+  setSettingsUnlocked(false);
 
   setTab(readHash(), {
     force: true,
     silentHash: true,
     scroll: false
   });
+
+  console.info('PrepareKora Studio frontend initialized.');
 
 })(window, document);
