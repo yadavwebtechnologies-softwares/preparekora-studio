@@ -5,21 +5,28 @@
     const s = String(raw == null ? '' : raw);
     let en = s.trim();
     let as = '';
+
     if(s.indexOf('|') !== -1){
       const i = s.indexOf('|');
       en = s.slice(0, i).trim();
       as = s.slice(i + 1).trim();
     } else {
       const m = en.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
-      if(m){ en = m[1].trim(); as = m[2].trim(); }
+      if(m){
+        en = m[1].trim();
+        as = m[2].trim();
+      }
     }
+
     return { en: en, as: as };
   }
 
   function emptyOptions(){
     return [
-      { en: '', as: '' }, { en: '', as: '' },
-      { en: '', as: '' }, { en: '', as: '' }
+      { en: '', as: '' },
+      { en: '', as: '' },
+      { en: '', as: '' },
+      { en: '', as: '' }
     ];
   }
 
@@ -31,7 +38,11 @@
 
     function flush(){
       if(!cur) return;
-      const filled = cur.options.filter(function(o){ return o && o.en; }).length;
+
+      const filled = cur.options.filter(function(o){
+        return o && o.en;
+      }).length;
+
       if(cur.qEn && filled >= 2) questions.push(cur);
       cur = null;
     }
@@ -39,46 +50,78 @@
     for(let li = 0; li < lines.length; li++){
       const line = String(lines[li]).trim();
       if(!line) continue;
+
       let m;
 
       if((m = line.match(/^title\s*[:\-|]\s*(.+)$/i))){
         if(!title) title = splitBi(m[1]).en;
         continue;
       }
+
       if((m = line.match(/^q\s*\(\s*as\s*\)\s*[:\-|]\s*(.+)$/i))){
         if(cur) cur.qAs = String(m[1]).trim();
         continue;
       }
+
       if((m = line.match(/^(?:q|question)\s*[:\-|]\s*(.+)$/i))){
         flush();
+
         const b = splitBi(m[1]);
-        cur = { qEn: b.en, qAs: b.as, options: emptyOptions(), answer: null };
+
+        cur = {
+          qEn: b.en,
+          qAs: b.as,
+          options: emptyOptions(),
+          answer: null
+        };
+
         continue;
       }
+
       if((m = line.match(/^(?:ans|answer|correct)\s*[:\-|]?\s*([A-Da-d])\b/i))){
         if(cur) cur.answer = m[1].toUpperCase();
         continue;
       }
-      if((m = line.match(/^([A-Da-d])\s*[\)\.\:]\s*(.+)$/))){
+
+      if((m = line.match(/^([A-Da-d])\s*[)\.:]\s*(.+)$/))){
         if(!cur) continue;
+
         const idx = 'ABCD'.indexOf(m[1].toUpperCase());
+
         if(idx >= 0){
           const b = splitBi(m[2]);
-          cur.options[idx] = { en: b.en, as: b.as };
+          cur.options[idx] = {
+            en: b.en,
+            as: b.as
+          };
         }
+
         continue;
       }
     }
+
     flush();
-    return { title: title, questions: questions };
+
+    return {
+      title: title,
+      questions: questions
+    };
   }
-  
-const JYOTIRUPA_FONT_URL = new URL(
-  'fonts/Jyotirupa.ttf',
-  document.baseURI
-).href;
+
+  const JYOTIRUPA_FONT_URL = new URL(
+    'fonts/Jyotirupa.ttf',
+    document.baseURI
+  ).href;
 
   const PDF_CSS = `
+  @font-face {
+    font-family: "Jyotirupa";
+    src: url("${JYOTIRUPA_FONT_URL}") format("truetype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: block;
+  }
+
   .pk-pdf-root { position: fixed; left: -10000px; top: 0; z-index: -1; pointer-events: none; }
   .pk-pdf-root, .pk-pdf-root * { box-sizing: border-box; }
   .pk-pdf-root .sheet {
@@ -145,7 +188,8 @@ const JYOTIRUPA_FONT_URL = new URL(
     font-family: "Times New Roman", Times, serif;
   }
   .pk-pdf-root .language-card.assamese {
-    font-family: "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", sans-serif;
+    font-family: "Jyotirupa", sans-serif;
+    font-synthesis: weight;
   }
   .pk-pdf-root .question {
     font-size: 11pt; font-weight: 700; line-height: 1.35;
@@ -189,15 +233,23 @@ const JYOTIRUPA_FONT_URL = new URL(
 
   function ensurePdfStyles(){
     if(document.getElementById('pk-pdf-styles')) return;
+
     const style = document.createElement('style');
     style.id = 'pk-pdf-styles';
     style.textContent = PDF_CSS;
+
     document.head.appendChild(style);
   }
 
   function escHtml(s){
     return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
-      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+      return {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[c];
     });
   }
 
@@ -209,33 +261,51 @@ const JYOTIRUPA_FONT_URL = new URL(
 
   function getQRUrl(){
     const paperInput = document.getElementById('paper-qr-url');
-    if(paperInput && paperInput.value.trim()) return paperInput.value.trim();
+
+    if(paperInput && paperInput.value.trim()){
+      return paperInput.value.trim();
+    }
+
     try{
       const stored = localStorage.getItem('pk.qrDefault');
       if(stored && stored.trim()) return stored.trim();
     }catch(e){}
+
     return 'https://chat.whatsapp.com/DLrcA98MrlYKOeZ5DMeN5Z?s=cl&p=a&iam=2';
   }
 
   function buildLanguageCard(q, number, lang){
     const isEn = lang === 'en';
+
     const card = document.createElement('div');
     card.className = 'language-card ' + (isEn ? 'english' : 'assamese');
+
     const qText = isEn ? (q.qEn || '') : (q.qAs || '');
-    const numText = isEn ? 'Q' + number + '.' : 'প্ৰশ্ন ' + assameseNumber(number) + '.';
+
+    const numText = isEn
+      ? 'Q' + number + '.'
+      : 'প্ৰশ্ন ' + assameseNumber(number) + '.';
 
     const optsHtml = q.options.map(function(opt, i){
       const letter = 'ABCD'[i];
-      const text = isEn ? ((opt && opt.en) || '') : ((opt && opt.as) || '');
+      const text = isEn
+        ? ((opt && opt.en) || '')
+        : ((opt && opt.as) || '');
+
       return '<div class="option"><b class="option-label">' + letter + '.</b><span>' +
-             escHtml(text) + '</span></div>';
+        escHtml(text) + '</span></div>';
     }).join('');
 
     let answerHtml = '';
+
     if(q.answer && 'ABCD'.indexOf(q.answer) >= 0){
       const idx = 'ABCD'.indexOf(q.answer);
       const opt = q.options[idx] || { en: '', as: '' };
-      const ansText = isEn ? (opt.en || '') : (opt.as || '');
+
+      const ansText = isEn
+        ? (opt.en || '')
+        : (opt.as || '');
+
       answerHtml = isEn
         ? 'Correct: ' + q.answer + '. ' + escHtml(ansText)
         : 'শুদ্ধ উত্তৰ: ' + q.answer + '. ' + escHtml(ansText);
@@ -246,14 +316,17 @@ const JYOTIRUPA_FONT_URL = new URL(
         escHtml(qText) + '</div>' +
       '<div class="options">' + optsHtml + '</div>' +
       (answerHtml ? '<div class="answer">' + answerHtml + '</div>' : '');
+
     return card;
   }
 
   function buildQuestionPair(q, number){
     const pair = document.createElement('div');
     pair.className = 'question-pair';
+
     pair.appendChild(buildLanguageCard(q, number, 'en'));
     pair.appendChild(buildLanguageCard(q, number, 'as'));
+
     return pair;
   }
 
@@ -263,58 +336,87 @@ const JYOTIRUPA_FONT_URL = new URL(
 
     const header = document.createElement('header');
     header.className = 'page-header';
+
     header.innerHTML =
       '<span class="header-brand">Preparekora<span class="in">.in</span></span>' +
       '<span class="header-subject">' + escHtml(testData.subject) + '</span>' +
       '<span class="header-id">MT ID: ' + escHtml(testData.mtId) + '</span>' +
       '<img class="header-qr" alt="QR" crossOrigin="anonymous" />';
+
     const qrImg = header.querySelector('.header-qr');
+
     qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=' +
-                encodeURIComponent(qrUrl);
+      encodeURIComponent(qrUrl);
+
     sheet.appendChild(header);
 
     const grid = document.createElement('main');
     grid.className = 'question-grid';
+
     questions.forEach(function(q, i){
       grid.appendChild(buildQuestionPair(q, startIndex + i + 1));
     });
+
     sheet.appendChild(grid);
 
     const footer = document.createElement('footer');
     footer.className = 'page-footer';
+
     footer.innerHTML =
       '<span class="footer-brand">PREPAREKORA.IN</span>' +
       '<span class="footer-subject">' + escHtml(String(testData.subject || '').toUpperCase()) + '</span>' +
       '<span class="footer-page">' +
         String(pageNum).padStart(2, '0') + ' / ' + String(totalPages).padStart(2, '0') +
       '</span>';
+
     sheet.appendChild(footer);
 
     return sheet;
   }
 
-  async function waitForFonts(){
-    if(!document.fonts || !document.fonts.ready) return;
-    try{
-      await document.fonts.ready;
-      await Promise.all([
-        document.fonts.load('400 12px "Noto Sans Bengali"'),
-        document.fonts.load('700 12px "Noto Sans Bengali"'),
-        document.fonts.load('400 12px "Hind Siliguri"'),
-        document.fonts.load('500 12px "Hind Siliguri"'),
-        document.fonts.load('600 12px "Hind Siliguri"'),
-        document.fonts.load('700 12px "Hind Siliguri"')
-      ]);
-    }catch(e){}
+  async function waitForFonts(fontSet){
+    const fonts = fontSet || document.fonts;
+
+    if(!fonts || typeof fonts.load !== 'function'){
+      throw new Error('Custom font loading is not supported.');
+    }
+
+    const sample = 'অসমীয়া ভাষাৰ আখৰ ৰ ৱ';
+
+    const loadedFaces = await fonts.load(
+      '400 12px "Jyotirupa"',
+      sample
+    );
+
+    await fonts.ready;
+
+    const found = loadedFaces.some(function(face){
+      return String(face.family).replace(/["']/g, '') === 'Jyotirupa';
+    });
+
+    if(!found || !fonts.check('400 12px "Jyotirupa"', sample)){
+      throw new Error(
+        'Jyotirupa font failed to load. Check fonts/Jyotirupa.ttf.'
+      );
+    }
   }
 
   function waitForImages(root){
     const imgs = Array.prototype.slice.call(root.querySelectorAll('img'));
+
     return Promise.all(imgs.map(function(img){
       return new Promise(function(resolve){
         if(img.complete && img.naturalWidth > 0) return resolve();
-        img.onload  = function(){ resolve(); };
-        img.onerror = function(){ img.style.visibility = 'hidden'; resolve(); };
+
+        img.onload = function(){
+          resolve();
+        };
+
+        img.onerror = function(){
+          img.style.visibility = 'hidden';
+          resolve();
+        };
+
         setTimeout(resolve, 8000);
       });
     }));
@@ -329,25 +431,42 @@ const JYOTIRUPA_FONT_URL = new URL(
     const qrUrl = getQRUrl();
 
     const sheetsHtml = [];
+
     for(let p = 0; p < totalPages; p++){
       const slice = testData.questions.slice(p * perPage, (p + 1) * perPage);
-      const sheet = buildSheet(testData, slice, p * perPage, p + 1, totalPages, qrUrl);
+
+      const sheet = buildSheet(
+        testData,
+        slice,
+        p * perPage,
+        p + 1,
+        totalPages,
+        qrUrl
+      );
+
       sheetsHtml.push(sheet.outerHTML);
     }
 
-    if(typeof onProgress === 'function') onProgress('preparing');
+    if(typeof onProgress === 'function'){
+      onProgress('preparing');
+    }
 
     const iframe = document.createElement('iframe');
+
     iframe.setAttribute('aria-hidden', 'true');
-    iframe.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;pointer-events:none;';
+
+    iframe.style.cssText =
+      'position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;pointer-events:none;';
+
     document.body.appendChild(iframe);
 
     const idoc = iframe.contentDocument || iframe.contentWindow.document;
+
     idoc.open();
+
     idoc.write(
       '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
       '<title>' + escHtml(testData.title || 'MCQ Paper') + '</title>' +
-      '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">' +
       '<style>' +
         '@page { size: A4 portrait; margin: 0; }' +
         'html, body { margin: 0; padding: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
@@ -359,36 +478,63 @@ const JYOTIRUPA_FONT_URL = new URL(
         sheetsHtml.join('') +
       '</div></body></html>'
     );
+
     idoc.close();
 
-    try{ await idoc.fonts.ready; }catch(e){}
+    await waitForFonts(idoc.fonts);
 
     const imgs = Array.prototype.slice.call(idoc.querySelectorAll('img'));
+
     await Promise.all(imgs.map(function(img){
       return new Promise(function(resolve){
         if(img.complete && img.naturalWidth > 0) return resolve();
+
         img.onload = resolve;
-        img.onerror = function(){ img.style.visibility = 'hidden'; resolve(); };
+
+        img.onerror = function(){
+          img.style.visibility = 'hidden';
+          resolve();
+        };
+
         setTimeout(resolve, 6000);
       });
     }));
 
-    await new Promise(function(r){ setTimeout(r, 250); });
+    await new Promise(function(r){
+      setTimeout(r, 250);
+    });
 
-    if(typeof onProgress === 'function') onProgress('printing');
-    try{ iframe.contentWindow.focus(); }catch(e){}
+    if(typeof onProgress === 'function'){
+      onProgress('printing');
+    }
+
+    try{
+      iframe.contentWindow.focus();
+    }catch(e){}
+
     iframe.contentWindow.print();
 
     const cleanup = function(){
-      if(iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      if(iframe.parentNode){
+        iframe.parentNode.removeChild(iframe);
+      }
     };
-    try{ iframe.contentWindow.addEventListener('afterprint', cleanup); }catch(e){}
+
+    try{
+      iframe.contentWindow.addEventListener('afterprint', cleanup);
+    }catch(e){}
+
     setTimeout(cleanup, 90000);
   }
 
   async function generateRasterPDF(testData, onProgress){
-    if(typeof global.html2canvas !== 'function') throw new Error('Rendering library not loaded. Refresh page.');
-    if(!global.jspdf || !global.jspdf.jsPDF) throw new Error('PDF library not loaded. Refresh page.');
+    if(typeof global.html2canvas !== 'function'){
+      throw new Error('Rendering library not loaded. Refresh page.');
+    }
+
+    if(!global.jspdf || !global.jspdf.jsPDF){
+      throw new Error('PDF library not loaded. Refresh page.');
+    }
 
     ensurePdfStyles();
 
@@ -399,18 +545,38 @@ const JYOTIRUPA_FONT_URL = new URL(
 
     const root = document.createElement('div');
     root.className = 'pk-pdf-root';
+
     for(let p = 0; p < totalPages; p++){
       const slice = testData.questions.slice(p * perPage, (p + 1) * perPage);
-      root.appendChild(buildSheet(testData, slice, p * perPage, p + 1, totalPages, qrUrl));
+
+      root.appendChild(
+        buildSheet(
+          testData,
+          slice,
+          p * perPage,
+          p + 1,
+          totalPages,
+          qrUrl
+        )
+      );
     }
+
     document.body.appendChild(root);
 
     try{
       await waitForFonts();
       await waitForImages(root);
-      await new Promise(function(r){ setTimeout(r, 80); });
 
-      const doc = new global.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+      await new Promise(function(r){
+        setTimeout(r, 80);
+      });
+
+      const doc = new global.jspdf.jsPDF({
+        unit: 'mm',
+        format: 'a4',
+        orientation: 'portrait'
+      });
+
       doc.setProperties({
         title: testData.title || 'MCQ Paper',
         subject: testData.subject || '',
@@ -419,8 +585,12 @@ const JYOTIRUPA_FONT_URL = new URL(
       });
 
       const sheets = root.querySelectorAll('.sheet');
+
       for(let i = 0; i < sheets.length; i++){
-        if(typeof onProgress === 'function') onProgress(i + 1, sheets.length);
+        if(typeof onProgress === 'function'){
+          onProgress(i + 1, sheets.length);
+        }
+
         const canvas = await global.html2canvas(sheets[i], {
           scale: 3,
           backgroundColor: '#ffffff',
@@ -430,13 +600,22 @@ const JYOTIRUPA_FONT_URL = new URL(
           windowWidth: sheets[i].offsetWidth,
           windowHeight: sheets[i].offsetHeight
         });
+
         const imgData = canvas.toDataURL('image/png');
-        if(i > 0) doc.addPage();
+
+        if(i > 0){
+          doc.addPage();
+        }
+
         doc.addImage(imgData, 'PNG', 0, 0, 210, 297);
       }
+
       return doc.output('blob');
+
     } finally {
-      if(root.parentNode) root.parentNode.removeChild(root);
+      if(root.parentNode){
+        root.parentNode.removeChild(root);
+      }
     }
   }
 
@@ -450,41 +629,47 @@ const JYOTIRUPA_FONT_URL = new URL(
 
   function filenameFor(testData){
     const id = String(testData.mtId || 'MT').replace(/[^a-z0-9]+/gi, '-');
+
     return 'PrepareKora_' + id + '_' + slugify(testData.title) + '.pdf';
   }
 
   function downloadBlob(blob, filename){
     const a = document.createElement('a');
+
     a.href = URL.createObjectURL(blob);
     a.download = filename;
+
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+
+    setTimeout(function(){
+      URL.revokeObjectURL(a.href);
+    }, 2000);
   }
 
   function wire(){
-    const subjectSel  = document.getElementById('paper-subject');
-    const customWrap  = document.getElementById('paper-custom-wrap');
+    const subjectSel = document.getElementById('paper-subject');
+    const customWrap = document.getElementById('paper-custom-wrap');
     const customInput = document.getElementById('paper-custom-subject');
-    const titleInput  = document.getElementById('paper-title');
+    const titleInput = document.getElementById('paper-title');
     const examTypeInput = document.getElementById('paper-exam-type');
     const examNameInput = document.getElementById('paper-exam-name');
-    const inputEl     = document.getElementById('paper-input');
-    const createBtn   = document.getElementById('paper-create');
-    const msgEl       = document.getElementById('paper-msg');
-    const summaryEl   = document.getElementById('paper-summary');
-    const openPdfBtn  = document.getElementById('paper-open-pdf');
-    const rasterBtn   = document.getElementById('paper-download-raster');
-    const thumbBtn    = document.getElementById('paper-thumb-btn');
-    const sumMtId     = document.getElementById('sum-mtid');
-    const sumSubject  = document.getElementById('sum-subject');
-    const sumTitle    = document.getElementById('sum-title');
-    const sumCount    = document.getElementById('sum-count');
-    const previewEl   = document.getElementById('paper-id-preview');
-    const nextIdEl    = document.getElementById('paper-next-id');
-    const issuedEl    = document.getElementById('paper-issued-count');
-    const qrInput     = document.getElementById('paper-qr-url');
+    const inputEl = document.getElementById('paper-input');
+    const createBtn = document.getElementById('paper-create');
+    const msgEl = document.getElementById('paper-msg');
+    const summaryEl = document.getElementById('paper-summary');
+    const openPdfBtn = document.getElementById('paper-open-pdf');
+    const rasterBtn = document.getElementById('paper-download-raster');
+    const thumbBtn = document.getElementById('paper-thumb-btn');
+    const sumMtId = document.getElementById('sum-mtid');
+    const sumSubject = document.getElementById('sum-subject');
+    const sumTitle = document.getElementById('sum-title');
+    const sumCount = document.getElementById('sum-count');
+    const previewEl = document.getElementById('paper-id-preview');
+    const nextIdEl = document.getElementById('paper-next-id');
+    const issuedEl = document.getElementById('paper-issued-count');
+    const qrInput = document.getElementById('paper-qr-url');
 
     if(!createBtn) return;
 
@@ -493,28 +678,47 @@ const JYOTIRUPA_FONT_URL = new URL(
         const storedQR = localStorage.getItem('pk.qrDefault');
         if(storedQR) qrInput.value = storedQR;
       }catch(e){}
+
       qrInput.addEventListener('input', function(){
-        try{ localStorage.setItem('pk.qrDefault', qrInput.value); }catch(e){}
+        try{
+          localStorage.setItem('pk.qrDefault', qrInput.value);
+        }catch(e){}
       });
     }
 
     function updateIdPreview(){
       if(!previewEl) return;
+
       let subject = subjectSel.value;
-      if(subject === 'Custom') subject = customInput.value.trim();
-      if(!subject){ previewEl.hidden = true; return; }
+
+      if(subject === 'Custom'){
+        subject = customInput.value.trim();
+      }
+
+      if(!subject){
+        previewEl.hidden = true;
+        return;
+      }
+
       previewEl.hidden = false;
       nextIdEl.textContent = PKState.peekMTId(subject);
+
       const issued = PKState.getSerial(subject);
       issuedEl.textContent = issued + ' issued';
     }
 
     subjectSel.addEventListener('change', function(){
       customWrap.hidden = subjectSel.value !== 'Custom';
-      if(!customWrap.hidden) customInput.focus();
+
+      if(!customWrap.hidden){
+        customInput.focus();
+      }
+
       updateIdPreview();
     });
+
     customInput.addEventListener('input', updateIdPreview);
+
     updateIdPreview();
 
     function setMsg(text, ok){
@@ -524,34 +728,54 @@ const JYOTIRUPA_FONT_URL = new URL(
 
     function renderSummary(data){
       const issued = PKState.getSerial(data.subject);
-      sumMtId.textContent    = data.mtId + (issued > 0 ? ' · ' + issued + ' issued' : '');
+
+      sumMtId.textContent = data.mtId + (issued > 0 ? ' · ' + issued + ' issued' : '');
       sumSubject.textContent = data.subject;
-      sumTitle.textContent   = data.title;
-      sumCount.textContent   = data.totalQuestions +
+      sumTitle.textContent = data.title;
+
+      sumCount.textContent = data.totalQuestions +
         (data.totalQuestions === 1 ? ' question' : ' questions');
+
       summaryEl.hidden = false;
     }
 
     const saved = PKState.get();
-    if(saved && saved.questions && saved.questions.length) renderSummary(saved);
+
+    if(saved && saved.questions && saved.questions.length){
+      renderSummary(saved);
+    }
 
     createBtn.addEventListener('click', async function(){
       setMsg('');
 
       let subject = subjectSel.value;
+
       if(subject === 'Custom'){
         subject = customInput.value.trim();
-        if(!subject){ setMsg('Enter a custom subject name.'); return; }
+
+        if(!subject){
+          setMsg('Enter a custom subject name.');
+          return;
+        }
       }
-      if(!subject){ setMsg('Please select a subject.'); return; }
+
+      if(!subject){
+        setMsg('Please select a subject.');
+        return;
+      }
 
       const parsed = parseMCQs(inputEl.value);
+
       if(parsed.questions.length === 0){
         setMsg('No valid questions found. Each question must start with "Q:" and have at least 2 options.');
         return;
       }
+
       for(let i = 0; i < parsed.questions.length; i++){
-        const filled = parsed.questions[i].options.filter(function(o){ return o && o.en; }).length;
+        const filled = parsed.questions[i].options.filter(function(o){
+          return o && o.en;
+        }).length;
+
         if(filled < 2){
           setMsg('Question ' + (i + 1) + ' needs at least 2 options.');
           return;
@@ -559,38 +783,62 @@ const JYOTIRUPA_FONT_URL = new URL(
       }
 
       createBtn.disabled = true;
+
       const label = createBtn.textContent;
       createBtn.textContent = 'Preparing…';
 
       try{
         const peekedId = PKState.peekMTId(subject);
+
         const draft = PKState.buildTestData({
-          mtId:      peekedId,
-          subject:   subject,
-          title:     titleInput.value.trim() || parsed.title || '',
-          examType:  examTypeInput ? examTypeInput.value.trim() : '',
-          examName:  examNameInput ? examNameInput.value.trim() : '',
-          qrUrl:     getQRUrl(),
+          mtId: peekedId,
+          subject: subject,
+          title: titleInput.value.trim() || parsed.title || '',
+          examType: examTypeInput ? examTypeInput.value.trim() : '',
+          examName: examNameInput ? examNameInput.value.trim() : '',
+          qrUrl: getQRUrl(),
           questions: parsed.questions
         });
 
         const consumedId = PKState.consumeMTId(subject);
+
         draft.mtId = consumedId;
+
         PKState.save(draft);
         renderSummary(draft);
         updateIdPreview();
 
         await generatePDF(draft, function(stage){
-          if(stage === 'preparing') createBtn.textContent = 'Preparing…';
-          else if(stage === 'printing') createBtn.textContent = 'Opening print dialog…';
+          if(stage === 'preparing'){
+            createBtn.textContent = 'Preparing…';
+          } else if(stage === 'printing'){
+            createBtn.textContent = 'Opening print dialog…';
+          }
         });
 
-        setMsg('Choose "Save as PDF" in the print dialog · ' + draft.mtId + ' · ' + draft.totalQuestions + ' questions', true);
-        summaryEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        window.dispatchEvent(new CustomEvent('pk:papercreated', { detail: draft }));
+        setMsg(
+          'Choose "Save as PDF" in the print dialog · ' +
+          draft.mtId + ' · ' + draft.totalQuestions + ' questions',
+          true
+        );
+
+        summaryEl.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest'
+        });
+
+        window.dispatchEvent(
+          new CustomEvent('pk:papercreated', { detail: draft })
+        );
+
       }catch(err){
         console.error(err);
-        setMsg('PDF generation failed: ' + (err && err.message ? err.message : err));
+
+        setMsg(
+          'PDF generation failed: ' +
+          (err && err.message ? err.message : err)
+        );
+
       }finally{
         createBtn.disabled = false;
         createBtn.textContent = label;
@@ -599,20 +847,32 @@ const JYOTIRUPA_FONT_URL = new URL(
 
     openPdfBtn.addEventListener('click', async function(){
       setMsg('');
+
       const data = PKState.get();
+
       if(!data || !data.questions || !data.questions.length){
         setMsg('No test data available. Click Create first.');
         return;
       }
+
       openPdfBtn.disabled = true;
+
       const label = openPdfBtn.textContent;
       openPdfBtn.textContent = 'Opening…';
+
       try{
         await generatePDF(data);
+
         setMsg('Print dialog opened — choose "Save as PDF".', true);
+
       }catch(err){
         console.error(err);
-        setMsg('Could not open PDF: ' + (err && err.message ? err.message : err));
+
+        setMsg(
+          'Could not open PDF: ' +
+          (err && err.message ? err.message : err)
+        );
+
       }finally{
         openPdfBtn.disabled = false;
         openPdfBtn.textContent = label;
@@ -622,22 +882,35 @@ const JYOTIRUPA_FONT_URL = new URL(
     if(rasterBtn){
       rasterBtn.addEventListener('click', async function(){
         setMsg('');
+
         const data = PKState.get();
+
         if(!data || !data.questions || !data.questions.length){
           setMsg('No test data available. Click Create first.');
           return;
         }
+
         rasterBtn.disabled = true;
+
         const label = rasterBtn.textContent;
+
         try{
           const blob = await generateRasterPDF(data, function(page, total){
             rasterBtn.textContent = 'Rendering ' + page + '/' + total + '…';
           });
+
           downloadBlob(blob, filenameFor(data));
+
           setMsg('Raster PDF downloaded (image-based, not selectable).', true);
+
         }catch(err){
           console.error(err);
-          setMsg('Raster PDF failed: ' + (err && err.message ? err.message : err));
+
+          setMsg(
+            'Raster PDF failed: ' +
+            (err && err.message ? err.message : err)
+          );
+
         }finally{
           rasterBtn.disabled = false;
           rasterBtn.textContent = label;
@@ -650,7 +923,10 @@ const JYOTIRUPA_FONT_URL = new URL(
         global.PKApp.switchTool('thumb');
       } else {
         const tab = document.querySelector('.tool-tabs button[data-tool="thumb"]');
-        if(tab) tab.click();
+
+        if(tab){
+          tab.click();
+        }
       }
     });
   }
