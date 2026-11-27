@@ -771,3 +771,17 @@ button.secondary:active { transform: translateY(0); }
   .app-header, .tool-tabs, .paper-form, #paper-summary,
   #tool-thumb .toolbar, #tool-thumb .input-panel { display: none !important; }
 }
+
+/* ===== LOCAL ASSAMESE FONT: JYOTIRUPA ===== */
+@font-face {
+  font-family: 'Jyotirupa';
+  src: url('./fonts/Jyotirupa.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* Assamese text only */
+.pk-assamese-text {
+  font-family: 'Jyotirupa', sans-serif;
+}
