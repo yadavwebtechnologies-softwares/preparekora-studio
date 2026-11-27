@@ -1,165 +1,565 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#ffffff">
-<title>PrepareKora Studio — MCQ Paper Builder &amp; Thumbnail Maker</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+
+  <title>PrepareKora Studio — PDF Builder</title>
+
+  <link rel="stylesheet" href="styles.css">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
+
 <body>
 
-<header class="app-header">
-  <h1>PrepareKora Studio<span>.in</span></h1>
-  <div class="tool-tabs">
-    <button class="tab active" data-tool="paper" type="button">MCQ Paper Builder</button>
-    <button class="tab" data-tool="thumb" type="button">Thumbnail Maker</button>
-  </div>
-</header>
+  <!-- ================= HEADER ================= -->
 
-<section id="tool-paper" class="tool-section active">
-  <div class="paper-wrap">
+  <header class="app-header">
 
-    <div class="paper-form panel-inner">
-      <div class="header-row">
-        <label style="margin:0">MCQ Paper Builder</label>
-        <span class="ratio">A4 PDF · Official MT ID</span>
-      </div>
-
-      <div class="form-grid">
-        <label>Subject
-          <select id="paper-subject">
-            <option value="">— Select subject —</option>
-            <option value="Mathematics">Mathematics</option>
-            <option value="Reasoning">Reasoning</option>
-            <option value="General Knowledge">General Knowledge (GK)</option>
-            <option value="History">History</option>
-            <option value="Geography">Geography</option>
-            <option value="Current Affairs">Current Affairs</option>
-            <option value="Computer">Computer</option>
-            <option value="Custom">Custom</option>
-          </select>
-        </label>
-
-        <label id="paper-custom-wrap" hidden>Custom Subject
-          <input id="paper-custom-subject" type="text">
-        </label>
-
-        <label class="full">Test Title <span class="opt">(optional — auto if blank)</span>
-          <input id="paper-title" type="text">
-        </label>
-
-        <label>Exam Type
-          <input id="paper-exam-type" type="text">
-        </label>
-
-        <label>Exam Name
-          <input id="paper-exam-name" type="text">
-        </label>
-
-        <label class="full">QR URL <span class="opt">(used in PDF header and thumbnail)</span>
-          <input id="paper-qr-url" type="text">
-        </label>
-      </div>
-
-      <div id="paper-id-preview" class="id-preview" hidden>
-        <span class="id-preview-label">Next ID</span>
-        <strong id="paper-next-id">—</strong>
-        <span class="id-preview-issued" id="paper-issued-count"></span>
-      </div>
-
-      <label for="paper-input" class="paste-label">Paste MCQs</label>
-      <textarea id="paper-input" spellcheck="false"></textarea>
-
-      <div class="actions">
-        <button id="paper-create" type="button">Create</button>
-        <span class="msg" id="paper-msg"></span>
-      </div>
+    <div class="header-brand">
+      <h1>PrepareKora Studio<span>.in</span></h1>
     </div>
 
-    <div id="paper-summary" class="paper-summary panel-inner" hidden>
-      <h3>Test ready</h3>
-      <dl class="summary-list">
-        <dt>MT ID</dt><dd id="sum-mtid">—</dd>
-        <dt>Subject</dt><dd id="sum-subject">—</dd>
-        <dt>Title</dt><dd id="sum-title">—</dd>
-        <dt>Questions</dt><dd id="sum-count">—</dd>
-      </dl>
-      <div class="actions">
-        <button id="paper-open-pdf" class="secondary" type="button">Open PDF</button>
-        <button id="paper-download-raster" class="secondary" type="button">Quick PDF</button>
-        <button id="paper-thumb-btn" type="button">Create Thumbnail →</button>
-      </div>
-    </div>
+    <button
+      id="nav-toggle"
+      class="nav-toggle"
+      type="button"
+      aria-label="Open navigation"
+      aria-expanded="false"
+      aria-controls="studio-navigation"
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22"
+           fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round">
+        <path d="M4 6h16M4 12h16M4 18h16"></path>
+      </svg>
+    </button>
 
-  </div>
-</section>
+    <nav id="studio-navigation" class="tool-tabs" aria-label="Main navigation">
 
-<section id="tool-thumb" class="tool-section">
-  <div class="toolbar">
-    <h2>Thumbnail Maker</h2>
-    <div class="controls">
-      <button id="portraitBtn" class="active" type="button" onclick="setFormat('portrait')">9:16 Portrait</button>
-      <button id="landscapeBtn" class="secondary" type="button" onclick="setFormat('landscape')">16:9 Landscape</button>
-      <button type="button" onclick="downloadBanner()">Download PNG</button>
-      <button class="secondary" type="button" onclick="resetDefaults()">Reset</button>
-    </div>
-  </div>
-  <div class="studio">
-    <details class="input-panel" open>
-      <summary>Content Input — Auto-saves · Live preview</summary>
-      <div class="input-grid">
-        <label class="full">Question<textarea id="in-question"></textarea></label>
-        <label>Option A<input id="in-optA" type="text"></label>
-        <label>Option B<input id="in-optB" type="text"></label>
-        <label>Option C<input id="in-optC" type="text"></label>
-        <label>Option D<input id="in-optD" type="text"></label>
-        <label>Time<input id="in-time" type="text"></label>
-        <label>Marks<input id="in-marks" type="text"></label>
-      </div>
-    </details>
-    <div class="preview-area">
-      <div class="banner portrait" id="banner">
-        <div class="banner-inner">
-          <div class="brand-row">
-            <div class="brand">PrepareKora<span>.in</span></div>
-            <div class="test-id" data-bind="mtId">MT ID: MT-GK-003</div>
-          </div>
-          <div class="heading-row">
-            <div class="heading-left"><small data-bind="subject">GENERAL KNOWLEDGE</small><h1 data-bind="title">Important<br>MCQs</h1></div>
-            <div class="heading-right"><small data-bind="examType">MOCK EXAMINATION</small><strong data-bind="examName">ADRE<br>General<br>Knowledge</strong></div>
-          </div>
-          <div class="question-card">
-            <div class="question-label">PRACTICE QUESTION</div>
-            <p class="question-text" data-bind="question">Who is the Education Minister of Assam?</p>
-            <div class="options">
-              <div class="option"><b>A.</b><span data-bind="optA">Ranoj Pegu</span></div>
-              <div class="option"><b>B.</b><span data-bind="optB">Himanta Biswa Sarma</span></div>
-              <div class="option"><b>C.</b><span data-bind="optC">Gaurav Gogoi</span></div>
-              <div class="option"><b>D.</b><span data-bind="optD">Nitin Gadkari</span></div>
-            </div>
-          </div>
-          <div class="bottom-row">
-            <div class="stat-card"><small>QUESTIONS</small><strong data-bind="questions">120</strong></div>
-            <div class="stat-card"><small>TIME LIMIT</small><strong data-bind="time">30 Min</strong></div>
-            <div class="stat-card"><small>MARKS</small><strong data-bind="marks">50</strong></div>
-            <div class="qr-area"><div class="qr-frame"><img class="qr-image" alt="QR Code"></div><div class="qr-caption">SCAN TO START</div></div>
-          </div>
-          <div class="footer"><strong>PrepareKora.in</strong><span>Learn · Practice · Succeed</span></div>
+      <button
+        class="tab active"
+        data-tool="paper"
+        type="button"
+      >
+        Create File
+      </button>
+
+      <button
+        class="tab"
+        data-tool="settings"
+        type="button"
+      >
+        Settings
+      </button>
+
+      <span id="nav-lock-state" class="nav-lock-state">
+        Locked
+      </span>
+
+    </nav>
+
+  </header>
+
+
+  <!-- ================= CREATE FILE ================= -->
+
+  <section id="tool-paper" class="tool-section active">
+
+    <div class="paper-wrap">
+
+      <div class="paper-form panel-inner">
+
+        <div class="header-row">
+          <label style="margin:0">Create MCQ PDF</label>
+          <span class="ratio">A4 PDF · Official MT ID</span>
         </div>
-      </div>
-    </div>
-  </div>
-</section>
 
-<script src="state.js"></script>
-<script src="mcq.js"></script>
-<script src="thumbnail.js"></script>
-<script src="app.js"></script>
+
+        <div class="form-grid">
+
+          <!-- SUBJECT -->
+
+          <label>
+            Subject
+
+            <select id="paper-subject" required>
+              <option value="">— Select subject —</option>
+              <option value="Custom">Custom</option>
+            </select>
+          </label>
+
+
+          <!-- SUBTOPIC -->
+
+          <label>
+            Subtopic
+
+            <select id="paper-subtopic" disabled>
+              <option value="">— Select subtopic —</option>
+            </select>
+          </label>
+
+
+          <!-- CUSTOM SUBJECT -->
+
+          <label id="paper-custom-wrap" hidden>
+            Custom Subject
+
+            <input
+              id="paper-custom-subject"
+              type="text"
+              autocomplete="off"
+            >
+          </label>
+
+
+          <!-- TEST TITLE -->
+
+          <label class="full">
+            Test Title
+            <span class="opt">(optional — auto if blank)</span>
+
+            <input
+              id="paper-title"
+              type="text"
+              autocomplete="off"
+            >
+          </label>
+
+
+          <!-- EXAM DETAILS -->
+
+          <label>
+            Exam Type
+
+            <input
+              id="paper-exam-type"
+              type="text"
+              autocomplete="off"
+            >
+          </label>
+
+
+          <label>
+            Exam Name
+
+            <input
+              id="paper-exam-name"
+              type="text"
+              autocomplete="off"
+            >
+          </label>
+
+
+          <!-- QR URL -->
+
+          <label class="full">
+            QR URL
+            <span class="opt">(used in PDF header)</span>
+
+            <input
+              id="paper-qr-url"
+              type="text"
+              autocomplete="url"
+            >
+          </label>
+
+        </div>
+
+
+        <!-- MT ID PREVIEW -->
+
+        <div id="paper-id-preview" class="id-preview" hidden>
+
+          <span class="id-preview-label">Next ID</span>
+
+          <strong id="paper-next-id">—</strong>
+
+          <span
+            class="id-preview-issued"
+            id="paper-issued-count"
+          ></span>
+
+        </div>
+
+
+        <!-- MCQ INPUT -->
+
+        <label for="paper-input" class="paste-label">
+          Paste MCQs
+        </label>
+
+        <textarea
+          id="paper-input"
+          spellcheck="false"
+          placeholder="Paste your English and Assamese MCQs here..."
+        ></textarea>
+
+
+        <!-- CREATE ACTION -->
+
+        <div class="actions">
+
+          <button id="paper-create" type="button">
+            Create PDF
+          </button>
+
+          <span class="msg" id="paper-msg"></span>
+
+        </div>
+
+        <!-- Temporary compatibility element for the current mcq.js.
+             It will be removed when mcq.js is updated. -->
+        <button id="paper-thumb-btn" type="button" hidden></button>
+
+      </div>
+
+
+      <!-- ================= GENERATED PDF DETAILS ================= -->
+
+      <div
+        id="paper-summary"
+        class="paper-summary panel-inner"
+        hidden
+      >
+
+        <h3>PDF Ready</h3>
+
+        <dl class="summary-list">
+
+          <dt>MT ID</dt>
+          <dd id="sum-mtid">—</dd>
+
+          <dt>Subject</dt>
+          <dd id="sum-subject">—</dd>
+
+          <dt>Title</dt>
+          <dd id="sum-title">—</dd>
+
+          <dt>Questions</dt>
+          <dd id="sum-count">—</dd>
+
+        </dl>
+
+        <div class="actions">
+
+          <button
+            id="paper-open-pdf"
+            class="secondary"
+            type="button"
+          >
+            Open PDF
+          </button>
+
+          <button
+            id="paper-download-raster"
+            class="secondary"
+            type="button"
+          >
+            Quick PDF
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- ================= SETTINGS ================= -->
+
+  <section id="tool-settings" class="tool-section">
+
+    <div class="settings-wrap">
+
+      <div class="settings-heading">
+
+        <h2>Settings</h2>
+
+        <p>Manage subjects and subtopics for PDF generation.</p>
+
+      </div>
+
+
+      <!-- SETTINGS LOCK / LOGIN -->
+
+      <div
+        id="settings-login-panel"
+        class="panel-inner settings-login-panel"
+      >
+
+        <div class="settings-lock-heading">
+
+          <div class="settings-lock-icon">
+            <svg viewBox="0 0 24 24" width="25" height="25"
+                 fill="none" stroke="currentColor"
+                 stroke-width="1.8" stroke-linecap="round"
+                 stroke-linejoin="round">
+              <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+              <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+            </svg>
+          </div>
+
+          <div>
+            <h3>Settings Locked</h3>
+            <p>Authenticate to manage your subjects and subtopics.</p>
+          </div>
+
+        </div>
+
+
+        <form id="settings-login-form">
+
+          <label class="settings-field">
+            Admin Email
+
+            <input
+              id="settings-admin-email"
+              type="email"
+              autocomplete="username"
+              placeholder="Enter admin email"
+              required
+            >
+          </label>
+
+
+          <label class="settings-field">
+            Password
+
+            <input
+              id="settings-admin-password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Enter password"
+              required
+            >
+          </label>
+
+
+          <button
+            id="settings-unlock-btn"
+            type="submit"
+          >
+            Unlock Settings
+          </button>
+
+          <p
+            id="settings-auth-message"
+            class="settings-message"
+            role="status"
+            aria-live="polite"
+          ></p>
+
+        </form>
+
+      </div>
+
+
+      <!-- SUBJECT MANAGEMENT -->
+
+      <div id="settings-manager-panel" hidden>
+
+        <div class="panel-inner settings-manager-header">
+
+          <div>
+            <h3>Subject Management</h3>
+            <p>Manage subjects and their subtopics.</p>
+          </div>
+
+          <button
+            id="settings-lock-btn"
+            class="secondary"
+            type="button"
+          >
+            Lock Settings
+          </button>
+
+        </div>
+
+
+        <div class="settings-grid">
+
+
+          <!-- SUBJECT MANAGER -->
+
+          <div class="panel-inner manager-card">
+
+            <div class="manager-card-heading">
+
+              <div>
+                <h3>Subjects</h3>
+                <p>Add, edit or delete subjects.</p>
+              </div>
+
+            </div>
+
+
+            <form id="subject-form">
+
+              <label class="settings-field">
+                Subject Name
+
+                <input
+                  id="subject-name-input"
+                  type="text"
+                  placeholder="Enter subject name"
+                  autocomplete="off"
+                  required
+                >
+              </label>
+
+
+              <div class="manager-actions">
+
+                <button
+                  id="subject-save-btn"
+                  type="submit"
+                >
+                  Add Subject
+                </button>
+
+                <button
+                  id="subject-cancel-edit"
+                  class="secondary"
+                  type="button"
+                  hidden
+                >
+                  Cancel
+                </button>
+
+              </div>
+
+            </form>
+
+
+            <div class="manager-list-heading">
+              <span>Saved Subjects</span>
+              <span id="subject-count">0</span>
+            </div>
+
+
+            <div
+              id="subject-list"
+              class="manager-list"
+              aria-live="polite"
+            >
+              <p class="empty-state">No subjects loaded.</p>
+            </div>
+
+          </div>
+
+
+          <!-- SUBTOPIC MANAGER -->
+
+          <div class="panel-inner manager-card">
+
+            <div class="manager-card-heading">
+
+              <div>
+                <h3>Subtopics</h3>
+                <p>Manage topics under the selected subject.</p>
+              </div>
+
+            </div>
+
+
+            <div class="selected-subject-info">
+
+              <span>Selected Subject</span>
+
+              <strong id="selected-subject-name">
+                No subject selected
+              </strong>
+
+            </div>
+
+
+            <form id="subtopic-form">
+
+              <label class="settings-field">
+                Subtopic Name
+
+                <input
+                  id="subtopic-name-input"
+                  type="text"
+                  placeholder="Enter subtopic name"
+                  autocomplete="off"
+                  disabled
+                  required
+                >
+              </label>
+
+
+              <div class="manager-actions">
+
+                <button
+                  id="subtopic-save-btn"
+                  type="submit"
+                  disabled
+                >
+                  Add Subtopic
+                </button>
+
+                <button
+                  id="subtopic-cancel-edit"
+                  class="secondary"
+                  type="button"
+                  hidden
+                >
+                  Cancel
+                </button>
+
+              </div>
+
+            </form>
+
+
+            <div class="manager-list-heading">
+              <span>Saved Subtopics</span>
+              <span id="subtopic-count">0</span>
+            </div>
+
+
+            <div
+              id="subtopic-list"
+              class="manager-list"
+              aria-live="polite"
+            >
+              <p class="empty-state">
+                Select a subject to view its subtopics.
+              </p>
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <p
+          id="settings-data-message"
+          class="settings-message"
+          role="status"
+          aria-live="polite"
+        ></p>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- ================= APPLICATION SCRIPTS ================= -->
+
+  <script src="state.js"></script>
+  <script src="mcq.js"></script>
+  <script src="app.js"></script>
+
 </body>
 </html>
