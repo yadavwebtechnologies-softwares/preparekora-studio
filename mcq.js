@@ -1,5 +1,10 @@
+
 (function initMCQ(global){
   'use strict';
+
+  /* ================================================================
+     BILINGUAL MCQ PARSER
+     ================================================================ */
 
   function splitBi(raw){
     const s = String(raw == null ? '' : raw);
@@ -12,6 +17,7 @@
       as = s.slice(i + 1).trim();
     } else {
       const m = en.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+
       if(m){
         en = m[1].trim();
         as = m[2].trim();
@@ -33,6 +39,7 @@
   function parseMCQs(text){
     const lines = String(text || '').split(/\r?\n/);
     const questions = [];
+
     let title = '';
     let cur = null;
 
@@ -43,24 +50,31 @@
         return o && o.en;
       }).length;
 
-      if(cur.qEn && filled >= 2) questions.push(cur);
+      if(cur.qEn && filled >= 2){
+        questions.push(cur);
+      }
 
       cur = null;
     }
 
     for(let li = 0; li < lines.length; li++){
       const line = String(lines[li]).trim();
+
       if(!line) continue;
 
       let m;
 
       if((m = line.match(/^title\s*[:\-|]\s*(.+)$/i))){
-        if(!title) title = splitBi(m[1]).en;
+        if(!title){
+          title = splitBi(m[1]).en;
+        }
         continue;
       }
 
       if((m = line.match(/^q\s*\(\s*as\s*\)\s*[:\-|]\s*(.+)$/i))){
-        if(cur) cur.qAs = String(m[1]).trim();
+        if(cur){
+          cur.qAs = String(m[1]).trim();
+        }
         continue;
       }
 
@@ -80,7 +94,9 @@
       }
 
       if((m = line.match(/^(?:ans|answer|correct)\s*[:\-|]?\s*([A-Da-d])\b/i))){
-        if(cur) cur.answer = m[1].toUpperCase();
+        if(cur){
+          cur.answer = m[1].toUpperCase();
+        }
         continue;
       }
 
@@ -122,7 +138,7 @@
 
 
   /* ================================================================
-     PDF STYLES — EXISTING LAYOUT PRESERVED
+     PDF CSS — ORIGINAL LAYOUT PRESERVED
      ================================================================ */
 
   const PDF_CSS = `
@@ -330,7 +346,7 @@
 
 
   /* ================================================================
-     HELPERS
+     GENERAL HELPERS
      ================================================================ */
 
   function ensurePdfStyles(){
@@ -366,9 +382,9 @@
     const subject = String(testData.subject || '').trim();
     const subtopic = String(testData.subtopic || '').trim();
 
-    if(!subtopic) return subject;
-
-    return subject + ' | ' + subtopic;
+    return subtopic
+      ? subject + ' | ' + subtopic
+      : subject;
   }
 
   function getQRUrl(){
@@ -399,7 +415,8 @@
 
     const card = document.createElement('div');
 
-    card.className = 'language-card ' + (isEn ? 'english' : 'assamese');
+    card.className = 'language-card ' +
+      (isEn ? 'english' : 'assamese');
 
     const qText = isEn
       ? (q.qEn || '')
@@ -481,8 +498,12 @@
 
     header.innerHTML =
       '<span class="header-brand">Preparekora<span class="in">.in</span></span>' +
-      '<span class="header-subject">' + escHtml(subjectDisplay) + '</span>' +
-      '<span class="header-id">MT ID: ' + escHtml(testData.mtId) + '</span>' +
+      '<span class="header-subject">' +
+        escHtml(subjectDisplay) +
+      '</span>' +
+      '<span class="header-id">MT ID: ' +
+        escHtml(testData.mtId) +
+      '</span>' +
       '<img class="header-qr" alt="QR" crossOrigin="anonymous" />';
 
     const qrImg = header.querySelector('.header-qr');
@@ -527,7 +548,7 @@
 
 
   /* ================================================================
-     FONT LOADING
+     JYOTIRUPA FONT LOADING
      ================================================================ */
 
   async function waitForFonts(fontSet){
@@ -628,13 +649,17 @@
 
     document.body.appendChild(iframe);
 
-    const idoc = iframe.contentDocument || iframe.contentWindow.document;
+    const idoc =
+      iframe.contentDocument ||
+      iframe.contentWindow.document;
 
     idoc.open();
 
     idoc.write(
       '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
-      '<title>' + escHtml(testData.title || 'MCQ Paper') + '</title>' +
+      '<title>' +
+        escHtml(testData.title || 'MCQ Paper') +
+      '</title>' +
       '<style>' +
         '@page { size: A4 portrait; margin: 0; }' +
         'html, body { margin: 0; padding: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
@@ -706,11 +731,15 @@
 
   async function generateRasterPDF(testData, onProgress){
     if(typeof global.html2canvas !== 'function'){
-      throw new Error('Rendering library not loaded. Refresh page.');
+      throw new Error(
+        'Rendering library not loaded. Refresh page.'
+      );
     }
 
     if(!global.jspdf || !global.jspdf.jsPDF){
-      throw new Error('PDF library not loaded. Refresh page.');
+      throw new Error(
+        'PDF library not loaded. Refresh page.'
+      );
     }
 
     ensurePdfStyles();
@@ -828,7 +857,6 @@
     a.download = filename;
 
     document.body.appendChild(a);
-
     a.click();
     a.remove();
 
@@ -931,19 +959,25 @@
 
       if(isCustom){
         customInput.focus();
-      }
 
-      if(subtopicSel){
-        subtopicSel.value = '';
-        subtopicSel.disabled = true;
+        if(subtopicSel){
+          subtopicSel.value = '';
+          subtopicSel.disabled = true;
+        }
       }
 
       updateIdPreview();
     }
 
-    subjectSel.addEventListener('change', updateCustomSubjectVisibility);
+    subjectSel.addEventListener(
+      'change',
+      updateCustomSubjectVisibility
+    );
 
-    customInput.addEventListener('input', updateIdPreview);
+    customInput.addEventListener(
+      'input',
+      updateIdPreview
+    );
 
     updateCustomSubjectVisibility();
 
@@ -951,7 +985,7 @@
     /* ================= STATUS MESSAGE ================= */
 
     function setMsg(text, ok){
-      msgEl.className = 'msg' + (ok ? ' ok' : '');
+      msgEl.className = 'message' + (ok ? ' success' : '');
       msgEl.textContent = text || '';
     }
 
@@ -999,12 +1033,14 @@
 
         if(!subject){
           setMsg('Enter a custom subject name.');
+          customInput.focus();
           return;
         }
       }
 
       if(!subject){
         setMsg('Please select a subject.');
+        subjectSel.focus();
         return;
       }
 
@@ -1094,7 +1130,8 @@
 
         setMsg(
           'PDF generation failed: ' +
-          (err && err.message ? err.message : err)
+          (err && err.message ? err.message : err),
+          false
         );
 
       }finally{
@@ -1127,14 +1164,18 @@
       try{
         await generatePDF(data);
 
-        setMsg('Print dialog opened — choose "Save as PDF".', true);
+        setMsg(
+          'Print dialog opened — choose "Save as PDF".',
+          true
+        );
 
       }catch(err){
         console.error(err);
 
         setMsg(
           'Could not open PDF: ' +
-          (err && err.message ? err.message : err)
+          (err && err.message ? err.message : err),
+          false
         );
 
       }finally{
@@ -1164,10 +1205,13 @@
         const label = rasterBtn.textContent;
 
         try{
-          const blob = await generateRasterPDF(data, function(page, total){
-            rasterBtn.textContent =
-              'Rendering ' + page + '/' + total + '…';
-          });
+          const blob = await generateRasterPDF(
+            data,
+            function(page, total){
+              rasterBtn.textContent =
+                'Rendering ' + page + '/' + total + '…';
+            }
+          );
 
           downloadBlob(blob, filenameFor(data));
 
@@ -1181,7 +1225,8 @@
 
           setMsg(
             'Raster PDF failed: ' +
-            (err && err.message ? err.message : err)
+            (err && err.message ? err.message : err),
+            false
           );
 
         }finally{
