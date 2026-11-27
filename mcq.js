@@ -72,6 +72,11 @@
     flush();
     return { title: title, questions: questions };
   }
+  
+const JYOTIRUPA_FONT_URL = new URL(
+  'fonts/Jyotirupa.ttf',
+  document.baseURI
+).href;
 
   const PDF_CSS = `
   .pk-pdf-root { position: fixed; left: -10000px; top: 0; z-index: -1; pointer-events: none; }
