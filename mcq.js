@@ -44,6 +44,7 @@
       }).length;
 
       if(cur.qEn && filled >= 2) questions.push(cur);
+
       cur = null;
     }
 
@@ -90,6 +91,7 @@
 
         if(idx >= 0){
           const b = splitBi(m[2]);
+
           cur.options[idx] = {
             en: b.en,
             as: b.as
@@ -108,10 +110,20 @@
     };
   }
 
+
+  /* ================================================================
+     JYOTIRUPA FONT
+     ================================================================ */
+
   const JYOTIRUPA_FONT_URL = new URL(
     'fonts/Jyotirupa.ttf',
     document.baseURI
   ).href;
+
+
+  /* ================================================================
+     PDF STYLES — EXISTING LAYOUT PRESERVED
+     ================================================================ */
 
   const PDF_CSS = `
   @font-face {
@@ -124,17 +136,21 @@
 
   .pk-pdf-root { position: fixed; left: -10000px; top: 0; z-index: -1; pointer-events: none; }
   .pk-pdf-root, .pk-pdf-root * { box-sizing: border-box; }
+
   .pk-pdf-root .sheet {
-    width: 210mm; height: 297mm;
+    width: 210mm;
+    height: 297mm;
     padding: 10mm 11mm 8mm;
     background: #fff;
-    display: flex; flex-direction: column;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     margin: 0;
     box-shadow: none;
     font-family: Arial, sans-serif;
     color: #111;
   }
+
   .pk-pdf-root .page-header {
     flex: 0 0 14mm;
     display: grid;
@@ -145,30 +161,55 @@
     padding-bottom: 3mm;
     white-space: nowrap;
   }
+
   .pk-pdf-root .header-brand {
-    font-size: 8pt; font-weight: 700; color: #111; letter-spacing: -0.2px;
+    font-size: 8pt;
+    font-weight: 700;
+    color: #111;
+    letter-spacing: -0.2px;
     line-height: 1;
   }
-  .pk-pdf-root .header-brand .in { color: #999; }
+
+  .pk-pdf-root .header-brand .in {
+    color: #999;
+  }
+
   .pk-pdf-root .header-subject {
-    font-size: 8pt; font-weight: 600; color: #444;
-    padding-left: 4mm; border-left: 0.2mm solid #d5d5d5;
-    text-align: center; line-height: 1;
-    overflow: hidden; text-overflow: ellipsis;
+    font-size: 8pt;
+    font-weight: 600;
+    color: #444;
+    padding-left: 4mm;
+    border-left: 0.2mm solid #d5d5d5;
+    text-align: center;
+    line-height: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
+
   .pk-pdf-root .header-id {
-    font-size: 8pt; font-weight: 600; color: #444;
-    padding-left: 4mm; border-left: 0.2mm solid #d5d5d5;
+    font-size: 8pt;
+    font-weight: 600;
+    color: #444;
+    padding-left: 4mm;
+    border-left: 0.2mm solid #d5d5d5;
     line-height: 1;
   }
+
   .pk-pdf-root .header-qr {
-    width: 10mm; height: 10mm; display: block; object-fit: contain; flex-shrink: 0;
+    width: 10mm;
+    height: 10mm;
+    display: block;
+    object-fit: contain;
+    flex-shrink: 0;
   }
+
   .pk-pdf-root .question-grid {
-    flex: 1; min-height: 0;
+    flex: 1;
+    min-height: 0;
     display: grid;
     grid-template-rows: repeat(5, minmax(0, 1fr));
   }
+
   .pk-pdf-root .question-pair {
     min-height: 0;
     display: grid;
@@ -176,65 +217,127 @@
     border-bottom: 0.25mm solid #d0d0d0;
     break-inside: avoid;
   }
-  .pk-pdf-root .question-pair:last-child { border-bottom: none; }
+
+  .pk-pdf-root .question-pair:last-child {
+    border-bottom: none;
+  }
+
   .pk-pdf-root .language-card {
-    min-width: 0; min-height: 0;
+    min-width: 0;
+    min-height: 0;
     padding: 4mm;
-    display: flex; flex-direction: column;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
   }
+
   .pk-pdf-root .language-card.english {
     border-right: 0.3mm solid #bcbcbc;
     font-family: "Times New Roman", Times, serif;
   }
+
   .pk-pdf-root .language-card.assamese {
     font-family: "Jyotirupa", sans-serif;
     font-synthesis: weight;
   }
+
   .pk-pdf-root .question {
-    font-size: 11pt; font-weight: 700; line-height: 1.35;
-    margin: 0 0 2mm; color: #111;
+    font-size: 11pt;
+    font-weight: 700;
+    line-height: 1.35;
+    margin: 0 0 2mm;
+    color: #111;
   }
-  .pk-pdf-root .language-card.assamese .question { font-size: 10.5pt; font-weight: 600; }
-  .pk-pdf-root .language-card.assamese .option { font-weight: 500; }
-  .pk-pdf-root .language-card.assamese .option-label { font-weight: 600; }
-  .pk-pdf-root .language-card.assamese .answer { font-weight: 600; }
-  .pk-pdf-root .question-number { font-weight: 700; white-space: nowrap; }
+
+  .pk-pdf-root .language-card.assamese .question {
+    font-size: 10.5pt;
+    font-weight: 600;
+  }
+
+  .pk-pdf-root .language-card.assamese .option {
+    font-weight: 500;
+  }
+
+  .pk-pdf-root .language-card.assamese .option-label {
+    font-weight: 600;
+  }
+
+  .pk-pdf-root .language-card.assamese .answer {
+    font-weight: 600;
+  }
+
+  .pk-pdf-root .question-number {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
   .pk-pdf-root .options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 2.5mm; row-gap: 1.5mm;
-    font-size: 9.5pt; line-height: 1.3;
+    column-gap: 2.5mm;
+    row-gap: 1.5mm;
+    font-size: 9.5pt;
+    line-height: 1.3;
   }
+
   .pk-pdf-root .option {
     min-width: 0;
-    display: flex; align-items: flex-start; gap: 1.5mm;
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5mm;
   }
-  .pk-pdf-root .option-label { flex-shrink: 0; font-weight: 700; }
+
+  .pk-pdf-root .option-label {
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+
   .pk-pdf-root .answer {
     margin-top: 1.5mm;
     padding-top: 1.5mm;
     border-top: 0.2mm solid #e1e1e1;
-    font-size: 9pt; font-weight: 700; line-height: 1.3;
+    font-size: 9pt;
+    font-weight: 700;
+    line-height: 1.3;
   }
+
   .pk-pdf-root .page-footer {
     flex: 0 0 8mm;
-    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
     align-items: end;
     border-top: 0.25mm solid #bdbdbd;
     padding-top: 2mm;
-    font-size: 7pt; font-weight: 600; color: #666;
+    font-size: 7pt;
+    font-weight: 600;
+    color: #666;
     letter-spacing: 0.25px;
   }
-  .pk-pdf-root .footer-brand { color: #222; text-align: left; }
-  .pk-pdf-root .footer-subject { text-align: center; }
-  .pk-pdf-root .footer-page { text-align: right; }
+
+  .pk-pdf-root .footer-brand {
+    color: #222;
+    text-align: left;
+  }
+
+  .pk-pdf-root .footer-subject {
+    text-align: center;
+  }
+
+  .pk-pdf-root .footer-page {
+    text-align: right;
+  }
   `;
+
+
+  /* ================================================================
+     HELPERS
+     ================================================================ */
 
   function ensurePdfStyles(){
     if(document.getElementById('pk-pdf-styles')) return;
 
     const style = document.createElement('style');
+
     style.id = 'pk-pdf-styles';
     style.textContent = PDF_CSS;
 
@@ -259,6 +362,15 @@
     });
   }
 
+  function getSubjectDisplay(testData){
+    const subject = String(testData.subject || '').trim();
+    const subtopic = String(testData.subtopic || '').trim();
+
+    if(!subtopic) return subject;
+
+    return subject + ' | ' + subtopic;
+  }
+
   function getQRUrl(){
     const paperInput = document.getElementById('paper-qr-url');
 
@@ -268,19 +380,30 @@
 
     try{
       const stored = localStorage.getItem('pk.qrDefault');
-      if(stored && stored.trim()) return stored.trim();
+
+      if(stored && stored.trim()){
+        return stored.trim();
+      }
     }catch(e){}
 
     return 'https://chat.whatsapp.com/DLrcA98MrlYKOeZ5DMeN5Z?s=cl&p=a&iam=2';
   }
 
+
+  /* ================================================================
+     BUILD PDF CONTENT
+     ================================================================ */
+
   function buildLanguageCard(q, number, lang){
     const isEn = lang === 'en';
 
     const card = document.createElement('div');
+
     card.className = 'language-card ' + (isEn ? 'english' : 'assamese');
 
-    const qText = isEn ? (q.qEn || '') : (q.qAs || '');
+    const qText = isEn
+      ? (q.qEn || '')
+      : (q.qAs || '');
 
     const numText = isEn
       ? 'Q' + number + '.'
@@ -288,19 +411,26 @@
 
     const optsHtml = q.options.map(function(opt, i){
       const letter = 'ABCD'[i];
+
       const text = isEn
         ? ((opt && opt.en) || '')
         : ((opt && opt.as) || '');
 
-      return '<div class="option"><b class="option-label">' + letter + '.</b><span>' +
-        escHtml(text) + '</span></div>';
+      return '<div class="option"><b class="option-label">' +
+        letter + '.</b><span>' +
+        escHtml(text) +
+        '</span></div>';
     }).join('');
 
     let answerHtml = '';
 
     if(q.answer && 'ABCD'.indexOf(q.answer) >= 0){
       const idx = 'ABCD'.indexOf(q.answer);
-      const opt = q.options[idx] || { en: '', as: '' };
+
+      const opt = q.options[idx] || {
+        en: '',
+        as: ''
+      };
 
       const ansText = isEn
         ? (opt.en || '')
@@ -312,16 +442,24 @@
     }
 
     card.innerHTML =
-      '<div class="question"><span class="question-number">' + numText + '</span> ' +
-        escHtml(qText) + '</div>' +
-      '<div class="options">' + optsHtml + '</div>' +
-      (answerHtml ? '<div class="answer">' + answerHtml + '</div>' : '');
+      '<div class="question"><span class="question-number">' +
+        numText +
+      '</span> ' +
+        escHtml(qText) +
+      '</div>' +
+      '<div class="options">' +
+        optsHtml +
+      '</div>' +
+      (answerHtml
+        ? '<div class="answer">' + answerHtml + '</div>'
+        : '');
 
     return card;
   }
 
   function buildQuestionPair(q, number){
     const pair = document.createElement('div');
+
     pair.className = 'question-pair';
 
     pair.appendChild(buildLanguageCard(q, number, 'en'));
@@ -332,47 +470,65 @@
 
   function buildSheet(testData, questions, startIndex, pageNum, totalPages, qrUrl){
     const sheet = document.createElement('section');
+
     sheet.className = 'sheet';
 
+    const subjectDisplay = getSubjectDisplay(testData);
+
     const header = document.createElement('header');
+
     header.className = 'page-header';
 
     header.innerHTML =
       '<span class="header-brand">Preparekora<span class="in">.in</span></span>' +
-      '<span class="header-subject">' + escHtml(testData.subject) + '</span>' +
+      '<span class="header-subject">' + escHtml(subjectDisplay) + '</span>' +
       '<span class="header-id">MT ID: ' + escHtml(testData.mtId) + '</span>' +
       '<img class="header-qr" alt="QR" crossOrigin="anonymous" />';
 
     const qrImg = header.querySelector('.header-qr');
 
-    qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=' +
+    qrImg.src =
+      'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=' +
       encodeURIComponent(qrUrl);
 
     sheet.appendChild(header);
 
     const grid = document.createElement('main');
+
     grid.className = 'question-grid';
 
     questions.forEach(function(q, i){
-      grid.appendChild(buildQuestionPair(q, startIndex + i + 1));
+      grid.appendChild(
+        buildQuestionPair(q, startIndex + i + 1)
+      );
     });
 
     sheet.appendChild(grid);
 
     const footer = document.createElement('footer');
+
     footer.className = 'page-footer';
 
     footer.innerHTML =
       '<span class="footer-brand">PREPAREKORA.IN</span>' +
-      '<span class="footer-subject">' + escHtml(String(testData.subject || '').toUpperCase()) + '</span>' +
+      '<span class="footer-subject">' +
+        escHtml(subjectDisplay.toUpperCase()) +
+      '</span>' +
       '<span class="footer-page">' +
-        String(pageNum).padStart(2, '0') + ' / ' + String(totalPages).padStart(2, '0') +
+        String(pageNum).padStart(2, '0') +
+        ' / ' +
+        String(totalPages).padStart(2, '0') +
       '</span>';
 
     sheet.appendChild(footer);
 
     return sheet;
   }
+
+
+  /* ================================================================
+     FONT LOADING
+     ================================================================ */
 
   async function waitForFonts(fontSet){
     const fonts = fontSet || document.fonts;
@@ -402,11 +558,15 @@
   }
 
   function waitForImages(root){
-    const imgs = Array.prototype.slice.call(root.querySelectorAll('img'));
+    const imgs = Array.prototype.slice.call(
+      root.querySelectorAll('img')
+    );
 
     return Promise.all(imgs.map(function(img){
       return new Promise(function(resolve){
-        if(img.complete && img.naturalWidth > 0) return resolve();
+        if(img.complete && img.naturalWidth > 0){
+          return resolve();
+        }
 
         img.onload = function(){
           resolve();
@@ -422,6 +582,11 @@
     }));
   }
 
+
+  /* ================================================================
+     NORMAL PRINT PDF
+     ================================================================ */
+
   async function generatePDF(testData, onProgress){
     ensurePdfStyles();
 
@@ -433,7 +598,10 @@
     const sheetsHtml = [];
 
     for(let p = 0; p < totalPages; p++){
-      const slice = testData.questions.slice(p * perPage, (p + 1) * perPage);
+      const slice = testData.questions.slice(
+        p * perPage,
+        (p + 1) * perPage
+      );
 
       const sheet = buildSheet(
         testData,
@@ -483,11 +651,15 @@
 
     await waitForFonts(idoc.fonts);
 
-    const imgs = Array.prototype.slice.call(idoc.querySelectorAll('img'));
+    const imgs = Array.prototype.slice.call(
+      idoc.querySelectorAll('img')
+    );
 
     await Promise.all(imgs.map(function(img){
       return new Promise(function(resolve){
-        if(img.complete && img.naturalWidth > 0) return resolve();
+        if(img.complete && img.naturalWidth > 0){
+          return resolve();
+        }
 
         img.onload = resolve;
 
@@ -500,8 +672,8 @@
       });
     }));
 
-    await new Promise(function(r){
-      setTimeout(r, 250);
+    await new Promise(function(resolve){
+      setTimeout(resolve, 250);
     });
 
     if(typeof onProgress === 'function'){
@@ -527,6 +699,11 @@
     setTimeout(cleanup, 90000);
   }
 
+
+  /* ================================================================
+     RASTER PDF
+     ================================================================ */
+
   async function generateRasterPDF(testData, onProgress){
     if(typeof global.html2canvas !== 'function'){
       throw new Error('Rendering library not loaded. Refresh page.');
@@ -544,10 +721,14 @@
     const qrUrl = getQRUrl();
 
     const root = document.createElement('div');
+
     root.className = 'pk-pdf-root';
 
     for(let p = 0; p < totalPages; p++){
-      const slice = testData.questions.slice(p * perPage, (p + 1) * perPage);
+      const slice = testData.questions.slice(
+        p * perPage,
+        (p + 1) * perPage
+      );
 
       root.appendChild(
         buildSheet(
@@ -567,8 +748,8 @@
       await waitForFonts();
       await waitForImages(root);
 
-      await new Promise(function(r){
-        setTimeout(r, 80);
+      await new Promise(function(resolve){
+        setTimeout(resolve, 80);
       });
 
       const doc = new global.jspdf.jsPDF({
@@ -579,7 +760,7 @@
 
       doc.setProperties({
         title: testData.title || 'MCQ Paper',
-        subject: testData.subject || '',
+        subject: getSubjectDisplay(testData),
         author: 'PrepareKora.in',
         creator: 'PrepareKora Studio'
       });
@@ -619,6 +800,11 @@
     }
   }
 
+
+  /* ================================================================
+     DOWNLOAD HELPERS
+     ================================================================ */
+
   function slugify(s){
     return String(s == null ? '' : s)
       .toLowerCase()
@@ -628,9 +814,11 @@
   }
 
   function filenameFor(testData){
-    const id = String(testData.mtId || 'MT').replace(/[^a-z0-9]+/gi, '-');
+    const id = String(testData.mtId || 'MT')
+      .replace(/[^a-z0-9]+/gi, '-');
 
-    return 'PrepareKora_' + id + '_' + slugify(testData.title) + '.pdf';
+    return 'PrepareKora_' + id + '_' +
+      slugify(testData.title) + '.pdf';
   }
 
   function downloadBlob(blob, filename){
@@ -640,6 +828,7 @@
     a.download = filename;
 
     document.body.appendChild(a);
+
     a.click();
     a.remove();
 
@@ -648,35 +837,54 @@
     }, 2000);
   }
 
+
+  /* ================================================================
+     MAIN FORM
+     ================================================================ */
+
   function wire(){
     const subjectSel = document.getElementById('paper-subject');
+    const subtopicSel = document.getElementById('paper-subtopic');
+
     const customWrap = document.getElementById('paper-custom-wrap');
     const customInput = document.getElementById('paper-custom-subject');
+
     const titleInput = document.getElementById('paper-title');
     const examTypeInput = document.getElementById('paper-exam-type');
     const examNameInput = document.getElementById('paper-exam-name');
+
     const inputEl = document.getElementById('paper-input');
+
     const createBtn = document.getElementById('paper-create');
     const msgEl = document.getElementById('paper-msg');
     const summaryEl = document.getElementById('paper-summary');
+
     const openPdfBtn = document.getElementById('paper-open-pdf');
     const rasterBtn = document.getElementById('paper-download-raster');
-    const thumbBtn = document.getElementById('paper-thumb-btn');
+
     const sumMtId = document.getElementById('sum-mtid');
     const sumSubject = document.getElementById('sum-subject');
     const sumTitle = document.getElementById('sum-title');
     const sumCount = document.getElementById('sum-count');
+
     const previewEl = document.getElementById('paper-id-preview');
     const nextIdEl = document.getElementById('paper-next-id');
     const issuedEl = document.getElementById('paper-issued-count');
+
     const qrInput = document.getElementById('paper-qr-url');
 
     if(!createBtn) return;
 
+
+    /* ================= QR URL ================= */
+
     if(qrInput){
       try{
         const storedQR = localStorage.getItem('pk.qrDefault');
-        if(storedQR) qrInput.value = storedQR;
+
+        if(storedQR){
+          qrInput.value = storedQR;
+        }
       }catch(e){}
 
       qrInput.addEventListener('input', function(){
@@ -685,6 +893,9 @@
         }catch(e){}
       });
     }
+
+
+    /* ================= MT ID PREVIEW ================= */
 
     function updateIdPreview(){
       if(!previewEl) return;
@@ -701,49 +912,82 @@
       }
 
       previewEl.hidden = false;
+
       nextIdEl.textContent = PKState.peekMTId(subject);
 
       const issued = PKState.getSerial(subject);
+
       issuedEl.textContent = issued + ' issued';
     }
 
-    subjectSel.addEventListener('change', function(){
-      customWrap.hidden = subjectSel.value !== 'Custom';
 
-      if(!customWrap.hidden){
+    /* ================= SUBJECT CHANGE ================= */
+
+    function updateCustomSubjectVisibility(){
+      const isCustom = subjectSel.value === 'Custom';
+
+      customWrap.hidden = !isCustom;
+      customInput.required = isCustom;
+
+      if(isCustom){
         customInput.focus();
       }
 
+      if(subtopicSel){
+        subtopicSel.value = '';
+        subtopicSel.disabled = true;
+      }
+
       updateIdPreview();
-    });
+    }
+
+    subjectSel.addEventListener('change', updateCustomSubjectVisibility);
 
     customInput.addEventListener('input', updateIdPreview);
 
-    updateIdPreview();
+    updateCustomSubjectVisibility();
+
+
+    /* ================= STATUS MESSAGE ================= */
 
     function setMsg(text, ok){
       msgEl.className = 'msg' + (ok ? ' ok' : '');
       msgEl.textContent = text || '';
     }
 
+
+    /* ================= SUMMARY ================= */
+
     function renderSummary(data){
       const issued = PKState.getSerial(data.subject);
 
-      sumMtId.textContent = data.mtId + (issued > 0 ? ' · ' + issued + ' issued' : '');
-      sumSubject.textContent = data.subject;
+      sumMtId.textContent =
+        data.mtId + (issued > 0 ? ' · ' + issued + ' issued' : '');
+
+      sumSubject.textContent = getSubjectDisplay(data);
+
       sumTitle.textContent = data.title;
 
-      sumCount.textContent = data.totalQuestions +
+      sumCount.textContent =
+        data.totalQuestions +
         (data.totalQuestions === 1 ? ' question' : ' questions');
 
       summaryEl.hidden = false;
     }
+
+
+    /* ================= LOAD SAVED TEST ================= */
 
     const saved = PKState.get();
 
     if(saved && saved.questions && saved.questions.length){
       renderSummary(saved);
     }
+
+
+    /* ============================================================
+       CREATE PDF
+       ============================================================ */
 
     createBtn.addEventListener('click', async function(){
       setMsg('');
@@ -764,10 +1008,16 @@
         return;
       }
 
+      const subtopic = subtopicSel
+        ? subtopicSel.value.trim()
+        : '';
+
       const parsed = parseMCQs(inputEl.value);
 
       if(parsed.questions.length === 0){
-        setMsg('No valid questions found. Each question must start with "Q:" and have at least 2 options.');
+        setMsg(
+          'No valid questions found. Each question must start with "Q:" and have at least 2 options.'
+        );
         return;
       }
 
@@ -777,7 +1027,9 @@
         }).length;
 
         if(filled < 2){
-          setMsg('Question ' + (i + 1) + ' needs at least 2 options.');
+          setMsg(
+            'Question ' + (i + 1) + ' needs at least 2 options.'
+          );
           return;
         }
       }
@@ -785,6 +1037,7 @@
       createBtn.disabled = true;
 
       const label = createBtn.textContent;
+
       createBtn.textContent = 'Preparing…';
 
       try{
@@ -793,6 +1046,7 @@
         const draft = PKState.buildTestData({
           mtId: peekedId,
           subject: subject,
+          subtopic: subtopic,
           title: titleInput.value.trim() || parsed.title || '',
           examType: examTypeInput ? examTypeInput.value.trim() : '',
           examName: examNameInput ? examNameInput.value.trim() : '',
@@ -805,6 +1059,7 @@
         draft.mtId = consumedId;
 
         PKState.save(draft);
+
         renderSummary(draft);
         updateIdPreview();
 
@@ -818,7 +1073,8 @@
 
         setMsg(
           'Choose "Save as PDF" in the print dialog · ' +
-          draft.mtId + ' · ' + draft.totalQuestions + ' questions',
+          draft.mtId + ' · ' +
+          draft.totalQuestions + ' questions',
           true
         );
 
@@ -827,8 +1083,10 @@
           block: 'nearest'
         });
 
-        window.dispatchEvent(
-          new CustomEvent('pk:papercreated', { detail: draft })
+        global.dispatchEvent(
+          new CustomEvent('pk:papercreated', {
+            detail: draft
+          })
         );
 
       }catch(err){
@@ -845,19 +1103,25 @@
       }
     });
 
+
+    /* ============================================================
+       OPEN NORMAL PDF
+       ============================================================ */
+
     openPdfBtn.addEventListener('click', async function(){
       setMsg('');
 
       const data = PKState.get();
 
       if(!data || !data.questions || !data.questions.length){
-        setMsg('No test data available. Click Create first.');
+        setMsg('No test data available. Click Create PDF first.');
         return;
       }
 
       openPdfBtn.disabled = true;
 
       const label = openPdfBtn.textContent;
+
       openPdfBtn.textContent = 'Opening…';
 
       try{
@@ -879,6 +1143,11 @@
       }
     });
 
+
+    /* ============================================================
+       QUICK RASTER PDF
+       ============================================================ */
+
     if(rasterBtn){
       rasterBtn.addEventListener('click', async function(){
         setMsg('');
@@ -886,7 +1155,7 @@
         const data = PKState.get();
 
         if(!data || !data.questions || !data.questions.length){
-          setMsg('No test data available. Click Create first.');
+          setMsg('No test data available. Click Create PDF first.');
           return;
         }
 
@@ -896,12 +1165,16 @@
 
         try{
           const blob = await generateRasterPDF(data, function(page, total){
-            rasterBtn.textContent = 'Rendering ' + page + '/' + total + '…';
+            rasterBtn.textContent =
+              'Rendering ' + page + '/' + total + '…';
           });
 
           downloadBlob(blob, filenameFor(data));
 
-          setMsg('Raster PDF downloaded (image-based, not selectable).', true);
+          setMsg(
+            'Raster PDF downloaded (image-based, not selectable).',
+            true
+          );
 
         }catch(err){
           console.error(err);
@@ -918,18 +1191,12 @@
       });
     }
 
-    thumbBtn.addEventListener('click', function(){
-      if(global.PKApp && typeof global.PKApp.switchTool === 'function'){
-        global.PKApp.switchTool('thumb');
-      } else {
-        const tab = document.querySelector('.tool-tabs button[data-tool="thumb"]');
-
-        if(tab){
-          tab.click();
-        }
-      }
-    });
   }
+
+
+  /* ================================================================
+     INITIALIZATION
+     ================================================================ */
 
   if(document.readyState === 'loading'){
     document.addEventListener('DOMContentLoaded', wire);
