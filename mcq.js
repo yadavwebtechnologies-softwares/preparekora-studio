@@ -270,6 +270,19 @@
     font-family: "Times New Roman", Times, serif;
   }
 
+  .pk-pdf-root .question-pair.single-lang .language-card {
+    border-right: none;
+  }
+
+  .pk-pdf-root .question-pair.single-lang .language-card:first-child {
+    border-right: 0.3mm solid #bcbcbc;
+  }
+
+  .pk-pdf-root .header-id.empty {
+    padding-left: 0;
+    border-left: 0;
+  }
+
   .pk-pdf-root .language-card.assamese {
     font-family: "Jyotirupa", sans-serif;
     font-synthesis: weight;
@@ -503,7 +516,33 @@
     return pair;
   }
 
-  function buildSheet(testData, questions, startIndex, pageNum, totalPages, qrUrl){
+  function buildSingleRow(leftQ, leftNum, rightQ, rightNum, lang){
+    const pair = document.createElement('div');
+
+    pair.className = 'question-pair single-lang';
+
+    pair.appendChild(buildLanguageCard(leftQ, leftNum, lang));
+
+    if(rightQ){
+      pair.appendChild(buildLanguageCard(rightQ, rightNum, lang));
+    }else{
+      const empty = document.createElement('div');
+
+      empty.className = 'language-card ' +
+        (lang === 'en' ? 'english' : 'assamese');
+
+      pair.appendChild(empty);
+    }
+
+    return pair;
+  }
+
+  function buildSheet(testData, questions, startIndex, pageNum, totalPages, qrUrl, mode){
+    mode = (mode === 'en' || mode === 'as') ? mode : 'bi';
+
+    const isBi = mode === 'bi';
+    const lang = mode === 'en' ? 'en' : 'as';
+
     const sheet = document.createElement('section');
 
     sheet.className = 'sheet';
@@ -514,14 +553,18 @@
 
     header.className = 'page-header';
 
+    const headerIdHtml = isBi
+      ? '<span class="header-id">MT ID: ' +
+          escHtml(testData.mtId) +
+        '</span>'
+      : '<span class="header-id empty"></span>';
+
     header.innerHTML =
       '<span class="header-brand">Preparekora<span class="in">.in</span></span>' +
       '<span class="header-subject">' +
         escHtml(subjectDisplay) +
       '</span>' +
-      '<span class="header-id">MT ID: ' +
-        escHtml(testData.mtId) +
-      '</span>' +
+      headerIdHtml +
       '<img class="header-qr" alt="QR" crossOrigin="anonymous" />';
 
     const qrImg = header.querySelector('.header-qr');
@@ -536,11 +579,25 @@
 
     grid.className = 'question-grid';
 
-    questions.forEach(function(q, i){
-      grid.appendChild(
-        buildQuestionPair(q, startIndex + i + 1)
-      );
-    });
+    if(isBi){
+      questions.forEach(function(q, i){
+        grid.appendChild(
+          buildQuestionPair(q, startIndex + i + 1)
+        );
+      });
+    }else{
+      for(let i = 0; i < questions.length; i += 2){
+        grid.appendChild(
+          buildSingleRow(
+            questions[i],
+            startIndex + i + 1,
+            questions[i + 1] || null,
+            startIndex + i + 2,
+            lang
+          )
+        );
+      }
+    }
 
     sheet.appendChild(grid);
 
@@ -550,9 +607,7 @@
 
     footer.innerHTML =
       '<span class="footer-brand">PREPAREKORA.IN</span>' +
-      '<span class="footer-subject">' +
-        escHtml(subjectDisplay.toUpperCase()) +
-      '</span>' +
+      '<span class="footer-subject"></span>' +
       '<span class="footer-page">' +
         String(pageNum).padStart(2, '0') +
         ' / ' +
@@ -629,7 +684,10 @@
   async function generatePDF(testData, onProgress){
     ensurePdfStyles();
 
-    const perPage = 5;
+    const mode = testData.mode || 'bi';
+    const isBi = mode === 'bi';
+
+    const perPage = isBi ? 5 : 10;
     const total = testData.questions.length;
     const totalPages = Math.ceil(total / perPage);
     const qrUrl = getQRUrl();
@@ -648,7 +706,8 @@
         p * perPage,
         p + 1,
         totalPages,
-        qrUrl
+        qrUrl,
+        mode
       );
 
       sheetsHtml.push(sheet.outerHTML);
@@ -762,7 +821,10 @@
 
     ensurePdfStyles();
 
-    const perPage = 5;
+    const mode = testData.mode || 'bi';
+    const isBi = mode === 'bi';
+
+    const perPage = isBi ? 5 : 10;
     const total = testData.questions.length;
     const totalPages = Math.ceil(total / perPage);
     const qrUrl = getQRUrl();
@@ -784,7 +846,8 @@
           p * perPage,
           p + 1,
           totalPages,
-          qrUrl
+          qrUrl,
+          mode
         )
       );
     }
@@ -900,6 +963,8 @@
     const examNameInput = document.getElementById('paper-exam-name');
 
     const inputEl = document.getElementById('paper-input');
+    const moduleSel = document.getElementById('paper-module');
+    const inputHint = document.getElementById('paper-input-hint');
 
     const createBtn = document.getElementById('paper-create');
     const msgEl = document.getElementById('paper-msg');
@@ -920,6 +985,44 @@
     const qrInput = document.getElementById('paper-qr-url');
 
     if(!createBtn) return;
+
+
+    /* ================= MODULE SELECTOR ================= */
+
+    const MODULE_HINTS = {
+      bi: 'English + Assamese',
+      en: 'English',
+      as: 'Assamese'
+    };
+
+    const MODULE_PLACEHOLDERS = {
+      bi: 'Paste your bilingual MCQ questions here...',
+      en: 'Paste your English-only MCQ questions here...',
+      as: 'Paste your Assamese-only MCQ questions here...'
+    };
+
+    function getModuleMode(){
+      return moduleSel ? moduleSel.value : 'bi';
+    }
+
+    function updateModuleUI(){
+      const mode = getModuleMode();
+
+      if(inputHint){
+        inputHint.textContent = MODULE_HINTS[mode] || MODULE_HINTS.bi;
+      }
+
+      if(inputEl){
+        inputEl.placeholder = MODULE_PLACEHOLDERS[mode] ||
+          MODULE_PLACEHOLDERS.bi;
+      }
+    }
+
+    if(moduleSel){
+      moduleSel.addEventListener('change', updateModuleUI);
+    }
+
+    updateModuleUI();
 
 
     /* ================= QR URL ================= */
@@ -1066,7 +1169,8 @@
         ? subtopicSel.value.trim()
         : '';
 
-      const parsed = parseMCQs(inputEl.value);
+      const mode = getModuleMode();
+      const parsed = parseMCQs(inputEl.value, mode);
 
       if(parsed.questions.length === 0){
         setMsg(
@@ -1077,7 +1181,7 @@
 
       for(let i = 0; i < parsed.questions.length; i++){
         const filled = parsed.questions[i].options.filter(function(o){
-          return o && o.en;
+          return o && (o.en || o.as);
         }).length;
 
         if(filled < 2){
@@ -1105,6 +1209,7 @@
           examType: examTypeInput ? examTypeInput.value.trim() : '',
           examName: examNameInput ? examNameInput.value.trim() : '',
           qrUrl: getQRUrl(),
+          mode: mode,
           questions: parsed.questions
         });
 
