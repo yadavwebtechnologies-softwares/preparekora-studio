@@ -1,4 +1,3 @@
-
 (function initMCQ(global){
   'use strict';
 
@@ -294,6 +293,8 @@
     line-height: 1.35;
     margin: 0 0 2mm;
     color: #111;
+    text-align: justify;
+    text-justify: inter-word;
   }
 
   .pk-pdf-root .language-card.assamese .question {
