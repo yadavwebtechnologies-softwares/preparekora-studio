@@ -612,6 +612,10 @@ input, select, textarea {
   margin-top: 5px;
 }
 
+.module-field {
+  margin-bottom: 16px;
+}
+
 .input-heading {
   display: flex;
   align-items: center;
