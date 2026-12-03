@@ -36,7 +36,26 @@
     ];
   }
 
-  function parseMCQs(text){
+  function parseMCQs(text, mode){
+    mode = (mode === 'en' || mode === 'as') ? mode : 'bi';
+
+    const isBi = mode === 'bi';
+    const isEn = mode === 'en';
+
+    function parseLine(raw){
+      if(isBi) return splitBi(raw);
+
+      const s = String(raw == null ? '' : raw).trim();
+
+      return isEn
+        ? { en: s, as: '' }
+        : { en: '', as: s };
+    }
+
+    function hasAnyText(opt){
+      return !!(opt && (opt.en || opt.as));
+    }
+
     const lines = String(text || '').split(/\r?\n/);
     const questions = [];
 
@@ -46,11 +65,9 @@
     function flush(){
       if(!cur) return;
 
-      const filled = cur.options.filter(function(o){
-        return o && o.en;
-      }).length;
+      const filled = cur.options.filter(hasAnyText).length;
 
-      if(cur.qEn && filled >= 2){
+      if((cur.qEn || cur.qAs) && filled >= 2){
         questions.push(cur);
       }
 
@@ -66,7 +83,8 @@
 
       if((m = line.match(/^title\s*[:\-|]\s*(.+)$/i))){
         if(!title){
-          title = splitBi(m[1]).en;
+          const t = parseLine(m[1]);
+          title = isEn ? t.en : (isBi ? t.en : t.as);
         }
         continue;
       }
@@ -81,7 +99,7 @@
       if((m = line.match(/^(?:q|question)\s*[:\-|]\s*(.+)$/i))){
         flush();
 
-        const b = splitBi(m[1]);
+        const b = parseLine(m[1]);
 
         cur = {
           qEn: b.en,
@@ -106,7 +124,7 @@
         const idx = 'ABCD'.indexOf(m[1].toUpperCase());
 
         if(idx >= 0){
-          const b = splitBi(m[2]);
+          const b = parseLine(m[2]);
 
           cur.options[idx] = {
             en: b.en,
