@@ -481,9 +481,19 @@
 
             <div class="input-section">
 
+              <label class="form-field module-field">
+                <span>Module <span class="required">*</span></span>
+
+                <select id="paper-module" required>
+                  <option value="bi">English + Assamese</option>
+                  <option value="en">English</option>
+                  <option value="as">Assamese</option>
+                </select>
+              </label>
+
               <div class="input-heading">
                 <label for="paper-input">Question Input</label>
-                <span>English + Assamese</span>
+                <span id="paper-input-hint">English + Assamese</span>
               </div>
 
               <textarea
