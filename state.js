@@ -226,6 +226,8 @@
 
       qrUrl: String(opts.qrUrl || '').trim(),
 
+      mode: String(opts.mode || 'bi').trim() || 'bi',
+
       totalQuestions: list.length,
 
       questions: list,
