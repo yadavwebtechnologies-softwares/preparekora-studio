@@ -528,6 +528,33 @@
 
           </div>
 
+          <!-- LIVE PDF PREVIEW -->
+
+          <div class="panel paper-preview" id="paper-preview-panel">
+
+            <div class="panel-heading">
+              <div>
+                <h2>Live PDF Preview</h2>
+                <p>Shows how your questions will look. Updates automatically.</p>
+              </div>
+
+              <span class="status-label" id="paper-preview-status">Page 1</span>
+            </div>
+
+
+            <div class="preview-frame" id="paper-preview-frame" hidden>
+              <div class="preview-canvas" id="paper-preview-canvas">
+                <div class="pk-pdf-root pk-pdf-preview" id="paper-preview-root"></div>
+              </div>
+            </div>
+
+
+            <p class="empty-state" id="paper-preview-hint">
+              Paste questions above to see a preview.
+            </p>
+
+          </div>
+
 
           <!-- GENERATED PDF SUMMARY -->
 
@@ -889,6 +916,58 @@
                 </form>
 
               </div>
+
+            </div>
+
+
+            <!-- PDF FONT SIZES -->
+
+            <div class="panel manager-card">
+
+              <div class="panel-heading">
+                <div>
+                  <h2>PDF Font Sizes</h2>
+                  <p>Adjust text sizes. Preview updates live.</p>
+                </div>
+              </div>
+
+
+              <form id="pdf-font-form">
+
+                <label class="form-field">
+                  <span>Question Text (pt)</span>
+                  <input id="pdf-fs-question" type="number" min="6" max="20" step="0.5" value="11">
+                </label>
+
+                <label class="form-field">
+                  <span>Options Text (pt)</span>
+                  <input id="pdf-fs-option" type="number" min="6" max="20" step="0.5" value="9.5">
+                </label>
+
+                <label class="form-field">
+                  <span>Answer Text (pt)</span>
+                  <input id="pdf-fs-answer" type="number" min="6" max="20" step="0.5" value="9">
+                </label>
+
+                <label class="form-field">
+                  <span>Header Text (pt)</span>
+                  <input id="pdf-fs-header" type="number" min="6" max="20" step="0.5" value="8">
+                </label>
+
+                <label class="form-field">
+                  <span>Footer Text (pt)</span>
+                  <input id="pdf-fs-footer" type="number" min="6" max="20" step="0.5" value="7">
+                </label>
+
+                <div class="form-actions">
+                  <button id="pdf-fs-reset" class="btn btn-secondary" type="button">
+                    Reset Defaults
+                  </button>
+                </div>
+
+                <p id="pdf-fs-message" class="message" role="status" aria-live="polite"></p>
+
+              </form>
 
             </div>
 
