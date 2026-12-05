@@ -158,7 +158,7 @@
      FONT SIZE SETTINGS
      ================================================================ */
 
-  const FONT_STORAGE_KEY = 'pk.pdfFontSizes';
+  const FONT_STORAGE_KEY = 'pk.pdfFontSizes.v2';
 
   const FONT_DEFAULTS = {
     question: 20,
