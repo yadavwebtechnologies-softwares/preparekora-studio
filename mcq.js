@@ -161,11 +161,11 @@
   const FONT_STORAGE_KEY = 'pk.pdfFontSizes';
 
   const FONT_DEFAULTS = {
-    question: 11,
-    option: 9.5,
-    answer: 9,
-    header: 8,
-    footer: 7
+    question: 20,
+    option: 20,
+    answer: 20,
+    header: 20,
+    footer: 20
   };
 
   const FONT_LIMITS = {
@@ -213,6 +213,16 @@
     rootEl.style.setProperty('--pk-fs-answer', s.answer + 'pt');
     rootEl.style.setProperty('--pk-fs-header', s.header + 'pt');
     rootEl.style.setProperty('--pk-fs-footer', s.footer + 'pt');
+  }
+
+  function applyFontSizesToAllPdfRoots(){
+    const roots = document.querySelectorAll(
+      '.pk-pdf-root, .pk-pdf-preview'
+    );
+
+    for(let i = 0; i < roots.length; i++){
+      applyFontSizesToRoot(roots[i]);
+    }
   }
 
   function applyFontSizesToDocument(){
@@ -1283,6 +1293,14 @@
     applyColorsToRoot(idoc.documentElement);
     applyFontFamiliesToRoot(idoc.documentElement);
 
+    const pkRootsInIframe = idoc.querySelectorAll('.pk-pdf-root');
+
+    for(let ri = 0; ri < pkRootsInIframe.length; ri++){
+      applyFontSizesToRoot(pkRootsInIframe[ri]);
+      applyColorsToRoot(pkRootsInIframe[ri]);
+      applyFontFamiliesToRoot(pkRootsInIframe[ri]);
+    }
+
     await waitForFonts(idoc.fonts);
 
     const imgs = Array.prototype.slice.call(
@@ -1559,20 +1577,23 @@
           partial[k] = v;
 
           setFontSizes(partial);
+          applyFontSizesToAllPdfRoots();
         });
       });
 
-      if(resetBtn){
-        resetBtn.addEventListener('click', function(){
-          const d = resetFontSizes();
+          if(resetBtn){
+            resetBtn.addEventListener('click', function(){
+              const d = resetFontSizes();
 
-          Object.keys(inputs).forEach(function(k){
-            if(inputs[k]){
-              inputs[k].value = d[k];
-            }
-          });
+              Object.keys(inputs).forEach(function(k){
+                if(inputs[k]){
+                  inputs[k].value = d[k];
+                }
+              });
 
-          if(msg){
+              applyFontSizesToAllPdfRoots();
+
+              if(msg){
             msg.textContent = 'Reset to defaults.';
             msg.classList.add('success');
 
@@ -1940,6 +1961,8 @@
       root.appendChild(
         buildSheet(testData, slice, 0, 1, totalPages, getQRUrl(), mode)
       );
+
+      applyFontSizesToRoot(root);
 
       if(status){
         status.textContent =
