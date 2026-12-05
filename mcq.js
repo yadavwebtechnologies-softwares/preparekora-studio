@@ -254,6 +254,380 @@
 
 
   /* ================================================================
+     TEXT COLOUR SETTINGS
+     ================================================================ */
+
+  const COLOR_STORAGE_KEY = 'pk.pdfTextColors';
+
+  const COLOR_DEFAULTS = {
+    question: '#111111',
+    option: '#111111',
+    answer: '#111111',
+    header: '#111111',
+    footer: '#666666',
+    qnumber: '#111111',
+    optlabel: '#111111'
+  };
+
+  const COLOR_VAR_MAP = {
+    question: '--pk-color-question',
+    option: '--pk-color-option',
+    answer: '--pk-color-answer',
+    header: '--pk-color-header',
+    footer: '--pk-color-footer',
+    qnumber: '--pk-color-qnumber',
+    optlabel: '--pk-color-optlabel'
+  };
+
+  function normalizeHex(v){
+    const s = String(v == null ? '' : v).trim();
+
+    if(/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+    if(/^#[0-9a-fA-F]{3}$/.test(s)){
+      return ('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toLowerCase();
+    }
+
+    return null;
+  }
+
+  function getTextColors(){
+    const out = Object.assign({}, COLOR_DEFAULTS);
+
+    try{
+      const raw = localStorage.getItem(COLOR_STORAGE_KEY);
+
+      if(raw){
+        const parsed = JSON.parse(raw);
+
+        Object.keys(COLOR_DEFAULTS).forEach(function(k){
+          const hex = normalizeHex(parsed && parsed[k]);
+
+          if(hex) out[k] = hex;
+        });
+      }
+    }catch(e){}
+
+    return out;
+  }
+
+  function applyColorsToRoot(rootEl){
+    if(!rootEl || !rootEl.style) return;
+
+    const c = getTextColors();
+
+    Object.keys(c).forEach(function(k){
+      rootEl.style.setProperty(COLOR_VAR_MAP[k], c[k]);
+    });
+  }
+
+  function applyColorsToDocument(){
+    applyColorsToRoot(document.documentElement);
+  }
+
+  function setTextColors(partial){
+    const merged = getTextColors();
+
+    Object.keys(COLOR_DEFAULTS).forEach(function(k){
+      if(partial && partial[k] !== undefined){
+        const hex = normalizeHex(partial[k]);
+
+        if(hex) merged[k] = hex;
+      }
+    });
+
+    try{
+      localStorage.setItem(COLOR_STORAGE_KEY, JSON.stringify(merged));
+    }catch(e){}
+
+    applyColorsToDocument();
+
+    return merged;
+  }
+
+  function resetTextColors(){
+    try{
+      localStorage.removeItem(COLOR_STORAGE_KEY);
+    }catch(e){}
+
+    applyColorsToDocument();
+
+    return Object.assign({}, COLOR_DEFAULTS);
+  }
+
+
+  /* ================================================================
+     FONT FAMILY / MANAGEMENT
+     ================================================================ */
+
+  const FONTFAM_STORAGE_KEY = 'pk.pdfFontFamilies';
+  const FONTFILES_STORAGE_KEY = 'pk.pdfUploadedFonts';
+
+  const FONTFAM_DEFAULTS = {
+    question: 'times',
+    option: 'times',
+    answer: 'times',
+    header: 'arial',
+    footer: 'arial'
+  };
+
+  const BUILTIN_FONTS = [
+    { id: 'roboto', label: 'Roboto', stack: 'Roboto, Arial, sans-serif', google: true },
+    { id: 'times', label: 'Times New Roman (Default)', stack: '"Times New Roman", Times, serif' },
+    { id: 'arial', label: 'Arial', stack: 'Arial, Helvetica, sans-serif' },
+    { id: 'georgia', label: 'Georgia', stack: 'Georgia, "Times New Roman", serif' },
+    { id: 'courier', label: 'Courier New', stack: '"Courier New", Courier, monospace' }
+  ];
+
+  const FONTFAM_VAR_MAP = {
+    question: '--pk-ff-question',
+    option: '--pk-ff-option',
+    answer: '--pk-ff-answer',
+    header: '--pk-ff-header',
+    footer: '--pk-ff-footer'
+  };
+
+  let uploadedFonts = [];
+  let fontFamilies = Object.assign({}, FONTFAM_DEFAULTS);
+  const loadedGoogleFonts = {};
+
+  function loadUploadedFontsFromStorage(){
+    uploadedFonts = [];
+
+    try{
+      const raw = localStorage.getItem(FONTFILES_STORAGE_KEY);
+
+      if(raw){
+        const arr = JSON.parse(raw);
+
+        if(Array.isArray(arr)){
+          uploadedFonts = arr.filter(function(f){
+            return f && f.id && f.dataUrl && f.family;
+          });
+        }
+      }
+    }catch(e){}
+
+    uploadedFonts.forEach(registerUploadedFontFace);
+  }
+
+  function registerUploadedFontFace(font){
+    if(!font || !font.family || !font.dataUrl) return;
+
+    const styleId = 'pk-uploaded-font-' + font.id;
+
+    if(document.getElementById(styleId)) return;
+
+    const style = document.createElement('style');
+    style.id = styleId;
+    style.textContent =
+      '@font-face{font-family:"' + font.family + '";' +
+      'src:url("' + font.dataUrl + '");' +
+      'font-display:swap;}';
+
+    document.head.appendChild(style);
+
+    try{
+      if(document.fonts && typeof document.fonts.load === 'function'){
+        document.fonts.load('12px "' + font.family + '"').catch(function(){});
+      }
+    }catch(e){}
+  }
+
+  function loadGoogleFont(fontId){
+    if(loadedGoogleFonts[fontId]) return;
+
+    const def = BUILTIN_FONTS.find(function(f){ return f.id === fontId; });
+
+    if(!def || !def.google) return;
+
+    loadedGoogleFonts[fontId] = true;
+
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=' +
+      encodeURIComponent(def.label.split(' ')[0]) +
+      ':wght@400;600;700&display=swap';
+
+    document.head.appendChild(link);
+  }
+
+  function getFontFamilyStack(id){
+    if(!id) return BUILTIN_FONTS[1].stack;
+
+    const built = BUILTIN_FONTS.find(function(f){ return f.id === id; });
+
+    if(built){
+      if(built.google) loadGoogleFont(built.id);
+      return built.stack;
+    }
+
+    const up = uploadedFonts.find(function(f){ return f.id === id; });
+
+    if(up) return '"' + up.family + '", "Jyotirupa", sans-serif';
+
+    return BUILTIN_FONTS[1].stack;
+  }
+
+  function getAllFontOptions(){
+    const out = BUILTIN_FONTS.map(function(f){
+      return { id: f.id, label: f.label, custom: false };
+    });
+
+    uploadedFonts.forEach(function(f){
+      out.push({ id: f.id, label: f.label + ' (Custom)', custom: true });
+    });
+
+    return out;
+  }
+
+  function getFontFamilies(){
+    const out = Object.assign({}, FONTFAM_DEFAULTS);
+
+    try{
+      const raw = localStorage.getItem(FONTFAM_STORAGE_KEY);
+
+      if(raw){
+        const parsed = JSON.parse(raw);
+
+        Object.keys(FONTFAM_DEFAULTS).forEach(function(k){
+          const id = parsed && parsed[k];
+
+          if(typeof id === 'string' && id) out[k] = id;
+        });
+      }
+    }catch(e){}
+
+    return out;
+  }
+
+  function applyFontFamiliesToRoot(rootEl){
+    if(!rootEl || !rootEl.style) return;
+
+    const f = getFontFamilies();
+
+    Object.keys(f).forEach(function(k){
+      rootEl.style.setProperty(FONTFAM_VAR_MAP[k], getFontFamilyStack(f[k]));
+    });
+  }
+
+  function applyFontFamiliesToDocument(){
+    applyFontFamiliesToRoot(document.documentElement);
+  }
+
+  function setFontFamilies(partial){
+    const merged = getFontFamilies();
+
+    Object.keys(FONTFAM_DEFAULTS).forEach(function(k){
+      if(partial && partial[k] !== undefined){
+        const id = String(partial[k] || '');
+
+        if(id) merged[k] = id;
+      }
+    });
+
+    try{
+      localStorage.setItem(FONTFAM_STORAGE_KEY, JSON.stringify(merged));
+    }catch(e){}
+
+    applyFontFamiliesToDocument();
+
+    return merged;
+  }
+
+  function resetFontFamilies(){
+    try{
+      localStorage.removeItem(FONTFAM_STORAGE_KEY);
+    }catch(e){}
+
+    applyFontFamiliesToDocument();
+
+    return Object.assign({}, FONTFAM_DEFAULTS);
+  }
+
+  function saveUploadedFontsToStorage(){
+    try{
+      const serialized = uploadedFonts.map(function(f){
+        return {
+          id: f.id,
+          family: f.family,
+          label: f.label,
+          dataUrl: f.dataUrl
+        };
+      });
+
+      localStorage.setItem(FONTFILES_STORAGE_KEY, JSON.stringify(serialized));
+    }catch(e){}
+  }
+
+  async function addUploadedFont(file){
+    if(!file) throw new Error('No file selected.');
+
+    const name = String(file.name || '').toLowerCase();
+
+    if(!/\.(ttf|otf|woff2?|TTF|OTF|WOFF2?)$/i.test(name)){
+      throw new Error('Unsupported file type. Use TTF, OTF, WOFF or WOFF2.');
+    }
+
+    const dataUrl = await new Promise(function(resolve, reject){
+      const reader = new FileReader();
+
+      reader.onload = function(){ resolve(String(reader.result || '')); };
+      reader.onerror = function(){ reject(new Error('Could not read font file.')); };
+
+      reader.readAsDataURL(file);
+    });
+
+    if(!dataUrl || dataUrl.indexOf('data:') !== 0){
+      throw new Error('Invalid font file.');
+    }
+
+    const baseName = file.name
+      .replace(/\.[^.]+$/, '')
+      .replace(/[^A-Za-z0-9 _-]+/g, '')
+      .trim() || 'CustomFont';
+
+    const id = 'custom_' + Date.now().toString(36) +
+      '_' + Math.random().toString(36).slice(2, 7);
+
+    const family = 'PKCustom_' + id;
+
+    const entry = {
+      id: id,
+      family: family,
+      label: baseName,
+      dataUrl: dataUrl
+    };
+
+    uploadedFonts.push(entry);
+
+    registerUploadedFontFace(entry);
+    saveUploadedFontsToStorage();
+
+    try{
+      if(document.fonts && typeof document.fonts.load === 'function'){
+        await document.fonts.load('12px "' + family + '"');
+      }
+    }catch(e){}
+
+    return entry;
+  }
+
+  function removeUploadedFont(id){
+    uploadedFonts = uploadedFonts.filter(function(f){
+      return f.id !== id;
+    });
+
+    saveUploadedFontsToStorage();
+
+    const styleEl = document.getElementById('pk-uploaded-font-' + id);
+
+    if(styleEl && styleEl.parentNode){
+      styleEl.parentNode.removeChild(styleEl);
+    }
+  }
+
+
+  /* ================================================================
      PDF CSS — ORIGINAL LAYOUT PRESERVED
      ================================================================ */
 
@@ -272,6 +646,18 @@
     --pk-fs-answer: 9pt;
     --pk-fs-header: 8pt;
     --pk-fs-footer: 7pt;
+    --pk-color-question: #111111;
+    --pk-color-option: #111111;
+    --pk-color-answer: #111111;
+    --pk-color-header: #111111;
+    --pk-color-footer: #666666;
+    --pk-color-qnumber: #111111;
+    --pk-color-optlabel: #111111;
+    --pk-ff-question: "Times New Roman", Times, serif;
+    --pk-ff-option: "Times New Roman", Times, serif;
+    --pk-ff-answer: "Times New Roman", Times, serif;
+    --pk-ff-header: Arial, sans-serif;
+    --pk-ff-footer: Arial, sans-serif;
     position: fixed;
     left: -10000px;
     top: 0;
@@ -317,8 +703,9 @@
 
   .pk-pdf-root .header-brand {
     font-size: var(--pk-fs-header);
+    font-family: var(--pk-ff-header);
     font-weight: 700;
-    color: #111;
+    color: var(--pk-color-header);
     letter-spacing: -0.2px;
     line-height: 1;
   }
@@ -329,8 +716,9 @@
 
   .pk-pdf-root .header-subject {
     font-size: var(--pk-fs-header);
+    font-family: var(--pk-ff-header);
     font-weight: 600;
-    color: #444;
+    color: var(--pk-color-header);
     padding-left: 4mm;
     border-left: 0.2mm solid #d5d5d5;
     text-align: center;
@@ -341,8 +729,9 @@
 
   .pk-pdf-root .header-id {
     font-size: var(--pk-fs-header);
+    font-family: var(--pk-ff-header);
     font-weight: 600;
-    color: #444;
+    color: var(--pk-color-header);
     padding-left: 4mm;
     border-left: 0.2mm solid #d5d5d5;
     line-height: 1;
@@ -386,7 +775,7 @@
 
   .pk-pdf-root .language-card.english {
     border-right: 0.3mm solid #bcbcbc;
-    font-family: "Times New Roman", Times, serif;
+    font-family: var(--pk-ff-question);
   }
 
   .pk-pdf-root .question-pair.single-lang .language-card {
@@ -409,10 +798,11 @@
 
   .pk-pdf-root .question {
     font-size: var(--pk-fs-question);
+    font-family: var(--pk-ff-question);
     font-weight: 700;
     line-height: 1.35;
     margin: 0 0 2mm;
-    color: #111;
+    color: var(--pk-color-question);
     text-align: justify;
     text-justify: inter-word;
   }
@@ -436,6 +826,7 @@
 
   .pk-pdf-root .question-number {
     font-weight: 700;
+    color: var(--pk-color-qnumber);
     white-space: nowrap;
   }
 
@@ -445,6 +836,8 @@
     column-gap: 2.5mm;
     row-gap: 1.5mm;
     font-size: var(--pk-fs-option);
+    font-family: var(--pk-ff-option);
+    color: var(--pk-color-option);
     line-height: 1.3;
   }
 
@@ -458,6 +851,7 @@
   .pk-pdf-root .option-label {
     flex-shrink: 0;
     font-weight: 700;
+    color: var(--pk-color-optlabel);
   }
 
   .pk-pdf-root .answer {
@@ -465,7 +859,9 @@
     padding-top: 1.5mm;
     border-top: 0.2mm solid #e1e1e1;
     font-size: var(--pk-fs-answer);
+    font-family: var(--pk-ff-answer);
     font-weight: 700;
+    color: var(--pk-color-answer);
     line-height: 1.3;
   }
 
@@ -477,8 +873,9 @@
     border-top: 0.25mm solid #bdbdbd;
     padding-top: 2mm;
     font-size: var(--pk-fs-footer);
+    font-family: var(--pk-ff-footer);
     font-weight: 600;
-    color: #666;
+    color: var(--pk-color-footer);
     letter-spacing: 0.25px;
   }
 
@@ -873,6 +1270,8 @@
     idoc.close();
 
     applyFontSizesToRoot(idoc.documentElement);
+    applyColorsToRoot(idoc.documentElement);
+    applyFontFamiliesToRoot(idoc.documentElement);
 
     await waitForFonts(idoc.fonts);
 
@@ -978,6 +1377,8 @@
     document.body.appendChild(root);
 
     applyFontSizesToRoot(root);
+    applyColorsToRoot(root);
+    applyFontFamiliesToRoot(root);
 
     try{
       await waitForFonts();
@@ -1175,6 +1576,272 @@
     }
 
     initFontSettings();
+
+
+    /* ================= COLOUR SETTINGS ================= */
+
+    function initColorSettings(){
+      const map = {
+        question: 'pdf-color-question',
+        option: 'pdf-color-option',
+        answer: 'pdf-color-answer',
+        header: 'pdf-color-header',
+        footer: 'pdf-color-footer',
+        qnumber: 'pdf-color-qnumber',
+        optlabel: 'pdf-color-optlabel'
+      };
+
+      const resetBtn = document.getElementById('pdf-color-reset');
+      const msg = document.getElementById('pdf-color-message');
+
+      const current = getTextColors();
+
+      Object.keys(map).forEach(function(k){
+        const input = document.getElementById(map[k]);
+
+        if(input) input.value = current[k];
+      });
+
+      Object.keys(map).forEach(function(k){
+        const input = document.getElementById(map[k]);
+
+        if(!input) return;
+
+        input.addEventListener('input', function(){
+          const partial = {};
+          partial[k] = input.value;
+
+          setTextColors(partial);
+        });
+      });
+
+      if(resetBtn){
+        resetBtn.addEventListener('click', function(){
+          const d = resetTextColors();
+
+          Object.keys(map).forEach(function(k){
+            const input = document.getElementById(map[k]);
+
+            if(input) input.value = d[k];
+          });
+
+          if(msg){
+            msg.textContent = 'Colours reset to defaults.';
+            msg.classList.add('success');
+
+            setTimeout(function(){
+              msg.textContent = '';
+              msg.classList.remove('success');
+            }, 2000);
+          }
+        });
+      }
+    }
+
+    initColorSettings();
+
+
+    /* ================= FONT FAMILY SETTINGS ================= */
+
+    function initFontFamilySettings(){
+      loadUploadedFontsFromStorage();
+
+      const selectMap = {
+        question: 'pdf-font-question',
+        option: 'pdf-font-option',
+        answer: 'pdf-font-answer',
+        header: 'pdf-font-header',
+        footer: 'pdf-font-footer'
+      };
+
+      function rebuildSelects(){
+        const options = getAllFontOptions();
+
+        Object.keys(selectMap).forEach(function(k){
+          const sel = document.getElementById(selectMap[k]);
+
+          if(!sel) return;
+
+          const previous = sel.value || getFontFamilies()[k];
+
+          sel.replaceChildren();
+
+          options.forEach(function(opt){
+            const o = document.createElement('option');
+            o.value = opt.id;
+            o.textContent = opt.label;
+            sel.appendChild(o);
+          });
+
+          const keep = options.some(function(o){ return o.id === previous; })
+            ? previous
+            : FONTFAM_DEFAULTS[k];
+
+          sel.value = keep;
+        });
+      }
+
+      function renderUploadedList(){
+        const list = document.getElementById('pdf-uploaded-list');
+        const count = document.getElementById('pdf-uploaded-count');
+
+        if(count) count.textContent = String(uploadedFonts.length);
+
+        if(!list) return;
+
+        list.replaceChildren();
+
+        if(!uploadedFonts.length){
+          const p = document.createElement('p');
+          p.className = 'empty-state';
+          p.textContent = 'No custom fonts uploaded.';
+          list.appendChild(p);
+          return;
+        }
+
+        uploadedFonts.forEach(function(font){
+          const item = document.createElement('div');
+          item.className = 'manager-item';
+
+          const main = document.createElement('div');
+          main.className = 'manager-item-main';
+
+          const name = document.createElement('span');
+          name.className = 'manager-item-name';
+          name.textContent = font.label;
+          name.style.fontFamily = '"' + font.family + '", sans-serif';
+
+          const actions = document.createElement('div');
+          actions.className = 'manager-item-actions';
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'delete-action';
+          del.textContent = 'Delete';
+          del.dataset.fontId = font.id;
+
+          actions.appendChild(del);
+          main.appendChild(name);
+          main.appendChild(actions);
+          item.appendChild(main);
+          list.appendChild(item);
+        });
+      }
+
+      rebuildSelects();
+
+      const fam = getFontFamilies();
+
+      Object.keys(selectMap).forEach(function(k){
+        const sel = document.getElementById(selectMap[k]);
+
+        if(sel) sel.value = fam[k];
+      });
+
+      renderUploadedList();
+
+      Object.keys(selectMap).forEach(function(k){
+        const sel = document.getElementById(selectMap[k]);
+
+        if(!sel) return;
+
+        sel.addEventListener('change', function(){
+          const partial = {};
+          partial[k] = sel.value;
+
+          setFontFamilies(partial);
+        });
+      });
+
+      const resetBtn = document.getElementById('pdf-fontfamily-reset');
+      const msg = document.getElementById('pdf-fontfamily-message');
+
+      if(resetBtn){
+        resetBtn.addEventListener('click', function(){
+          resetFontFamilies();
+
+          const d = getFontFamilies();
+
+          Object.keys(selectMap).forEach(function(k){
+            const sel = document.getElementById(selectMap[k]);
+
+            if(sel) sel.value = d[k];
+          });
+
+          if(msg){
+            msg.textContent = 'Fonts reset to defaults.';
+            msg.classList.add('success');
+
+            setTimeout(function(){
+              msg.textContent = '';
+              msg.classList.remove('success');
+            }, 2000);
+          }
+        });
+      }
+
+      const uploadBtn = document.getElementById('pdf-font-upload-btn');
+      const uploadInput = document.getElementById('pdf-font-upload-input');
+
+      if(uploadBtn && uploadInput){
+        uploadBtn.addEventListener('click', function(){
+          uploadInput.click();
+        });
+
+        uploadInput.addEventListener('change', async function(){
+          const file = uploadInput.files && uploadInput.files[0];
+
+          if(!file) return;
+
+          uploadInput.value = '';
+
+          try{
+            const entry = await addUploadedFont(file);
+
+            rebuildSelects();
+            renderUploadedList();
+
+            Object.keys(selectMap).forEach(function(k){
+              const sel = document.getElementById(selectMap[k]);
+
+              if(sel) sel.value = getFontFamilies()[k];
+            });
+
+            if(msg){
+              msg.textContent = 'Font "' + entry.label + '" added.';
+              msg.classList.add('success');
+            }
+          }catch(err){
+            if(msg){
+              msg.textContent = err.message || 'Font upload failed.';
+              msg.classList.remove('success');
+            }
+          }
+        });
+      }
+
+      const list = document.getElementById('pdf-uploaded-list');
+
+      if(list){
+        list.addEventListener('click', function(event){
+          const btn = event.target.closest('button[data-font-id]');
+
+          if(!btn) return;
+
+          removeUploadedFont(btn.dataset.fontId);
+
+          rebuildSelects();
+          renderUploadedList();
+
+          if(msg){
+            msg.textContent = 'Font removed.';
+            msg.classList.add('success');
+          }
+        });
+      }
+    }
+
+    initFontFamilySettings();
 
 
     /* ================= LIVE PDF PREVIEW ================= */
@@ -1693,8 +2360,9 @@
   /* ================================================================
      INITIALIZATION
      ================================================================ */
-
   applyFontSizesToDocument();
+  applyColorsToDocument();
+  applyFontFamiliesToDocument();
 
   if(document.readyState === 'loading'){
     document.addEventListener('DOMContentLoaded', wire);
@@ -1710,6 +2378,19 @@
     getFontSizes: getFontSizes,
     setFontSizes: setFontSizes,
     resetFontSizes: resetFontSizes,
+    getTextColors: getTextColors,
+    setTextColors: setTextColors,
+    resetTextColors: resetTextColors,
+    getFontFamilies: getFontFamilies,
+    setFontFamilies: setFontFamilies,
+    resetFontFamilies: resetFontFamilies,
+    getUploadedFonts: function(){
+      return uploadedFonts.map(function(f){
+        return { id: f.id, family: f.family, label: f.label };
+      });
+    },
+    addUploadedFont: addUploadedFont,
+    removeUploadedFont: removeUploadedFont,
     renderPreview: function(){
       const btn = document.getElementById('paper-create');
       if(btn) btn.click === btn.click;
