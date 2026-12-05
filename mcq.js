@@ -818,7 +818,7 @@
   }
 
   .pk-pdf-root .language-card.assamese .question {
-    font-size: calc(var(--pk-fs-question) - 0.5pt);
+    font-size: var(--pk-fs-question);
     font-weight: 600;
   }
 
