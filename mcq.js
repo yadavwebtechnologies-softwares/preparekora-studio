@@ -812,6 +812,16 @@
     font-weight: 600;
   }
 
+  /* Assamese cards always use Jyotirupa — overrides any custom font */
+  .pk-pdf-root .language-card.assamese,
+  .pk-pdf-root .language-card.assamese .question,
+  .pk-pdf-root .language-card.assamese .options,
+  .pk-pdf-root .language-card.assamese .option,
+  .pk-pdf-root .language-card.assamese .option-label,
+  .pk-pdf-root .language-card.assamese .answer {
+    font-family: "Jyotirupa", sans-serif !important;
+  }
+
   .pk-pdf-root .language-card.assamese .option {
     font-weight: 500;
   }
