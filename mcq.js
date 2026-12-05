@@ -155,6 +155,105 @@
 
 
   /* ================================================================
+     FONT SIZE SETTINGS
+     ================================================================ */
+
+  const FONT_STORAGE_KEY = 'pk.pdfFontSizes';
+
+  const FONT_DEFAULTS = {
+    question: 11,
+    option: 9.5,
+    answer: 9,
+    header: 8,
+    footer: 7
+  };
+
+  const FONT_LIMITS = {
+    question: [6, 20],
+    option: [6, 20],
+    answer: [6, 20],
+    header: [6, 20],
+    footer: [6, 20]
+  };
+
+  function clampNum(v, min, max){
+    return Math.min(Math.max(v, min), max);
+  }
+
+  function getFontSizes(){
+    const out = Object.assign({}, FONT_DEFAULTS);
+
+    try{
+      const raw = localStorage.getItem(FONT_STORAGE_KEY);
+
+      if(raw){
+        const parsed = JSON.parse(raw);
+
+        Object.keys(FONT_DEFAULTS).forEach(function(k){
+          const v = Number(parsed && parsed[k]);
+
+          if(Number.isFinite(v)){
+            const lim = FONT_LIMITS[k];
+            out[k] = clampNum(v, lim[0], lim[1]);
+          }
+        });
+      }
+    }catch(e){}
+
+    return out;
+  }
+
+  function applyFontSizesToRoot(rootEl){
+    if(!rootEl || !rootEl.style) return;
+
+    const s = getFontSizes();
+
+    rootEl.style.setProperty('--pk-fs-question', s.question + 'pt');
+    rootEl.style.setProperty('--pk-fs-option', s.option + 'pt');
+    rootEl.style.setProperty('--pk-fs-answer', s.answer + 'pt');
+    rootEl.style.setProperty('--pk-fs-header', s.header + 'pt');
+    rootEl.style.setProperty('--pk-fs-footer', s.footer + 'pt');
+  }
+
+  function applyFontSizesToDocument(){
+    applyFontSizesToRoot(document.documentElement);
+  }
+
+  function setFontSizes(partial){
+    const merged = getFontSizes();
+
+    Object.keys(FONT_DEFAULTS).forEach(function(k){
+      if(partial && partial[k] !== undefined){
+        const v = Number(partial[k]);
+
+        if(Number.isFinite(v)){
+          const lim = FONT_LIMITS[k];
+          merged[k] = clampNum(v, lim[0], lim[1]);
+        }
+      }
+    });
+
+    try{
+      localStorage.setItem(FONT_STORAGE_KEY, JSON.stringify(merged));
+    }catch(e){}
+
+    applyFontSizesToDocument();
+
+    return merged;
+  }
+
+  function resetFontSizes(){
+    try{
+      localStorage.removeItem(FONT_STORAGE_KEY);
+    }catch(e){}
+
+    applyFontSizesToDocument();
+
+    return Object.assign({}, FONT_DEFAULTS);
+  }
+
+
+  /* ================================================================
      PDF CSS — ORIGINAL LAYOUT PRESERVED
      ================================================================ */
 
@@ -167,8 +266,29 @@
     font-display: block;
   }
 
-  .pk-pdf-root { position: fixed; left: -10000px; top: 0; z-index: -1; pointer-events: none; }
+  .pk-pdf-root {
+    --pk-fs-question: 11pt;
+    --pk-fs-option: 9.5pt;
+    --pk-fs-answer: 9pt;
+    --pk-fs-header: 8pt;
+    --pk-fs-footer: 7pt;
+    position: fixed;
+    left: -10000px;
+    top: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
   .pk-pdf-root, .pk-pdf-root * { box-sizing: border-box; }
+
+  .pk-pdf-root.pk-pdf-preview {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: auto;
+    pointer-events: auto;
+    background: #fff;
+    transform-origin: top left;
+  }
 
   .pk-pdf-root .sheet {
     width: 210mm;
@@ -196,7 +316,7 @@
   }
 
   .pk-pdf-root .header-brand {
-    font-size: 8pt;
+    font-size: var(--pk-fs-header);
     font-weight: 700;
     color: #111;
     letter-spacing: -0.2px;
@@ -208,7 +328,7 @@
   }
 
   .pk-pdf-root .header-subject {
-    font-size: 8pt;
+    font-size: var(--pk-fs-header);
     font-weight: 600;
     color: #444;
     padding-left: 4mm;
@@ -220,7 +340,7 @@
   }
 
   .pk-pdf-root .header-id {
-    font-size: 8pt;
+    font-size: var(--pk-fs-header);
     font-weight: 600;
     color: #444;
     padding-left: 4mm;
@@ -288,7 +408,7 @@
   }
 
   .pk-pdf-root .question {
-    font-size: 11pt;
+    font-size: var(--pk-fs-question);
     font-weight: 700;
     line-height: 1.35;
     margin: 0 0 2mm;
@@ -298,7 +418,7 @@
   }
 
   .pk-pdf-root .language-card.assamese .question {
-    font-size: 10.5pt;
+    font-size: calc(var(--pk-fs-question) - 0.5pt);
     font-weight: 600;
   }
 
@@ -324,7 +444,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 2.5mm;
     row-gap: 1.5mm;
-    font-size: 9.5pt;
+    font-size: var(--pk-fs-option);
     line-height: 1.3;
   }
 
@@ -344,7 +464,7 @@
     margin-top: 1.5mm;
     padding-top: 1.5mm;
     border-top: 0.2mm solid #e1e1e1;
-    font-size: 9pt;
+    font-size: var(--pk-fs-answer);
     font-weight: 700;
     line-height: 1.3;
   }
@@ -356,7 +476,7 @@
     align-items: end;
     border-top: 0.25mm solid #bdbdbd;
     padding-top: 2mm;
-    font-size: 7pt;
+    font-size: var(--pk-fs-footer);
     font-weight: 600;
     color: #666;
     letter-spacing: 0.25px;
@@ -752,6 +872,8 @@
 
     idoc.close();
 
+    applyFontSizesToRoot(idoc.documentElement);
+
     await waitForFonts(idoc.fonts);
 
     const imgs = Array.prototype.slice.call(
@@ -854,6 +976,8 @@
     }
 
     document.body.appendChild(root);
+
+    applyFontSizesToRoot(root);
 
     try{
       await waitForFonts();
@@ -986,6 +1110,209 @@
     const qrInput = document.getElementById('paper-qr-url');
 
     if(!createBtn) return;
+
+
+    /* ================= FONT SIZE SETTINGS ================= */
+
+    function initFontSettings(){
+      const inputs = {
+        question: document.getElementById('pdf-fs-question'),
+        option: document.getElementById('pdf-fs-option'),
+        answer: document.getElementById('pdf-fs-answer'),
+        header: document.getElementById('pdf-fs-header'),
+        footer: document.getElementById('pdf-fs-footer')
+      };
+
+      const resetBtn = document.getElementById('pdf-fs-reset');
+      const msg = document.getElementById('pdf-fs-message');
+
+      const current = getFontSizes();
+
+      Object.keys(inputs).forEach(function(k){
+        if(inputs[k]){
+          inputs[k].value = current[k];
+        }
+      });
+
+      Object.keys(inputs).forEach(function(k){
+        const input = inputs[k];
+
+        if(!input) return;
+
+        input.addEventListener('input', function(){
+          const v = Number(input.value);
+
+          if(!Number.isFinite(v) || v <= 0) return;
+
+          const partial = {};
+          partial[k] = v;
+
+          setFontSizes(partial);
+        });
+      });
+
+      if(resetBtn){
+        resetBtn.addEventListener('click', function(){
+          const d = resetFontSizes();
+
+          Object.keys(inputs).forEach(function(k){
+            if(inputs[k]){
+              inputs[k].value = d[k];
+            }
+          });
+
+          if(msg){
+            msg.textContent = 'Reset to defaults.';
+            msg.classList.add('success');
+
+            setTimeout(function(){
+              msg.textContent = '';
+              msg.classList.remove('success');
+            }, 2000);
+          }
+        });
+      }
+    }
+
+    initFontSettings();
+
+
+    /* ================= LIVE PDF PREVIEW ================= */
+
+    function getPreviewMode(){
+      return moduleSel ? moduleSel.value : 'bi';
+    }
+
+    function applyPreviewScale(){
+      const canvas = document.getElementById('paper-preview-canvas');
+      const root = document.getElementById('paper-preview-root');
+
+      if(!canvas || !root) return;
+
+      const sheet = root.querySelector('.sheet');
+
+      if(!sheet) return;
+
+      const frameW = canvas.parentElement.clientWidth;
+
+      if(!frameW) return;
+
+      const sheetW = sheet.offsetWidth || 793.7;
+      const sheetH = sheet.offsetHeight || 1122.5;
+      const scale = Math.max(0.1, frameW / sheetW);
+
+      root.style.transform = 'scale(' + scale + ')';
+      canvas.style.height = (sheetH * scale) + 'px';
+    }
+
+    function renderPreview(){
+      const frame = document.getElementById('paper-preview-frame');
+      const root = document.getElementById('paper-preview-root');
+      const hint = document.getElementById('paper-preview-hint');
+      const status = document.getElementById('paper-preview-status');
+
+      if(!frame || !root || !hint) return;
+
+      const mode = getPreviewMode();
+      const parsed = parseMCQs(inputEl ? inputEl.value : '', mode);
+
+      if(!parsed.questions || parsed.questions.length === 0){
+        frame.hidden = true;
+        hint.hidden = false;
+        hint.textContent = 'Paste questions above to see a preview.';
+
+        if(status){
+          status.textContent = 'Page 1';
+        }
+
+        return;
+      }
+
+      frame.hidden = false;
+      hint.hidden = true;
+
+      let subject = subjectSel ? subjectSel.value : '';
+
+      if(subject === 'Custom'){
+        subject = customInput ? customInput.value.trim() : '';
+      }
+
+      if(!subject){
+        subject = 'Preview';
+      }
+
+      const subtopic = subtopicSel ? subtopicSel.value.trim() : '';
+
+      const mtId = (global.PKState && typeof global.PKState.peekMTId === 'function')
+        ? global.PKState.peekMTId(subject)
+        : 'MT-PREVIEW';
+
+      const testData = {
+        mtId: mtId,
+        subject: subject,
+        subtopic: subtopic,
+        title: 'Preview',
+        mode: mode
+      };
+
+      const perPage = mode === 'bi' ? 5 : 10;
+      const slice = parsed.questions.slice(0, perPage);
+      const totalPages = Math.max(1, Math.ceil(parsed.questions.length / perPage));
+
+      root.replaceChildren();
+      root.appendChild(
+        buildSheet(testData, slice, 0, 1, totalPages, getQRUrl(), mode)
+      );
+
+      if(status){
+        status.textContent =
+          'Page 1 of ' + totalPages +
+          ' · ' + parsed.questions.length +
+          (parsed.questions.length === 1 ? ' question' : ' questions');
+      }
+
+      applyPreviewScale();
+    }
+
+    function initPreview(){
+      if(!inputEl) return;
+
+      let debounceTimer = null;
+
+      function schedulePreview(){
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(renderPreview, 250);
+      }
+
+      inputEl.addEventListener('input', schedulePreview);
+
+      if(moduleSel){
+        moduleSel.addEventListener('change', renderPreview);
+      }
+
+      if(subjectSel){
+        subjectSel.addEventListener('change', renderPreview);
+      }
+
+      if(subtopicSel){
+        subtopicSel.addEventListener('change', renderPreview);
+      }
+
+      if(customInput){
+        customInput.addEventListener('input', schedulePreview);
+      }
+
+      let resizeTimer = null;
+
+      global.addEventListener('resize', function(){
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(applyPreviewScale, 150);
+      });
+
+      renderPreview();
+    }
+
+    initPreview();
 
 
     /* ================= MODULE SELECTOR ================= */
@@ -1367,6 +1694,8 @@
      INITIALIZATION
      ================================================================ */
 
+  applyFontSizesToDocument();
+
   if(document.readyState === 'loading'){
     document.addEventListener('DOMContentLoaded', wire);
   } else {
@@ -1377,7 +1706,20 @@
     splitBi: splitBi,
     parseMCQs: parseMCQs,
     generatePDF: generatePDF,
-    generateRasterPDF: generateRasterPDF
+    generateRasterPDF: generateRasterPDF,
+    getFontSizes: getFontSizes,
+    setFontSizes: setFontSizes,
+    resetFontSizes: resetFontSizes,
+    renderPreview: function(){
+      const btn = document.getElementById('paper-create');
+      if(btn) btn.click === btn.click;
+      document.dispatchEvent(new Event('pk:rerenderpreview'));
+    }
   };
+
+  document.addEventListener('pk:rerenderpreview', function(){
+    const ev = new CustomEvent('pk:internalpreviewrefresh');
+    global.dispatchEvent(ev);
+  });
 
 })(window);
