@@ -777,6 +777,32 @@ input, select, textarea {
   animation: section-appear .25s ease;
 }
 
+
+/* ================================================================
+   LIVE PDF PREVIEW
+   ================================================================ */
+
+.paper-preview {
+  padding: 23px;
+  margin-top: 18px;
+}
+
+.preview-frame {
+  position: relative;
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #f4f5f7;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.preview-canvas {
+  position: relative;
+  /* height set by JS to match scaled sheet */
+}
+
 .status-label {
   padding: 5px 10px;
   border: 1px solid #b9dec9;
@@ -1168,9 +1194,10 @@ input, select, textarea {
 
   .paper-form,
   .paper-summary,
+  .paper-preview,
   .settings-login-panel,
   .workspace-pin-panel {
-    padding: 18px;
+    padding: 14px 12px;
   }
 
   .home-workspace {
@@ -1300,9 +1327,10 @@ input, select, textarea {
 
   .paper-form,
   .paper-summary,
+  .paper-preview,
   .settings-login-panel,
   .workspace-pin-panel {
-    padding: 14px 12px;
+    padding: 18px;
   }
 
   .manager-card {
@@ -1341,6 +1369,7 @@ input, select, textarea {
   #tool-settings,
   .page-heading,
   .paper-form,
+  .paper-preview,
   #paper-summary {
     display: none !important;
   }
