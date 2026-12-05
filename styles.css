@@ -352,8 +352,10 @@ input, select, textarea {
 .home-workspace {
   min-height: min(680px, calc(100vh - 130px));
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 24px;
   padding-top: 45px;
   padding-bottom: 65px;
 }
