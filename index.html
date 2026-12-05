@@ -996,6 +996,141 @@
             </div>
 
 
+            <!-- PDF TEXT COLOURS -->
+
+            <div class="panel manager-card">
+
+              <div class="panel-heading">
+                <div>
+                  <h2>PDF Text Colours</h2>
+                  <p>Set colour for each PDF element. Preview updates live.</p>
+                </div>
+              </div>
+
+
+              <form id="pdf-color-form">
+
+                <label class="form-field color-field">
+                  <span>Question Text</span>
+                  <input id="pdf-color-question" type="color" value="#111111">
+                </label>
+
+                <label class="form-field color-field">
+                  <span>Options Text</span>
+                  <input id="pdf-color-option" type="color" value="#111111">
+                </label>
+
+                <label class="form-field color-field">
+                  <span>Answer Text</span>
+                  <input id="pdf-color-answer" type="color" value="#111111">
+                </label>
+
+                <label class="form-field color-field">
+                  <span>Header Text</span>
+                  <input id="pdf-color-header" type="color" value="#111111">
+                </label>
+
+                <label class="form-field color-field">
+                  <span>Footer Text</span>
+                  <input id="pdf-color-footer" type="color" value="#666666">
+                </label>
+
+                <label class="form-field color-field">
+                  <span>Question Number</span>
+                  <input id="pdf-color-qnumber" type="color" value="#111111">
+                </label>
+
+                <label class="form-field color-field">
+                  <span>Option Label (A/B/C/D)</span>
+                  <input id="pdf-color-optlabel" type="color" value="#111111">
+                </label>
+
+                <div class="form-actions">
+                  <button id="pdf-color-reset" class="btn btn-secondary" type="button">
+                    Reset Colours
+                  </button>
+                </div>
+
+                <p id="pdf-color-message" class="message" role="status" aria-live="polite"></p>
+
+              </form>
+
+            </div>
+
+
+            <!-- PDF FONTS -->
+
+            <div class="panel manager-card">
+
+              <div class="panel-heading">
+                <div>
+                  <h2>PDF Fonts</h2>
+                  <p>Choose or upload fonts for each PDF element.</p>
+                </div>
+              </div>
+
+
+              <form id="pdf-fontfamily-form">
+
+                <label class="form-field">
+                  <span>Question Font</span>
+                  <select id="pdf-font-question"></select>
+                </label>
+
+                <label class="form-field">
+                  <span>Options Font</span>
+                  <select id="pdf-font-option"></select>
+                </label>
+
+                <label class="form-field">
+                  <span>Answer Font</span>
+                  <select id="pdf-font-answer"></select>
+                </label>
+
+                <label class="form-field">
+                  <span>Header Font</span>
+                  <select id="pdf-font-header"></select>
+                </label>
+
+                <label class="form-field">
+                  <span>Footer Font</span>
+                  <select id="pdf-font-footer"></select>
+                </label>
+
+                <div class="form-actions">
+                  <button id="pdf-font-upload-btn" class="btn btn-primary" type="button">
+                    Add Font
+                  </button>
+
+                  <input
+                    id="pdf-font-upload-input"
+                    type="file"
+                    accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2"
+                    hidden
+                  >
+
+                  <button id="pdf-fontfamily-reset" class="btn btn-secondary" type="button">
+                    Reset Fonts
+                  </button>
+                </div>
+
+                <p id="pdf-fontfamily-message" class="message" role="status" aria-live="polite"></p>
+
+              </form>
+
+
+              <div class="list-heading">
+                <span>Uploaded Fonts</span>
+                <span id="pdf-uploaded-count" class="count">0</span>
+              </div>
+
+              <div id="pdf-uploaded-list" class="manager-list" aria-live="polite">
+                <p class="empty-state">No custom fonts uploaded.</p>
+              </div>
+
+            </div>
+
+
             <p
               id="settings-data-message"
               class="message settings-data-message"
