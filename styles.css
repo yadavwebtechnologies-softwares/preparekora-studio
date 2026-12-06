@@ -1,1421 +1,2397 @@
-:root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-soft: #f8f9fa;
-  --surface-hover: #f3f4f6;
-  --text: #17191c;
-  --text-secondary: #454b54;
-  --muted: #777e87;
-  --border: #dfe2e6;
-  --border-strong: #c8cdd3;
-  --danger: #c0392b;
-  --success: #237a50;
-  --radius: 8px;
-  --shadow: 0 2px 8px rgba(16, 24, 40, .045);
-  --shadow-hover: 0 5px 16px rgba(16, 24, 40, .075);
-  --ring: 0 0 0 3px rgba(25, 30, 38, .08);
-  --transition: .2s ease;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI",
-          Roboto, Arial, sans-serif;
-}
+(function initMCQ(global){
+  'use strict';
 
-*, *::before, *::after {
-  box-sizing: border-box;
-}
+  /* ================================================================
+     BILINGUAL MCQ PARSER
+     ================================================================ */
 
-html {
-  scroll-behavior: smooth;
-  -webkit-text-size-adjust: 100%;
-}
+  function splitBi(raw){
+    const s = String(raw == null ? '' : raw);
+    let en = s.trim();
+    let as = '';
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font);
-  font-size: 14px;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-}
+    if(s.indexOf('|') !== -1){
+      const i = s.indexOf('|');
+      en = s.slice(0, i).trim();
+      as = s.slice(i + 1).trim();
+    } else {
+      const m = en.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
 
-[hidden] {
-  display: none !important;
-}
+      if(m){
+        en = m[1].trim();
+        as = m[2].trim();
+      }
+    }
 
-button, input, select, textarea {
-  font-family: inherit;
-}
-
-button {
-  color: inherit;
-}
-
-input, select, textarea {
-  outline: none;
-}
-
-:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 3px;
-}
-
-::placeholder {
-  color: #a0a5ad;
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-
-/* ================================================================
-   HEADER
-   ================================================================ */
-
-.app-header {
-  position: sticky;
-  top: 0;
-  z-index: 1000;
-  width: 100%;
-  background: rgba(255, 255, 255, .97);
-  border-bottom: 1px solid var(--border);
-  transition: box-shadow var(--transition);
-}
-
-.app-header.scrolled {
-  box-shadow: 0 3px 12px rgba(0, 0, 0, .045);
-}
-
-.header-inner {
-  position: relative;
-  width: min(1160px, calc(100% - 40px));
-  min-height: 66px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-  color: var(--text);
-  text-decoration: none;
-}
-
-.brand-mark {
-  width: 35px;
-  height: 35px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--text);
-  border-radius: var(--radius);
-  background: var(--text);
-  color: #fff;
-  font-size: 16px;
-  font-weight: 750;
-}
-
-.brand-name {
-  font-size: 17px;
-  font-weight: 750;
-  letter-spacing: -.35px;
-  white-space: nowrap;
-}
-
-.brand-name span {
-  color: var(--muted);
-  font-weight: 500;
-}
-
-
-/* ================================================================
-   DESKTOP NAVIGATION
-   ================================================================ */
-
-.tool-tabs {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border: 0;
-  background: transparent;
-  padding: 0;
-}
-
-.tool-tabs .tab {
-  min-height: 39px;
-  padding: 0 17px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background var(--transition),
-    color var(--transition),
-    border-color var(--transition);
-}
-
-.tool-tabs .tab:hover:not(.active) {
-  background: var(--surface-hover);
-  border-color: var(--border);
-}
-
-.tool-tabs .tab.active {
-  background: var(--text);
-  border-color: var(--text);
-  color: #fff;
-}
-
-
-/* ================================================================
-   MOBILE NAVIGATION BUTTON
-   ================================================================ */
-
-.nav-toggle {
-  display: none;
-  width: 41px;
-  height: 41px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: #fff;
-  color: var(--text);
-  cursor: pointer;
-  transition: background var(--transition);
-}
-
-.nav-toggle:hover {
-  background: var(--surface-hover);
-}
-
-
-/* ================================================================
-   MAIN LAYOUT AND PAGE VISIBILITY
-   ================================================================ */
-
-.main-content {
-  width: 100%;
-  min-height: calc(100vh - 130px);
-}
-
-.page-view {
-  display: none;
-}
-
-.page-view.active {
-  display: block;
-  animation: section-appear .22s ease;
-}
-
-.tool-section {
-  display: none;
-}
-
-.tool-section.active {
-  display: block;
-  animation: section-appear .22s ease;
-}
-
-@keyframes section-appear {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
+    return { en: en, as: as };
   }
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.workspace {
-  width: min(960px, calc(100% - 40px));
-  margin: 0 auto;
-  padding: 36px 0 65px;
-}
-
-.page-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 24px;
-}
-
-.section-eyebrow {
-  display: block;
-  margin-bottom: 7px;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 1.2px;
-}
-
-.page-heading h1 {
-  margin: 0 0 5px;
-  color: var(--text);
-  font-size: clamp(24px, 3vw, 31px);
-  font-weight: 750;
-  letter-spacing: -.8px;
-  line-height: 1.2;
-}
-
-.page-heading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.page-tag {
-  flex-shrink: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-soft);
-  color: var(--text-secondary);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .4px;
-}
-
-
-/* ================================================================
-   COMMON PANEL
-   ================================================================ */
-
-.panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  transition:
-    border-color var(--transition),
-    box-shadow var(--transition);
-}
-
-.panel:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-hover);
-}
-
-.panel-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 17px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--border);
-}
-
-.panel-heading h2 {
-  margin: 0 0 4px;
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 750;
-}
-
-.panel-heading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-
-/* ================================================================
-   HOME PAGE
-   ================================================================ */
-
-.home-workspace {
-  min-height: min(680px, calc(100vh - 130px));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  padding-top: 45px;
-  padding-bottom: 65px;
-}
-
-.home-panel {
-  width: min(100%, 620px);
-  padding: 48px 42px;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.home-panel .section-eyebrow {
-  margin-bottom: 13px;
-}
-
-.home-panel h1 {
-  margin: 0;
-  color: var(--text);
-  font-size: clamp(27px, 5vw, 38px);
-  font-weight: 800;
-  letter-spacing: -1.2px;
-  line-height: 1.2;
-}
-
-.home-description {
-  max-width: 440px;
-  margin: 17px auto 25px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.8;
-}
-
-#home-workspace-btn {
-  min-width: 180px;
-  min-height: 45px;
-  font-size: 13px;
-}
-
-
-/* ================================================================
-   WORKSPACE ACCESS PAGE
-   ================================================================ */
-
-.gate-workspace {
-  width: min(100% - 40px, 600px);
-  padding-top: 35px;
-  padding-bottom: 55px;
-}
-
-.gate-workspace > .page-heading {
-  align-items: center;
-}
-
-.gate-workspace > .page-heading .btn {
-  flex-shrink: 0;
-}
-
-.workspace-pin-panel {
-  width: min(100%, 420px);
-  padding: 25px;
-  margin: 20px auto 30px;
-}
-
-.workspace-pin-panel .panel-heading {
-  justify-content: flex-start;
-  align-items: center;
-}
-
-.workspace-pin-panel .lock-icon {
-  width: 46px;
-  height: 46px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-soft);
-  color: var(--text);
-}
-
-.pin-display-field {
-  margin-bottom: 17px;
-}
-
-#workspace-pin-input {
-  min-height: 49px;
-  padding: 0 14px;
-  background: var(--surface-soft);
-  text-align: center;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 21px;
-  font-weight: 750;
-  letter-spacing: 8px;
-  cursor: default;
-}
-
-#workspace-pin-input:focus {
-  border-color: var(--border-strong);
-  box-shadow: none;
-}
-
-.workspace-pin-keypad {
-  width: min(100%, 285px);
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-  margin: 0 auto 19px;
-}
-
-.workspace-pin-keypad button {
-  min-width: 0;
-  min-height: 55px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 5px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: #fff;
-  color: var(--text);
-  font-size: 18px;
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background var(--transition),
-    border-color var(--transition),
-    transform var(--transition);
-}
-
-.workspace-pin-keypad button:hover {
-  background: var(--surface-hover);
-  border-color: var(--border-strong);
-}
-
-.workspace-pin-keypad button:active {
-  transform: scale(.96);
-  background: var(--surface-hover);
-}
-
-.workspace-pin-keypad button.keypad-action {
-  background: var(--surface-soft);
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.workspace-pin-keypad button:disabled {
-  opacity: .45;
-  cursor: not-allowed;
-  transform: none;
-}
-
-#workspace-pin-submit {
-  width: 100%;
-  min-height: 44px;
-}
-
-#workspace-pin-message,
-#workspace-pin-lockout {
-  margin: 12px 0 0;
-  text-align: center;
-}
-
-#workspace-pin-lockout {
-  color: var(--danger);
-  font-weight: 650;
-}
-
-
-/* ================================================================
-   COMMON FORM GRID
-   ================================================================ */
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 17px;
-  margin-bottom: 20px;
-}
-
-.form-field {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.form-field.full {
-  grid-column: 1 / -1;
-}
-
-.form-field small {
-  display: inline;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 400;
-}
-
-.required {
-  color: var(--danger);
-}
-
-.form-field input,
-.form-field select,
-#paper-input {
-  width: 100%;
-  min-height: 41px;
-  padding: 0 11px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: #fff;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 500;
-  transition:
-    border-color var(--transition),
-    box-shadow var(--transition);
-}
-
-.form-field input:hover,
-.form-field select:hover,
-#paper-input:hover {
-  border-color: #aeb4bd;
-}
-
-.form-field input:focus,
-.form-field select:focus,
-#paper-input:focus {
-  border-color: var(--text-secondary);
-  box-shadow: var(--ring);
-}
-
-.form-field select:disabled,
-.form-field input:disabled {
-  background: var(--surface-soft);
-  color: var(--muted);
-  cursor: not-allowed;
-}
-
-
-/* ================================================================
-   PDF FORM
-   ================================================================ */
-
-.paper-form {
-  padding: 23px;
-}
-
-.input-section {
-  margin-top: 5px;
-}
-
-.module-field {
-  margin-bottom: 16px;
-}
-
-
-/* ================================================================
-   PDF COLOUR + FONT SETTINGS
-   ================================================================ */
-
-.color-field {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.color-field input[type="color"] {
-  width: 52px;
-  height: 34px;
-  min-height: 34px;
-  padding: 2px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: #fff;
-  cursor: pointer;
-}
-
-.color-field input[type="color"]::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-
-.color-field input[type="color"]::-webkit-color-swatch {
-  border: none;
-  border-radius: 4px;
-}
-
-#pdf-uploaded-list .manager-item {
-  padding: 8px 10px;
-}
-
-#pdf-uploaded-list .manager-item-name {
-  font-size: 12px;
-}
-
-.pdf-font-preview {
-  display: inline-block;
-  padding: 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-soft);
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.input-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-
-.input-heading label {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.input-heading span {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-#paper-input {
-  min-height: 230px;
-  padding: 13px;
-  resize: vertical;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  line-height: 1.65;
-  font-weight: 400;
-}
-
-.id-preview {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 13px;
-  margin-bottom: 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-soft);
-}
-
-.id-preview > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.preview-label {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .7px;
-}
-
-.id-preview strong {
-  color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 14px;
-  font-weight: 750;
-}
-
-.id-preview-issued {
-  padding: 4px 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: #fff;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 650;
-}
-
-
-/* ================================================================
-   BUTTONS
-   ================================================================ */
-
-.btn {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 17px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: #fff;
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 650;
-  cursor: pointer;
-  transition:
-    background var(--transition),
-    color var(--transition),
-    border-color var(--transition),
-    box-shadow var(--transition),
-    transform var(--transition);
-}
-
-.btn:hover:not(:disabled) {
-  background: var(--surface-hover);
-  border-color: #9299a3;
-}
-
-.btn:active:not(:disabled) {
-  transform: scale(.985);
-}
-
-.btn:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: var(--text);
-  border-color: var(--text);
-  color: #fff;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: #32363d;
-  border-color: #32363d;
-  color: #fff;
-}
-
-.btn-secondary {
-  background: #fff;
-  border-color: var(--border-strong);
-  color: var(--text-secondary);
-}
-
-.form-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin-top: 17px;
-}
-
-.message {
-  min-height: 18px;
-  color: var(--danger);
-  font-size: 12px;
-  font-weight: 550;
-  overflow-wrap: anywhere;
-}
-
-.message.success {
-  color: var(--success);
-}
-
-
-/* ================================================================
-   GENERATED PDF SUMMARY
-   ================================================================ */
-
-.paper-summary {
-  padding: 23px;
-  margin-top: 18px;
-  animation: section-appear .25s ease;
-}
-
-.status-label {
-  padding: 5px 10px;
-  border: 1px solid #b9dec9;
-  border-radius: var(--radius);
-  background: #f3faf6;
-  color: var(--success);
-  font-size: 10px;
-  font-weight: 750;
-}
-
-.summary-list {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 12px 20px;
-  margin: 0;
-  font-size: 13px;
-}
-
-.summary-list dt {
-  color: var(--muted);
-  font-weight: 550;
-}
-
-.summary-list dd {
-  min-width: 0;
-  margin: 0;
-  color: var(--text);
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-
-
-/* ================================================================
-   ADMIN LOGIN
-   ================================================================ */
-
-.settings-login-panel {
-  width: min(100%, 440px);
-  padding: 24px;
-  margin: 28px auto 50px;
-}
-
-.login-heading {
-  justify-content: flex-start;
-}
-
-.lock-icon {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-soft);
-  color: var(--text);
-}
-
-.login-heading h2 {
-  font-size: 16px;
-}
-
-#settings-login-form .form-field {
-  margin-bottom: 16px;
-}
-
-.login-submit {
-  width: 100%;
-  min-height: 43px;
-  margin-top: 3px;
-}
-
-
-/* ================================================================
-   SETTINGS MANAGEMENT
-   ================================================================ */
-
-.manager-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 17px;
-}
-
-.manager-card {
-  min-width: 0;
-  padding: 20px;
-}
-
-.manager-card .panel-heading {
-  margin-bottom: 18px;
-}
-
-.manager-card .form-field {
-  margin-bottom: 15px;
-}
-
-.manager-card .form-actions {
-  margin-top: 5px;
-}
-
-.settings-data-message {
-  display: block;
-  margin: 15px auto 0;
-  max-width: 1120px;
-}
-
-
-/* ================================================================
-   SUBJECT AND SUBTOPIC MANAGEMENT
-   ================================================================ */
-
-.list-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 10px;
-  margin-top: 23px;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.count {
-  min-width: 25px;
-  padding: 3px 7px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-soft);
-  color: var(--muted);
-  text-align: center;
-  font-size: 11px;
-}
-
-.manager-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.empty-state {
-  padding: 17px 10px;
-  margin: 0;
-  color: var(--muted);
-  text-align: center;
-  font-size: 12px;
-}
-
-.manager-item {
-  min-width: 0;
-  padding: 10px 11px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: #fff;
-  transition:
-    background var(--transition),
-    border-color var(--transition);
-}
-
-.manager-item:hover {
-  background: var(--surface-soft);
-  border-color: var(--border-strong);
-}
-
-.manager-item.selected {
-  background: var(--surface-soft);
-  border-color: #aeb4bd;
-}
-
-.manager-item-main {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.manager-item-name {
-  min-width: 0;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-
-.manager-item-select {
-  min-width: 0;
-  min-height: 30px;
-  padding: 2px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-  font-size: 13px;
-  font-weight: 650;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.manager-item-select:hover {
-  text-decoration: underline;
-}
-
-.manager-item-actions {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 5px;
-}
-
-.manager-item-actions button {
-  min-height: 29px;
-  padding: 0 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: #fff;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 650;
-  cursor: pointer;
-  transition:
-    background var(--transition),
-    border-color var(--transition);
-}
-
-.manager-item-actions button:hover {
-  background: var(--surface-hover);
-  border-color: var(--border-strong);
-}
-
-.manager-item-actions button.delete-action {
-  color: var(--danger);
-}
-
-.manager-item-actions button.delete-action:hover {
-  background: #fff7f6;
-  border-color: #e5b7b3;
-}
-
-.selected-subject-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 11px 12px;
-  margin-bottom: 17px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-soft);
-}
-
-.selected-subject-info span {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .5px;
-}
-
-.selected-subject-info strong {
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-
-/* ================================================================
-   FOOTER
-   ================================================================ */
-
-.app-footer {
-  border-top: 1px solid var(--border);
-  background: #fff;
-}
-
-.footer-inner {
-  width: min(1160px, calc(100% - 40px));
-  min-height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 15px;
-  margin: 0 auto;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-
-/* ================================================================
-   RESPONSIVE — TABLET
-   ================================================================ */
-
-@media (max-width: 900px) {
-  .manager-grid {
-    grid-template-columns: 1fr;
+  function emptyOptions(){
+    return [
+      { en: '', as: '' },
+      { en: '', as: '' },
+      { en: '', as: '' },
+      { en: '', as: '' }
+    ];
   }
 
-  .workspace {
-    width: min(100% - 34px, 760px);
+  function parseMCQs(text, mode){
+    mode = (mode === 'en' || mode === 'as') ? mode : 'bi';
+
+    const isBi = mode === 'bi';
+    const isEn = mode === 'en';
+
+    function parseLine(raw){
+      if(isBi) return splitBi(raw);
+
+      const s = String(raw == null ? '' : raw).trim();
+
+      return isEn
+        ? { en: s, as: '' }
+        : { en: '', as: s };
+    }
+
+    function hasAnyText(opt){
+      return !!(opt && (opt.en || opt.as));
+    }
+
+    const lines = String(text || '').split(/\r?\n/);
+    const questions = [];
+
+    let title = '';
+    let cur = null;
+
+    function flush(){
+      if(!cur) return;
+
+      const filled = cur.options.filter(hasAnyText).length;
+
+      if((cur.qEn || cur.qAs) && filled >= 2){
+        questions.push(cur);
+      }
+
+      cur = null;
+    }
+
+    for(let li = 0; li < lines.length; li++){
+      const line = String(lines[li]).trim();
+
+      if(!line) continue;
+
+      let m;
+
+      if((m = line.match(/^title\s*[:\-|]\s*(.+)$/i))){
+        if(!title){
+          const t = parseLine(m[1]);
+          title = isEn ? t.en : (isBi ? t.en : t.as);
+        }
+        continue;
+      }
+
+      if((m = line.match(/^q\s*\(\s*as\s*\)\s*[:\-|]\s*(.+)$/i))){
+        if(cur){
+          cur.qAs = String(m[1]).trim();
+        }
+        continue;
+      }
+
+      if((m = line.match(/^(?:q|question)\s*[:\-|]\s*(.+)$/i))){
+        flush();
+
+        const b = parseLine(m[1]);
+
+        cur = {
+          qEn: b.en,
+          qAs: b.as,
+          options: emptyOptions(),
+          answer: null
+        };
+
+        continue;
+      }
+
+      if((m = line.match(/^(?:ans|answer|correct)\s*[:\-|]?\s*([A-Da-d])\b/i))){
+        if(cur){
+          cur.answer = m[1].toUpperCase();
+        }
+        continue;
+      }
+
+      if((m = line.match(/^([A-Da-d])\s*[)\.:]\s*(.+)$/))){
+        if(!cur) continue;
+
+        const idx = 'ABCD'.indexOf(m[1].toUpperCase());
+
+        if(idx >= 0){
+          const b = parseLine(m[2]);
+
+          cur.options[idx] = {
+            en: b.en,
+            as: b.as
+          };
+        }
+
+        continue;
+      }
+    }
+
+    flush();
+
+    return {
+      title: title,
+      questions: questions
+    };
   }
-}
 
 
-/* ================================================================
-   RESPONSIVE — MOBILE NAVIGATION
-   ================================================================ */
+  /* ================================================================
+     JYOTIRUPA FONT
+     ================================================================ */
 
-@media (max-width: 760px) {
+  const JYOTIRUPA_FONT_URL = new URL(
+    'fonts/Jyotirupa.ttf',
+    document.baseURI
+  ).href;
 
-  .header-inner {
-    width: calc(100% - 28px);
-    min-height: 59px;
-    gap: 10px;
+
+  /* ================================================================
+     FONT SIZE SETTINGS
+     ================================================================ */
+
+  const FONT_STORAGE_KEY = 'pk.pdfFontSizes.v3';
+
+  const FONT_DEFAULTS = {
+    question: 12,
+    option: 11,
+    answer: 11,
+    header: 10,
+    footer: 10
+  };
+
+  const FONT_LIMITS = {
+    question: [6, 20],
+    option: [6, 20],
+    answer: [6, 20],
+    header: [6, 20],
+    footer: [6, 20]
+  };
+
+  function clampNum(v, min, max){
+    return Math.min(Math.max(v, min), max);
   }
 
-  .brand-name {
-    font-size: 15px;
+  function getFontSizes(){
+    const out = Object.assign({}, FONT_DEFAULTS);
+
+    try{
+      const raw = localStorage.getItem(FONT_STORAGE_KEY);
+
+      if(raw){
+        const parsed = JSON.parse(raw);
+
+        Object.keys(FONT_DEFAULTS).forEach(function(k){
+          const v = Number(parsed && parsed[k]);
+
+          if(Number.isFinite(v)){
+            const lim = FONT_LIMITS[k];
+            out[k] = clampNum(v, lim[0], lim[1]);
+          }
+        });
+      }
+    }catch(e){}
+
+    return out;
   }
 
-  .brand-mark {
-    width: 33px;
-    height: 33px;
+  function applyFontSizesToRoot(rootEl){
+    if(!rootEl || !rootEl.style) return;
+
+    const s = getFontSizes();
+
+    rootEl.style.setProperty('--pk-fs-question', s.question + 'pt');
+    rootEl.style.setProperty('--pk-fs-option', s.option + 'pt');
+    rootEl.style.setProperty('--pk-fs-answer', s.answer + 'pt');
+    rootEl.style.setProperty('--pk-fs-header', s.header + 'pt');
+    rootEl.style.setProperty('--pk-fs-footer', s.footer + 'pt');
   }
 
-  .nav-toggle:not([hidden]) {
-    display: inline-flex;
+  function applyFontSizesToAllPdfRoots(){
+    const roots = document.querySelectorAll('.pk-pdf-root');
+
+    for(let i = 0; i < roots.length; i++){
+      applyFontSizesToRoot(roots[i]);
+    }
   }
 
-  .tool-tabs {
-    display: none;
-    position: absolute;
-    top: calc(100% + 9px);
-    left: 0;
-    right: 0;
-    z-index: 1001;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 5px;
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+  function applyFontSizesToDocument(){
+    applyFontSizesToRoot(document.documentElement);
+  }
+
+  function setFontSizes(partial){
+    const merged = getFontSizes();
+
+    Object.keys(FONT_DEFAULTS).forEach(function(k){
+      if(partial && partial[k] !== undefined){
+        const v = Number(partial[k]);
+
+        if(Number.isFinite(v)){
+          const lim = FONT_LIMITS[k];
+          merged[k] = clampNum(v, lim[0], lim[1]);
+        }
+      }
+    });
+
+    try{
+      localStorage.setItem(FONT_STORAGE_KEY, JSON.stringify(merged));
+    }catch(e){}
+
+    applyFontSizesToDocument();
+
+    return merged;
+  }
+
+  function resetFontSizes(){
+    try{
+      localStorage.removeItem(FONT_STORAGE_KEY);
+    }catch(e){}
+
+    applyFontSizesToDocument();
+
+    return Object.assign({}, FONT_DEFAULTS);
+  }
+
+
+  /* ================================================================
+     TEXT COLOUR SETTINGS
+     ================================================================ */
+
+  const COLOR_STORAGE_KEY = 'pk.pdfTextColors.v2';
+
+  const COLOR_DEFAULTS = {
+    question: '#111111',
+    option: '#111111',
+    answer: '#FF8C00',
+    header: '#111111',
+    footer: '#666666',
+    qnumber: '#111111',
+    optlabel: '#111111'
+  };
+
+  const COLOR_VAR_MAP = {
+    question: '--pk-color-question',
+    option: '--pk-color-option',
+    answer: '--pk-color-answer',
+    header: '--pk-color-header',
+    footer: '--pk-color-footer',
+    qnumber: '--pk-color-qnumber',
+    optlabel: '--pk-color-optlabel'
+  };
+
+  function normalizeHex(v){
+    const s = String(v == null ? '' : v).trim();
+
+    if(/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+    if(/^#[0-9a-fA-F]{3}$/.test(s)){
+      return ('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toLowerCase();
+    }
+
+    return null;
+  }
+
+  function getTextColors(){
+    const out = Object.assign({}, COLOR_DEFAULTS);
+
+    try{
+      const raw = localStorage.getItem(COLOR_STORAGE_KEY);
+
+      if(raw){
+        const parsed = JSON.parse(raw);
+
+        Object.keys(COLOR_DEFAULTS).forEach(function(k){
+          const hex = normalizeHex(parsed && parsed[k]);
+
+          if(hex) out[k] = hex;
+        });
+      }
+    }catch(e){}
+
+    return out;
+  }
+
+  function applyColorsToRoot(rootEl){
+    if(!rootEl || !rootEl.style) return;
+
+    const c = getTextColors();
+
+    Object.keys(c).forEach(function(k){
+      rootEl.style.setProperty(COLOR_VAR_MAP[k], c[k]);
+    });
+  }
+
+  function applyColorsToDocument(){
+    applyColorsToRoot(document.documentElement);
+  }
+
+  function setTextColors(partial){
+    const merged = getTextColors();
+
+    Object.keys(COLOR_DEFAULTS).forEach(function(k){
+      if(partial && partial[k] !== undefined){
+        const hex = normalizeHex(partial[k]);
+
+        if(hex) merged[k] = hex;
+      }
+    });
+
+    try{
+      localStorage.setItem(COLOR_STORAGE_KEY, JSON.stringify(merged));
+    }catch(e){}
+
+    applyColorsToDocument();
+
+    return merged;
+  }
+
+  function resetTextColors(){
+    try{
+      localStorage.removeItem(COLOR_STORAGE_KEY);
+    }catch(e){}
+
+    applyColorsToDocument();
+
+    return Object.assign({}, COLOR_DEFAULTS);
+  }
+
+
+  /* ================================================================
+     FONT FAMILY / MANAGEMENT
+     ================================================================ */
+
+  const FONTFAM_STORAGE_KEY = 'pk.pdfFontFamilies';
+  const FONTFILES_STORAGE_KEY = 'pk.pdfUploadedFonts';
+
+  const FONTFAM_DEFAULTS = {
+    question: 'times',
+    option: 'times',
+    answer: 'times',
+    header: 'arial',
+    footer: 'arial'
+  };
+
+  const BUILTIN_FONTS = [
+    { id: 'roboto', label: 'Roboto', stack: 'Roboto, Arial, sans-serif', google: true },
+    { id: 'times', label: 'Times New Roman (Default)', stack: '"Times New Roman", Times, serif' },
+    { id: 'arial', label: 'Arial', stack: 'Arial, Helvetica, sans-serif' },
+    { id: 'georgia', label: 'Georgia, "Times New Roman", serif' },
+    { id: 'courier', label: 'Courier New', stack: '"Courier New", Courier, monospace' }
+  ];
+
+  const FONTFAM_VAR_MAP = {
+    question: '--pk-ff-question',
+    option: '--pk-ff-option',
+    answer: '--pk-ff-answer',
+    header: '--pk-ff-header',
+    footer: '--pk-ff-footer'
+  };
+
+  let uploadedFonts = [];
+  let fontFamilies = Object.assign({}, FONTFAM_DEFAULTS);
+  const loadedGoogleFonts = {};
+
+  function loadUploadedFontsFromStorage(){
+    uploadedFonts = [];
+
+    try{
+      const raw = localStorage.getItem(FONTFILES_STORAGE_KEY);
+
+      if(raw){
+        const arr = JSON.parse(raw);
+
+        if(Array.isArray(arr)){
+          uploadedFonts = arr.filter(function(f){
+            return f && f.id && f.dataUrl && f.family;
+          });
+        }
+      }
+    }catch(e){}
+
+    uploadedFonts.forEach(registerUploadedFontFace);
+  }
+
+  function registerUploadedFontFace(font){
+    if(!font || !font.family || !font.dataUrl) return;
+
+    const styleId = 'pk-uploaded-font-' + font.id;
+
+    if(document.getElementById(styleId)) return;
+
+    const style = document.createElement('style');
+    style.id = styleId;
+    style.textContent =
+      '@font-face{font-family:"' + font.family + '";' +
+      'src:url("' + font.dataUrl + '");' +
+      'font-display:swap;}';
+
+    document.head.appendChild(style);
+
+    try{
+      if(document.fonts && typeof document.fonts.load === 'function'){
+        document.fonts.load('12px "' + font.family + '"').catch(function(){});
+      }
+    }catch(e){}
+  }
+
+  function loadGoogleFont(fontId){
+    if(loadedGoogleFonts[fontId]) return;
+
+    const def = BUILTIN_FONTS.find(function(f){ return f.id === fontId; });
+
+    if(!def || !def.google) return;
+
+    loadedGoogleFonts[fontId] = true;
+
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=' +
+      encodeURIComponent(def.label.split(' ')[0]) +
+      ':wght@400;600;700&display=swap';
+
+    document.head.appendChild(link);
+  }
+
+  function getFontFamilyStack(id){
+    if(!id) return BUILTIN_FONTS[1].stack;
+
+    const built = BUILTIN_FONTS.find(function(f){ return f.id === id; });
+
+    if(built){
+      if(built.google) loadGoogleFont(built.id);
+      return built.stack;
+    }
+
+    const up = uploadedFonts.find(function(f){ return f.id === id; });
+
+    if(up) return '"' + up.family + '", "Jyotirupa", sans-serif';
+
+    return BUILTIN_FONTS[1].stack;
+  }
+
+  function getAllFontOptions(){
+    const out = BUILTIN_FONTS.map(function(f){
+      return { id: f.id, label: f.label, custom: false };
+    });
+
+    uploadedFonts.forEach(function(f){
+      out.push({ id: f.id, label: f.label + ' (Custom)', custom: true });
+    });
+
+    return out;
+  }
+
+  function getFontFamilies(){
+    const out = Object.assign({}, FONTFAM_DEFAULTS);
+
+    try{
+      const raw = localStorage.getItem(FONTFAM_STORAGE_KEY);
+
+      if(raw){
+        const parsed = JSON.parse(raw);
+
+        Object.keys(FONTFAM_DEFAULTS).forEach(function(k){
+          const id = parsed && parsed[k];
+
+          if(typeof id === 'string' && id) out[k] = id;
+        });
+      }
+    }catch(e){}
+
+    return out;
+  }
+
+  function applyFontFamiliesToRoot(rootEl){
+    if(!rootEl || !rootEl.style) return;
+
+    const f = getFontFamilies();
+
+    Object.keys(f).forEach(function(k){
+      rootEl.style.setProperty(FONTFAM_VAR_MAP[k], getFontFamilyStack(f[k]));
+    });
+  }
+
+  function applyFontFamiliesToDocument(){
+    applyFontFamiliesToRoot(document.documentElement);
+  }
+
+  function setFontFamilies(partial){
+    const merged = getFontFamilies();
+
+    Object.keys(FONTFAM_DEFAULTS).forEach(function(k){
+      if(partial && partial[k] !== undefined){
+        const id = String(partial[k] || '');
+
+        if(id) merged[k] = id;
+      }
+    });
+
+    try{
+      localStorage.setItem(FONTFAM_STORAGE_KEY, JSON.stringify(merged));
+    }catch(e){}
+
+    applyFontFamiliesToDocument();
+
+    return merged;
+  }
+
+  function resetFontFamilies(){
+    try{
+      localStorage.removeItem(FONTFAM_STORAGE_KEY);
+    }catch(e){}
+
+    applyFontFamiliesToDocument();
+
+    return Object.assign({}, FONTFAM_DEFAULTS);
+  }
+
+  function saveUploadedFontsToStorage(){
+    try{
+      const serialized = uploadedFonts.map(function(f){
+        return {
+          id: f.id,
+          family: f.family,
+          label: f.label,
+          dataUrl: f.dataUrl
+        };
+      });
+
+      localStorage.setItem(FONTFILES_STORAGE_KEY, JSON.stringify(serialized));
+    }catch(e){}
+  }
+
+  async function addUploadedFont(file){
+    if(!file) throw new Error('No file selected.');
+
+    const name = String(file.name || '').toLowerCase();
+
+    if(!/\.(ttf|otf|woff2?|TTF|OTF|WOFF2?)$/i.test(name)){
+      throw new Error('Unsupported file type. Use TTF, OTF, WOFF or WOFF2.');
+    }
+
+    const dataUrl = await new Promise(function(resolve, reject){
+      const reader = new FileReader();
+
+      reader.onload = function(){ resolve(String(reader.result || '')); };
+      reader.onerror = function(){ reject(new Error('Could not read font file.')); };
+
+      reader.readAsDataURL(file);
+    });
+
+    if(!dataUrl || dataUrl.indexOf('data:') !== 0){
+      throw new Error('Invalid font file.');
+    }
+
+    const baseName = file.name
+      .replace(/\.[^.]+$/, '')
+      .replace(/[^A-Za-z0-9 _-]+/g, '')
+      .trim() || 'CustomFont';
+
+    const id = 'custom_' + Date.now().toString(36) +
+      '_' + Math.random().toString(36).slice(2, 7);
+
+    const family = 'PKCustom_' + id;
+
+    const entry = {
+      id: id,
+      family: family,
+      label: baseName,
+      dataUrl: dataUrl
+    };
+
+    uploadedFonts.push(entry);
+
+    registerUploadedFontFace(entry);
+    saveUploadedFontsToStorage();
+
+    try{
+      if(document.fonts && typeof document.fonts.load === 'function'){
+        await document.fonts.load('12px "' + family + '"');
+      }
+    }catch(e){}
+
+    return entry;
+  }
+
+  function removeUploadedFont(id){
+    uploadedFonts = uploadedFonts.filter(function(f){
+      return f.id !== id;
+    });
+
+    saveUploadedFontsToStorage();
+
+    const styleEl = document.getElementById('pk-uploaded-font-' + id);
+
+    if(styleEl && styleEl.parentNode){
+      styleEl.parentNode.removeChild(styleEl);
+    }
+  }
+
+
+  /* ================================================================
+     PDF CSS — SIZE-OPTIMIZED, LAYOUT PRESERVED
+     ================================================================ */
+
+  const PDF_CSS = `
+  @font-face {
+    font-family: "Jyotirupa";
+    src: url("${JYOTIRUPA_FONT_URL}") format("truetype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: block;
+  }
+
+  .pk-pdf-root {
+    --pk-fs-question: 11pt;
+    --pk-fs-option: 9.5pt;
+    --pk-fs-answer: 9pt;
+    --pk-fs-header: 8pt;
+    --pk-fs-footer: 7pt;
+    --pk-color-question: #111111;
+    --pk-color-option: #111111;
+    --pk-color-answer: #FF8C00;
+    --pk-color-header: #111111;
+    --pk-color-footer: #666666;
+    --pk-color-qnumber: #111111;
+    --pk-color-optlabel: #111111;
+    --pk-ff-question: "Times New Roman", Times, serif;
+    --pk-ff-option: "Times New Roman", Times, serif;
+    --pk-ff-answer: "Times New Roman", Times, serif;
+    --pk-ff-header: Arial, sans-serif;
+    --pk-ff-footer: Arial, sans-serif;
+    position: fixed;
+    left: -10000px;
+    top: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .pk-pdf-root, .pk-pdf-root * { box-sizing: border-box; }
+
+  /* ---- SIZE HARDENING: neutralize expensive effects inside PDF roots only ---- */
+  .pk-pdf-root,
+  .pk-pdf-root * {
+    will-change: auto !important;
+    filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .pk-pdf-root .sheet {
+    width: 210mm;
+    height: 297mm;
+    padding: 10mm 11mm 8mm;
     background: #fff;
-    box-shadow: 0 8px 25px rgba(0,0,0,.10);
-  }
-
-  .tool-tabs.open {
     display: flex;
-    animation: menu-appear .17s ease;
+    flex-direction: column;
+    overflow: hidden;
+    margin: 0;
+    box-shadow: none;
+    font-family: Arial, sans-serif;
+    color: #111;
   }
 
-  @keyframes menu-appear {
-    from {
-      opacity: 0;
-      transform: translateY(-5px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+  .pk-pdf-root .page-header {
+    flex: 0 0 14mm;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content 10mm;
+    align-items: center;
+    gap: 3mm;
+    border-bottom: 0.3mm solid #777;
+    padding-bottom: 3mm;
+    white-space: nowrap;
   }
 
-  .tool-tabs .tab {
-    width: 100%;
-    min-height: 43px;
-    padding: 0 13px;
+  .pk-pdf-root .header-brand {
+    font-size: var(--pk-fs-header);
+    font-family: var(--pk-ff-header);
+    font-weight: 700;
+    color: var(--pk-color-header);
+    letter-spacing: -0.2px;
+    line-height: 1;
+  }
+
+  .pk-pdf-root .header-brand .in {
+    color: #999;
+  }
+
+  .pk-pdf-root .header-subject {
+    font-size: var(--pk-fs-header);
+    font-family: var(--pk-ff-header);
+    font-weight: 600;
+    color: var(--pk-color-header);
+    padding-left: 4mm;
+    border-left: 0.2mm solid #d5d5d5;
+    text-align: center;
+    line-height: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pk-pdf-root .header-id {
+    font-size: var(--pk-fs-header);
+    font-family: var(--pk-ff-header);
+    font-weight: 600;
+    color: var(--pk-color-header);
+    padding-left: 4mm;
+    border-left: 0.2mm solid #d5d5d5;
+    line-height: 1;
+  }
+
+  .pk-pdf-root .header-qr {
+    width: 10mm;
+    height: 10mm;
+    display: block;
+    object-fit: contain;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+  }
+
+  .pk-pdf-root .question-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+  }
+
+  .pk-pdf-root .question-pair {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    border-bottom: 0.25mm solid #d0d0d0;
+    break-inside: avoid;
+  }
+
+  .pk-pdf-root .question-pair:last-child {
+    border-bottom: none;
+  }
+
+  .pk-pdf-root .language-card {
+    min-width: 0;
+    min-height: 0;
+    padding: 4mm;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .pk-pdf-root .language-card.english {
+    border-right: 0.3mm solid #bcbcbc;
+    font-family: var(--pk-ff-question);
+  }
+
+  .pk-pdf-root .question-pair.single-lang .language-card {
+    border-right: none;
+  }
+
+  .pk-pdf-root .question-pair.single-lang .language-card:first-child {
+    border-right: 0.3mm solid #bcbcbc;
+  }
+
+  .pk-pdf-root .header-id.empty {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .pk-pdf-root .language-card.assamese {
+    font-family: "Jyotirupa", sans-serif;
+    font-synthesis: weight;
+  }
+
+  .pk-pdf-root .question {
+    font-size: var(--pk-fs-question);
+    font-family: var(--pk-ff-question);
+    font-weight: 700;
+    line-height: 1.35;
+    margin: 0 0 2mm;
+    color: var(--pk-color-question);
+    text-align: left;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .pk-pdf-root .language-card.assamese .question {
+    font-size: var(--pk-fs-question);
+    font-weight: 600;
+  }
+
+  /* Assamese cards always use Jyotirupa — overrides any custom font */
+  .pk-pdf-root .language-card.assamese,
+  .pk-pdf-root .language-card.assamese .question,
+  .pk-pdf-root .language-card.assamese .options,
+  .pk-pdf-root .language-card.assamese .option,
+  .pk-pdf-root .language-card.assamese .option-label,
+  .pk-pdf-root .language-card.assamese .answer {
+    font-family: "Jyotirupa", sans-serif !important;
+  }
+
+  .pk-pdf-root .language-card.assamese .option {
+    font-weight: 500;
+  }
+
+  .pk-pdf-root .language-card.assamese .option-label {
+    font-weight: 600;
+  }
+
+  .pk-pdf-root .language-card.assamese .answer {
+    font-weight: 600;
+  }
+
+  .pk-pdf-root .question-number {
+    font-weight: 700;
+    color: var(--pk-color-qnumber);
+    white-space: nowrap;
+  }
+
+  .pk-pdf-root .options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.5mm;
+    row-gap: 1.5mm;
+    font-size: var(--pk-fs-option);
+    font-family: var(--pk-ff-option);
+    color: var(--pk-color-option);
+    line-height: 1.3;
+  }
+
+  .pk-pdf-root .option {
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5mm;
+  }
+
+  .pk-pdf-root .option-label {
+    flex-shrink: 0;
+    font-weight: 700;
+    color: var(--pk-color-optlabel);
+  }
+
+  .pk-pdf-root .answer {
+    margin-top: 1.5mm;
+    padding-top: 1.5mm;
+    border-top: 0.2mm solid #e1e1e1;
+    font-size: var(--pk-fs-answer);
+    font-family: var(--pk-ff-answer);
+    font-weight: 700;
+    color: var(--pk-color-answer);
+    line-height: 1.3;
+  }
+
+  .pk-pdf-root .page-footer {
+    flex: 0 0 8mm;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: end;
+    border-top: 0.25mm solid #bdbdbd;
+    padding-top: 2mm;
+    font-size: var(--pk-fs-footer);
+    font-family: var(--pk-ff-footer);
+    font-weight: 600;
+    color: var(--pk-color-footer);
+    letter-spacing: 0.25px;
+  }
+
+  .pk-pdf-root .footer-brand {
+    color: #222;
     text-align: left;
   }
 
-  .workspace {
-    width: calc(100% - 28px);
-    padding-top: 25px;
-    padding-bottom: 45px;
+  .pk-pdf-root .footer-subject {
+    text-align: center;
   }
 
-  .page-heading {
-    align-items: flex-start;
-    margin-bottom: 19px;
+  .pk-pdf-root .footer-page {
+    text-align: right;
   }
 
-  .page-heading h1 {
-    font-size: 25px;
+  .pk-pdf-root .sheet {
+    outline: none;
+    border: none;
+  }
+  `;
+
+
+  /* ================================================================
+     GENERAL HELPERS
+     ================================================================ */
+
+  function ensurePdfStyles(){
+    if(document.getElementById('pk-pdf-styles')) return;
+
+    const style = document.createElement('style');
+
+    style.id = 'pk-pdf-styles';
+    style.textContent = PDF_CSS;
+
+    document.head.appendChild(style);
   }
 
-  .paper-form,
-  .paper-summary,
-  .settings-login-panel,
-  .workspace-pin-panel {
-    padding: 14px 12px;
+  function escHtml(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[c];
+    });
   }
 
-  .home-workspace {
-    min-height: calc(100vh - 120px);
+  function assameseNumber(n){
+    return String(n).replace(/[0-9]/g, function(d){
+      return '০১২৩৪৫৬৭৮৯'[Number(d)];
+    });
   }
 
-  .home-panel {
-    padding: 37px 24px;
+  function getSubjectDisplay(testData){
+    const subject = String(testData.subject || '').trim();
+    const subtopic = String(testData.subtopic || '').trim();
+
+    return subtopic
+      ? subject + ' | ' + subtopic
+      : subject;
   }
 
-  .gate-workspace {
-    width: calc(100% - 28px);
-  }
-}
+  function getQRUrl(){
+    const paperInput = document.getElementById('paper-qr-url');
 
+    if(paperInput && paperInput.value.trim()){
+      return paperInput.value.trim();
+    }
 
-/* ================================================================
-   RESPONSIVE — SMALL MOBILE
-   ================================================================ */
+    try{
+      const stored = localStorage.getItem('pk.qrDefault');
 
-@media (max-width: 560px) {
+      if(stored && stored.trim()){
+        return stored.trim();
+      }
+    }catch(e){}
 
-  .form-grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  .form-field.full {
-    grid-column: auto;
+    return 'https://chat.whatsapp.com/DLrcA98MrlYKOeZ5DMeN5Z?s=cl&p=a&iam=2';
   }
 
-  .panel-heading {
-    padding-bottom: 14px;
-    margin-bottom: 17px;
+
+  /* ================================================================
+     QR CODE CACHING — CRITICAL FOR FILE SIZE
+     ================================================================ */
+
+  let qrDataUrlCache = { url: '', dataUrl: '' };
+
+  function buildQrRemoteUrl(qrUrl){
+    return 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&margin=0&data=' +
+      encodeURIComponent(qrUrl);
   }
 
-  .manager-card {
-    padding: 16px 13px;
+  function getQRImageSrcSync(qrUrl){
+    if(qrDataUrlCache.url === qrUrl && qrDataUrlCache.dataUrl){
+      return qrDataUrlCache.dataUrl;
+    }
+
+    return buildQrRemoteUrl(qrUrl);
   }
 
-  #paper-input {
-    min-height: 190px;
-    font-size: 11.5px;
+  async function prefetchQR(qrUrl){
+    if(!qrUrl) return;
+    if(qrDataUrlCache.url === qrUrl && qrDataUrlCache.dataUrl) return;
+
+    const remote = buildQrRemoteUrl(qrUrl);
+
+    try{
+      const controller = new AbortController();
+      const timeoutId = setTimeout(function(){ controller.abort(); }, 5000);
+
+      const response = await fetch(remote, {
+        cache: 'force-cache',
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+
+      if(!response.ok) return;
+
+      const blob = await response.blob();
+
+      if(!blob || blob.size === 0) return;
+      if(blob.size > 30 * 1024) return;
+
+      const dataUrl = await new Promise(function(resolve){
+        const reader = new FileReader();
+        reader.onload = function(){ resolve(String(reader.result || '')); };
+        reader.onerror = function(){ resolve(''); };
+        reader.readAsDataURL(blob);
+      });
+
+      if(!dataUrl || dataUrl.indexOf('data:') !== 0) return;
+
+      qrDataUrlCache = { url: qrUrl, dataUrl: dataUrl };
+    }catch(e){}
   }
 
-  .form-actions {
-    gap: 8px;
+
+  /* ================================================================
+     BUILD PDF CONTENT
+     ================================================================ */
+
+  function buildLanguageCard(q, number, lang){
+    const isEn = lang === 'en';
+
+    const card = document.createElement('div');
+
+    card.className = 'language-card ' +
+      (isEn ? 'english' : 'assamese');
+
+    const qText = isEn
+      ? (q.qEn || '')
+      : (q.qAs || '');
+
+    const numText = isEn
+      ? 'Q' + number + '.'
+      : 'প্ৰশ্ন ' + assameseNumber(number) + '.';
+
+    const optsHtml = q.options.map(function(opt, i){
+      const letter = 'ABCD'[i];
+
+      const text = isEn
+        ? ((opt && opt.en) || '')
+        : ((opt && opt.as) || '');
+
+      return '<div class="option"><b class="option-label">' +
+        letter + '.</b><span>' +
+        escHtml(text) +
+        '</span></div>';
+    }).join('');
+
+    let answerHtml = '';
+
+    if(q.answer && 'ABCD'.indexOf(q.answer) >= 0){
+      const idx = 'ABCD'.indexOf(q.answer);
+
+      const opt = q.options[idx] || {
+        en: '',
+        as: ''
+      };
+
+      const ansText = isEn
+        ? (opt.en || '')
+        : (opt.as || '');
+
+      answerHtml = isEn
+        ? 'Correct: ' + q.answer + '. ' + escHtml(ansText)
+        : 'শুদ্ধ উত্তৰ: ' + q.answer + '. ' + escHtml(ansText);
+    }
+
+    card.innerHTML =
+      '<div class="question"><span class="question-number">' +
+        numText +
+      '</span> ' +
+        escHtml(qText) +
+      '</div>' +
+      '<div class="options">' +
+        optsHtml +
+      '</div>' +
+      (answerHtml
+        ? '<div class="answer">' + answerHtml + '</div>'
+        : '');
+
+    return card;
   }
 
-  .form-actions .btn {
-    min-height: 40px;
-    padding: 0 13px;
+  function buildQuestionPair(q, number){
+    const pair = document.createElement('div');
+
+    pair.className = 'question-pair';
+
+    pair.appendChild(buildLanguageCard(q, number, 'en'));
+    pair.appendChild(buildLanguageCard(q, number, 'as'));
+
+    return pair;
   }
 
-  .summary-list {
-    grid-template-columns: 85px minmax(0, 1fr);
-    gap: 10px 13px;
-    font-size: 12px;
+  function buildSingleRow(leftQ, leftNum, rightQ, rightNum, lang){
+    const pair = document.createElement('div');
+
+    pair.className = 'question-pair single-lang';
+
+    pair.appendChild(buildLanguageCard(leftQ, leftNum, lang));
+
+    if(rightQ){
+      pair.appendChild(buildLanguageCard(rightQ, rightNum, lang));
+    }else{
+      const empty = document.createElement('div');
+
+      empty.className = 'language-card ' +
+        (lang === 'en' ? 'english' : 'assamese');
+
+      pair.appendChild(empty);
+    }
+
+    return pair;
   }
 
-  .manager-item-main {
-    align-items: center;
+  function buildSheet(testData, questions, startIndex, pageNum, totalPages, qrImageSrc, mode){
+    mode = (mode === 'en' || mode === 'as') ? mode : 'bi';
+
+    const isBi = mode === 'bi';
+    const lang = mode === 'en' ? 'en' : 'as';
+
+    const sheet = document.createElement('section');
+
+    sheet.className = 'sheet';
+
+    const subjectDisplay = getSubjectDisplay(testData);
+
+    const header = document.createElement('header');
+
+    header.className = 'page-header';
+
+    const headerIdHtml = isBi
+      ? '<span class="header-id">MT ID: ' +
+          escHtml(testData.mtId) +
+        '</span>'
+      : '<span class="header-id empty"></span>';
+
+    header.innerHTML =
+      '<span class="header-brand">Preparekora<span class="in">.in</span></span>' +
+      '<span class="header-subject">' +
+        escHtml(subjectDisplay) +
+      '</span>' +
+      headerIdHtml +
+      '<img class="header-qr" alt="QR" />';
+
+    const qrImg = header.querySelector('.header-qr');
+
+    qrImg.src = qrImageSrc;
+
+    sheet.appendChild(header);
+
+    const grid = document.createElement('main');
+
+    grid.className = 'question-grid';
+
+    if(isBi){
+      questions.forEach(function(q, i){
+        grid.appendChild(
+          buildQuestionPair(q, startIndex + i + 1)
+        );
+      });
+    }else{
+      for(let i = 0; i < questions.length; i += 2){
+        grid.appendChild(
+          buildSingleRow(
+            questions[i],
+            startIndex + i + 1,
+            questions[i + 1] || null,
+            startIndex + i + 2,
+            lang
+          )
+        );
+      }
+    }
+
+    sheet.appendChild(grid);
+
+    const footer = document.createElement('footer');
+
+    footer.className = 'page-footer';
+
+    footer.innerHTML =
+      '<span class="footer-brand">PREPAREKORA.IN</span>' +
+      '<span class="footer-subject"></span>' +
+      '<span class="footer-page">' +
+        String(pageNum).padStart(2, '0') +
+        ' / ' +
+        String(totalPages).padStart(2, '0') +
+      '</span>';
+
+    sheet.appendChild(footer);
+
+    return sheet;
   }
 
-  .manager-item-actions {
-    gap: 4px;
+
+  /* ================================================================
+     JYOTIRUPA FONT LOADING
+     ================================================================ */
+
+  async function waitForFonts(fontSet){
+    const fonts = fontSet || document.fonts;
+
+    if(!fonts || typeof fonts.load !== 'function'){
+      throw new Error('Custom font loading is not supported.');
+    }
+
+    const sample = 'অসমীয়া ভাষাৰ আখৰ ৰ ৱ';
+
+    const loadedFaces = await fonts.load(
+      '400 12px "Jyotirupa"',
+      sample
+    );
+
+    await fonts.ready;
+
+    const found = loadedFaces.some(function(face){
+      return String(face.family).replace(/["']/g, '') === 'Jyotirupa';
+    });
+
+    if(!found || !fonts.check('400 12px "Jyotirupa"', sample)){
+      throw new Error(
+        'Jyotirupa font failed to load. Check fonts/Jyotirupa.ttf.'
+      );
+    }
   }
 
-  .manager-item-actions button {
-    padding: 0 7px;
-    font-size: 10px;
+  function waitForImages(root){
+    const imgs = Array.prototype.slice.call(
+      root.querySelectorAll('img')
+    );
+
+    return Promise.all(imgs.map(function(img){
+      return new Promise(function(resolve){
+        if(img.complete && img.naturalWidth > 0){
+          return resolve();
+        }
+
+        img.onload = function(){
+          resolve();
+        };
+
+        img.onerror = function(){
+          img.style.visibility = 'hidden';
+          resolve();
+        };
+
+        setTimeout(resolve, 8000);
+      });
+    }));
   }
 
-  .id-preview {
-    gap: 8px;
+
+  /* ================================================================
+     NORMAL PRINT PDF — VECTOR, LIGHTEST
+     ================================================================ */
+
+  async function generatePDF(testData, onProgress){
+    ensurePdfStyles();
+
+    const mode = testData.mode || 'bi';
+    const isBi = mode === 'bi';
+
+    const perPage = isBi ? 5 : 10;
+    const total = testData.questions.length;
+    const totalPages = Math.ceil(total / perPage);
+
+    if(totalPages === 0){
+      throw new Error('No pages to generate. Check your questions.');
+    }
+
+    const qrUrl = getQRUrl();
+    const qrImageSrc = getQRImageSrcSync(qrUrl);
+
+    prefetchQR(qrUrl);
+
+    const sheetsHtml = [];
+
+    for(let p = 0; p < totalPages; p++){
+      const slice = testData.questions.slice(
+        p * perPage,
+        (p + 1) * perPage
+      );
+
+      const sheet = buildSheet(
+        testData,
+        slice,
+        p * perPage,
+        p + 1,
+        totalPages,
+        qrImageSrc,
+        mode
+      );
+
+      sheetsHtml.push(sheet.outerHTML);
+    }
+
+    if(typeof onProgress === 'function'){
+      onProgress('preparing');
+    }
+
+    const iframe = document.createElement('iframe');
+
+    iframe.setAttribute('aria-hidden', 'true');
+
+    iframe.style.cssText =
+      'position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;pointer-events:none;';
+
+    document.body.appendChild(iframe);
+
+    const idoc =
+      iframe.contentDocument ||
+      iframe.contentWindow.document;
+
+    const totalHtml = sheetsHtml.join('');
+
+    if(totalHtml.length > 20 * 1024 * 1024){
+      throw new Error(
+        'PDF content is too large. Reduce the number of questions per paper.'
+      );
+    }
+
+    idoc.open();
+
+    idoc.write(
+      '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
+      '<title>' +
+        escHtml(testData.title || 'MCQ Paper') +
+      '</title>' +
+      '<style>' +
+        '@page { size: A4 portrait; margin: 0; }' +
+        'html, body { margin: 0; padding: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+        PDF_CSS +
+        '.pk-pdf-root { position: static !important; left: auto !important; top: auto !important; z-index: auto !important; pointer-events: auto !important; }' +
+        '.pk-pdf-root .sheet { page-break-after: always; break-after: page; box-shadow: none; }' +
+        '.pk-pdf-root .sheet:last-child { page-break-after: auto; break-after: auto; }' +
+      '</style></head><body><div class="pk-pdf-root">' +
+        totalHtml +
+      '</div></body></html>'
+    );
+
+    idoc.close();
+
+    applyFontSizesToRoot(idoc.documentElement);
+    applyColorsToRoot(idoc.documentElement);
+    applyFontFamiliesToRoot(idoc.documentElement);
+
+    const pkRootsInIframe = idoc.querySelectorAll('.pk-pdf-root');
+
+    for(let ri = 0; ri < pkRootsInIframe.length; ri++){
+      applyFontSizesToRoot(pkRootsInIframe[ri]);
+      applyColorsToRoot(pkRootsInIframe[ri]);
+      applyFontFamiliesToRoot(pkRootsInIframe[ri]);
+    }
+
+    await waitForFonts(idoc.fonts);
+
+    try{
+      await idoc.fonts.ready;
+    }catch(e){}
+
+    const imgs = Array.prototype.slice.call(
+      idoc.querySelectorAll('img')
+    );
+
+    await Promise.all(imgs.map(function(img){
+      return new Promise(function(resolve){
+        if(img.complete && img.naturalWidth > 0){
+          return resolve();
+        }
+
+        img.onload = resolve;
+
+        img.onerror = function(){
+          img.style.visibility = 'hidden';
+          resolve();
+        };
+
+        setTimeout(resolve, 6000);
+      });
+    }));
+
+    await new Promise(function(resolve){
+      setTimeout(resolve, 250);
+    });
+
+    if(typeof onProgress === 'function'){
+      onProgress('printing');
+    }
+
+    try{
+      iframe.contentWindow.focus();
+    }catch(e){}
+
+    iframe.contentWindow.print();
+
+    const cleanup = function(){
+      if(iframe.parentNode){
+        iframe.parentNode.removeChild(iframe);
+      }
+    };
+
+    try{
+      iframe.contentWindow.addEventListener('afterprint', cleanup);
+    }catch(e){}
+
+    setTimeout(cleanup, 90000);
   }
 
-  .gate-workspace > .page-heading {
-    align-items: flex-start;
-    flex-direction: column;
+
+  /* ================================================================
+     RASTER PDF — UNCHANGED (kept for compatibility)
+     ================================================================ */
+
+  async function generateRasterPDF(testData, onProgress){
+    if(typeof global.html2canvas !== 'function'){
+      throw new Error(
+        'Rendering library not loaded. Refresh page.'
+      );
+    }
+
+    if(!global.jspdf || !global.jspdf.jsPDF){
+      throw new Error(
+        'PDF library not loaded. Refresh page.'
+      );
+    }
+
+    ensurePdfStyles();
+
+    const mode = testData.mode || 'bi';
+    const isBi = mode === 'bi';
+
+    const perPage = isBi ? 5 : 10;
+    const total = testData.questions.length;
+    const totalPages = Math.ceil(total / perPage);
+
+    if(totalPages === 0){
+      throw new Error('No pages to generate. Check your questions.');
+    }
+
+    const qrUrl = getQRUrl();
+    const qrImageSrc = getQRImageSrcSync(qrUrl);
+
+    prefetchQR(qrUrl);
+
+    const root = document.createElement('div');
+
+    root.className = 'pk-pdf-root';
+
+    for(let p = 0; p < totalPages; p++){
+      const slice = testData.questions.slice(
+        p * perPage,
+        (p + 1) * perPage
+      );
+
+      root.appendChild(
+        buildSheet(
+          testData,
+          slice,
+          p * perPage,
+          p + 1,
+          totalPages,
+          qrImageSrc,
+          mode
+        )
+      );
+    }
+
+    document.body.appendChild(root);
+
+    applyFontSizesToRoot(root);
+    applyColorsToRoot(root);
+    applyFontFamiliesToRoot(root);
+
+    try{
+      await waitForFonts();
+      await waitForImages(root);
+
+      await new Promise(function(resolve){
+        setTimeout(resolve, 80);
+      });
+
+      const doc = new global.jspdf.jsPDF({
+        unit: 'mm',
+        format: 'a4',
+        orientation: 'portrait',
+        compress: true
+      });
+
+      doc.setProperties({
+        title: testData.title || 'MCQ Paper',
+        subject: getSubjectDisplay(testData),
+        author: 'PrepareKora.in',
+        creator: 'PrepareKora Studio'
+      });
+
+      const sheets = root.querySelectorAll('.sheet');
+
+      for(let i = 0; i < sheets.length; i++){
+        if(typeof onProgress === 'function'){
+          onProgress(i + 1, sheets.length);
+        }
+
+        const canvas = await global.html2canvas(sheets[i], {
+          scale: 1.5,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          allowTaint: false,
+          logging: false,
+          windowWidth: sheets[i].offsetWidth,
+          windowHeight: sheets[i].offsetHeight
+        });
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.82);
+
+        if(i > 0){
+          doc.addPage();
+        }
+
+        doc.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+      }
+
+      return doc.output('blob');
+
+    } finally {
+      if(root.parentNode){
+        root.parentNode.removeChild(root);
+      }
+    }
   }
 
-  .gate-workspace > .page-heading .btn {
-    width: 100%;
+
+  /* ================================================================
+     DOWNLOAD HELPERS
+     ================================================================ */
+
+  function slugify(s){
+    return String(s == null ? '' : s)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || 'paper';
   }
 
-  .workspace-pin-keypad {
-    gap: 8px;
+  function filenameFor(testData){
+    const id = String(testData.mtId || 'MT')
+      .replace(/[^a-z0-9]+/gi, '-');
+
+    return 'PrepareKora_' + id + '_' +
+      slugify(testData.title) + '.pdf';
   }
 
-  .workspace-pin-keypad button {
-    min-height: 52px;
-  }
-}
+  function downloadBlob(blob, filename){
+    const a = document.createElement('a');
 
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
 
-/* ================================================================
-   RESPONSIVE — VERY SMALL SCREENS
-   ================================================================ */
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
 
-@media (max-width: 370px) {
-
-  .header-inner {
-    width: calc(100% - 22px);
-  }
-
-  .brand-name {
-    font-size: 14px;
+    setTimeout(function(){
+      URL.revokeObjectURL(a.href);
+    }, 2000);
   }
 
-  .workspace {
-    width: calc(100% - 22px);
+
+  /* ================================================================
+     MAIN FORM
+     ================================================================ */
+
+  function wire(){
+    const subjectSel = document.getElementById('paper-subject');
+    const subtopicSel = document.getElementById('paper-subtopic');
+
+    const customWrap = document.getElementById('paper-custom-wrap');
+    const customInput = document.getElementById('paper-custom-subject');
+
+    const titleInput = document.getElementById('paper-title');
+    const examTypeInput = document.getElementById('paper-exam-type');
+    const examNameInput = document.getElementById('paper-exam-name');
+
+    const inputEl = document.getElementById('paper-input');
+    const moduleSel = document.getElementById('paper-module');
+    const inputHint = document.getElementById('paper-input-hint');
+
+    const createBtn = document.getElementById('paper-create');
+    const msgEl = document.getElementById('paper-msg');
+    const summaryEl = document.getElementById('paper-summary');
+
+    const openPdfBtn = document.getElementById('paper-open-pdf');
+    const rasterBtn = document.getElementById('paper-download-raster');
+
+    const sumMtId = document.getElementById('sum-mtid');
+    const sumSubject = document.getElementById('sum-subject');
+    const sumTitle = document.getElementById('sum-title');
+    const sumCount = document.getElementById('sum-count');
+
+    const previewEl = document.getElementById('paper-id-preview');
+    const nextIdEl = document.getElementById('paper-next-id');
+    const issuedEl = document.getElementById('paper-issued-count');
+
+    const qrInput = document.getElementById('paper-qr-url');
+
+    if(!createBtn) return;
+
+
+    /* ================= FONT SIZE SETTINGS ================= */
+
+    function initFontSettings(){
+      const inputs = {
+        question: document.getElementById('pdf-fs-question'),
+        option: document.getElementById('pdf-fs-option'),
+        answer: document.getElementById('pdf-fs-answer'),
+        header: document.getElementById('pdf-fs-header'),
+        footer: document.getElementById('pdf-fs-footer')
+      };
+
+      const resetBtn = document.getElementById('pdf-fs-reset');
+      const msg = document.getElementById('pdf-fs-message');
+
+      const current = getFontSizes();
+
+      Object.keys(inputs).forEach(function(k){
+        if(inputs[k]){
+          inputs[k].value = current[k];
+        }
+      });
+
+      Object.keys(inputs).forEach(function(k){
+        const input = inputs[k];
+
+        if(!input) return;
+
+        input.addEventListener('input', function(){
+          const v = Number(input.value);
+
+          if(!Number.isFinite(v) || v <= 0) return;
+
+          const partial = {};
+          partial[k] = v;
+
+          setFontSizes(partial);
+          applyFontSizesToAllPdfRoots();
+        });
+      });
+
+      if(resetBtn){
+        resetBtn.addEventListener('click', function(){
+          const d = resetFontSizes();
+
+          Object.keys(inputs).forEach(function(k){
+            if(inputs[k]){
+              inputs[k].value = d[k];
+            }
+          });
+
+          applyFontSizesToAllPdfRoots();
+
+          if(msg){
+            msg.textContent = 'Reset to defaults.';
+            msg.classList.add('success');
+
+            setTimeout(function(){
+              msg.textContent = '';
+              msg.classList.remove('success');
+            }, 2000);
+          }
+        });
+      }
+    }
+
+    initFontSettings();
+
+
+    /* ================= COLOUR SETTINGS ================= */
+
+    function initColorSettings(){
+      const map = {
+        question: 'pdf-color-question',
+        option: 'pdf-color-option',
+        answer: 'pdf-color-answer',
+        header: 'pdf-color-header',
+        footer: 'pdf-color-footer',
+        qnumber: 'pdf-color-qnumber',
+        optlabel: 'pdf-color-optlabel'
+      };
+
+      const resetBtn = document.getElementById('pdf-color-reset');
+      const msg = document.getElementById('pdf-color-message');
+
+      const current = getTextColors();
+
+      Object.keys(map).forEach(function(k){
+        const input = document.getElementById(map[k]);
+
+        if(input) input.value = current[k];
+      });
+
+      Object.keys(map).forEach(function(k){
+        const input = document.getElementById(map[k]);
+
+        if(!input) return;
+
+        input.addEventListener('input', function(){
+          const partial = {};
+          partial[k] = input.value;
+
+          setTextColors(partial);
+        });
+      });
+
+      if(resetBtn){
+        resetBtn.addEventListener('click', function(){
+          const d = resetTextColors();
+
+          Object.keys(map).forEach(function(k){
+            const input = document.getElementById(map[k]);
+
+            if(input) input.value = d[k];
+          });
+
+          if(msg){
+            msg.textContent = 'Colours reset to defaults.';
+            msg.classList.add('success');
+
+            setTimeout(function(){
+              msg.textContent = '';
+              msg.classList.remove('success');
+            }, 2000);
+          }
+        });
+      }
+    }
+
+    initColorSettings();
+
+
+    /* ================= FONT FAMILY SETTINGS ================= */
+
+    function initFontFamilySettings(){
+      loadUploadedFontsFromStorage();
+
+      const selectMap = {
+        question: 'pdf-font-question',
+        option: 'pdf-font-option',
+        answer: 'pdf-font-answer',
+        header: 'pdf-font-header',
+        footer: 'pdf-font-footer'
+      };
+
+      function rebuildSelects(){
+        const options = getAllFontOptions();
+
+        Object.keys(selectMap).forEach(function(k){
+          const sel = document.getElementById(selectMap[k]);
+
+          if(!sel) return;
+
+          const previous = sel.value || getFontFamilies()[k];
+
+          sel.replaceChildren();
+
+          options.forEach(function(opt){
+            const o = document.createElement('option');
+            o.value = opt.id;
+            o.textContent = opt.label;
+            sel.appendChild(o);
+          });
+
+          const keep = options.some(function(o){ return o.id === previous; })
+            ? previous
+            : FONTFAM_DEFAULTS[k];
+
+          sel.value = keep;
+        });
+      }
+
+      function renderUploadedList(){
+        const list = document.getElementById('pdf-uploaded-list');
+        const count = document.getElementById('pdf-uploaded-count');
+
+        if(count) count.textContent = String(uploadedFonts.length);
+
+        if(!list) return;
+
+        list.replaceChildren();
+
+        if(!uploadedFonts.length){
+          const p = document.createElement('p');
+          p.className = 'empty-state';
+          p.textContent = 'No custom fonts uploaded.';
+          list.appendChild(p);
+          return;
+        }
+
+        uploadedFonts.forEach(function(font){
+          const item = document.createElement('div');
+          item.className = 'manager-item';
+
+          const main = document.createElement('div');
+          main.className = 'manager-item-main';
+
+          const name = document.createElement('span');
+          name.className = 'manager-item-name';
+          name.textContent = font.label;
+          name.style.fontFamily = '"' + font.family + '", sans-serif';
+
+          const actions = document.createElement('div');
+          actions.className = 'manager-item-actions';
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'delete-action';
+          del.textContent = 'Delete';
+          del.dataset.fontId = font.id;
+
+          actions.appendChild(del);
+          main.appendChild(name);
+          main.appendChild(actions);
+          item.appendChild(main);
+          list.appendChild(item);
+        });
+      }
+
+      rebuildSelects();
+
+      const fam = getFontFamilies();
+
+      Object.keys(selectMap).forEach(function(k){
+        const sel = document.getElementById(selectMap[k]);
+
+        if(sel) sel.value = fam[k];
+      });
+
+      renderUploadedList();
+
+      Object.keys(selectMap).forEach(function(k){
+        const sel = document.getElementById(selectMap[k]);
+
+        if(!sel) return;
+
+        sel.addEventListener('change', function(){
+          const partial = {};
+          partial[k] = sel.value;
+
+          setFontFamilies(partial);
+        });
+      });
+
+      const resetBtn = document.getElementById('pdf-fontfamily-reset');
+      const msg = document.getElementById('pdf-fontfamily-message');
+
+      if(resetBtn){
+        resetBtn.addEventListener('click', function(){
+          resetFontFamilies();
+
+          const d = getFontFamilies();
+
+          Object.keys(selectMap).forEach(function(k){
+            const sel = document.getElementById(selectMap[k]);
+
+            if(sel) sel.value = d[k];
+          });
+
+          if(msg){
+            msg.textContent = 'Fonts reset to defaults.';
+            msg.classList.add('success');
+
+            setTimeout(function(){
+              msg.textContent = '';
+              msg.classList.remove('success');
+            }, 2000);
+          }
+        });
+      }
+
+      const uploadBtn = document.getElementById('pdf-font-upload-btn');
+      const uploadInput = document.getElementById('pdf-font-upload-input');
+
+      if(uploadBtn && uploadInput){
+        uploadBtn.addEventListener('click', function(){
+          uploadInput.click();
+        });
+
+        uploadInput.addEventListener('change', async function(){
+          const file = uploadInput.files && uploadInput.files[0];
+
+          if(!file) return;
+
+          uploadInput.value = '';
+
+          try{
+            const entry = await addUploadedFont(file);
+
+            rebuildSelects();
+            renderUploadedList();
+
+            Object.keys(selectMap).forEach(function(k){
+              const sel = document.getElementById(selectMap[k]);
+
+              if(sel) sel.value = getFontFamilies()[k];
+            });
+
+            if(msg){
+              msg.textContent = 'Font "' + entry.label + '" added.';
+              msg.classList.add('success');
+            }
+          }catch(err){
+            if(msg){
+              msg.textContent = err.message || 'Font upload failed.';
+              msg.classList.remove('success');
+            }
+          }
+        });
+      }
+
+      const list = document.getElementById('pdf-uploaded-list');
+
+      if(list){
+        list.addEventListener('click', function(event){
+          const btn = event.target.closest('button[data-font-id]');
+
+          if(!btn) return;
+
+          removeUploadedFont(btn.dataset.fontId);
+
+          rebuildSelects();
+          renderUploadedList();
+
+          if(msg){
+            msg.textContent = 'Font removed.';
+            msg.classList.add('success');
+          }
+        });
+      }
+    }
+
+    initFontFamilySettings();
+
+
+    /* ================= QR PREFETCH ================= */
+
+    prefetchQR(getQRUrl());
+
+    const qrUrlInput = document.getElementById('paper-qr-url');
+
+    if(qrUrlInput){
+      qrUrlInput.addEventListener('input', function(){
+        prefetchQR(qrUrlInput.value.trim() || getQRUrl());
+      });
+    }
+
+
+    /* ================= MODULE SELECTOR ================= */
+
+    const MODULE_HINTS = {
+      bi: 'English + Assamese',
+      en: 'English',
+      as: 'Assamese'
+    };
+
+    const MODULE_PLACEHOLDERS = {
+      bi: 'Paste your bilingual MCQ questions here...',
+      en: 'Paste your English-only MCQ questions here...',
+      as: 'Paste your Assamese-only MCQ questions here...'
+    };
+
+    function getModuleMode(){
+      return moduleSel ? moduleSel.value : 'bi';
+    }
+
+    function updateModuleUI(){
+      const mode = getModuleMode();
+
+      if(inputHint){
+        inputHint.textContent = MODULE_HINTS[mode] || MODULE_HINTS.bi;
+      }
+
+      if(inputEl){
+        inputEl.placeholder = MODULE_PLACEHOLDERS[mode] ||
+          MODULE_PLACEHOLDERS.bi;
+      }
+    }
+
+    if(moduleSel){
+      moduleSel.addEventListener('change', updateModuleUI);
+    }
+
+    updateModuleUI();
+
+
+    /* ================= QR URL ================= */
+
+    if(qrInput){
+      try{
+        const storedQR = localStorage.getItem('pk.qrDefault');
+
+        if(storedQR){
+          qrInput.value = storedQR;
+        }
+      }catch(e){}
+
+      qrInput.addEventListener('input', function(){
+        try{
+          localStorage.setItem('pk.qrDefault', qrInput.value);
+        }catch(e){}
+      });
+    }
+
+
+    /* ================= MT ID PREVIEW ================= */
+
+    function updateIdPreview(){
+      if(!previewEl) return;
+
+      let subject = subjectSel.value;
+
+      if(subject === 'Custom'){
+        subject = customInput.value.trim();
+      }
+
+      if(!subject){
+        previewEl.hidden = true;
+        return;
+      }
+
+      previewEl.hidden = false;
+
+      nextIdEl.textContent = PKState.peekMTId(subject);
+
+      const issued = PKState.getSerial(subject);
+
+      issuedEl.textContent = issued + ' issued';
+    }
+
+
+    /* ================= SUBJECT CHANGE ================= */
+
+    function updateCustomSubjectVisibility(){
+      const isCustom = subjectSel.value === 'Custom';
+
+      customWrap.hidden = !isCustom;
+      customInput.required = isCustom;
+
+      if(isCustom){
+        customInput.focus();
+
+        if(subtopicSel){
+          subtopicSel.value = '';
+          subtopicSel.disabled = true;
+        }
+      }
+
+      updateIdPreview();
+    }
+
+    subjectSel.addEventListener(
+      'change',
+      updateCustomSubjectVisibility
+    );
+
+    customInput.addEventListener(
+      'input',
+      updateIdPreview
+    );
+
+    updateCustomSubjectVisibility();
+
+
+    /* ================= STATUS MESSAGE ================= */
+
+    function setMsg(text, ok){
+      msgEl.className = 'message' + (ok ? ' success' : '');
+      msgEl.textContent = text || '';
+    }
+
+
+    /* ================= SUMMARY ================= */
+
+    function renderSummary(data){
+      const issued = PKState.getSerial(data.subject);
+
+      sumMtId.textContent =
+        data.mtId + (issued > 0 ? ' · ' + issued + ' issued' : '');
+
+      sumSubject.textContent = getSubjectDisplay(data);
+
+      sumTitle.textContent = data.title;
+
+      sumCount.textContent =
+        data.totalQuestions +
+        (data.totalQuestions === 1 ? ' question' : ' questions');
+
+      summaryEl.hidden = false;
+    }
+
+
+    /* ================= LOAD SAVED TEST ================= */
+
+    const saved = PKState.get();
+
+    if(saved && saved.questions && saved.questions.length){
+      renderSummary(saved);
+    }
+
+
+    /* ============================================================
+       CREATE PDF
+       ============================================================ */
+
+    createBtn.addEventListener('click', async function(){
+      setMsg('');
+
+      let subject = subjectSel.value;
+
+      if(subject === 'Custom'){
+        subject = customInput.value.trim();
+
+        if(!subject){
+          setMsg('Enter a custom subject name.');
+          customInput.focus();
+          return;
+        }
+      }
+
+      if(!subject){
+        setMsg('Please select a subject.');
+        subjectSel.focus();
+        return;
+      }
+
+      const subtopic = subtopicSel
+        ? subtopicSel.value.trim()
+        : '';
+
+      const mode = getModuleMode();
+      const parsed = parseMCQs(inputEl.value, mode);
+
+      if(parsed.questions.length === 0){
+        setMsg(
+          'No valid questions found. Each question must start with "Q:" and have at least 2 options.'
+        );
+        return;
+      }
+
+      for(let i = 0; i < parsed.questions.length; i++){
+        const filled = parsed.questions[i].options.filter(function(o){
+          return o && (o.en || o.as);
+        }).length;
+
+        if(filled < 2){
+          setMsg(
+            'Question ' + (i + 1) + ' needs at least 2 options.'
+          );
+          return;
+        }
+      }
+
+      createBtn.disabled = true;
+
+      const label = createBtn.textContent;
+
+      createBtn.textContent = 'Preparing…';
+
+      try{
+        const peekedId = PKState.peekMTId(subject);
+
+        const draft = PKState.buildTestData({
+          mtId: peekedId,
+          subject: subject,
+          subtopic: subtopic,
+          title: titleInput.value.trim() || parsed.title || '',
+          examType: examTypeInput ? examTypeInput.value.trim() : '',
+          examName: examNameInput ? examNameInput.value.trim() : '',
+          qrUrl: getQRUrl(),
+          mode: mode,
+          questions: parsed.questions
+        });
+
+        const consumedId = PKState.consumeMTId(subject);
+
+        draft.mtId = consumedId;
+
+        PKState.save(draft);
+
+        renderSummary(draft);
+        updateIdPreview();
+
+        await generatePDF(draft, function(stage){
+          if(stage === 'preparing'){
+            createBtn.textContent = 'Preparing…';
+          } else if(stage === 'printing'){
+            createBtn.textContent = 'Opening print dialog…';
+          }
+        });
+
+        setMsg(
+          'Choose "Save as PDF" in the print dialog · ' +
+          draft.mtId + ' · ' +
+          draft.totalQuestions + ' questions',
+          true
+        );
+
+        summaryEl.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest'
+        });
+
+        global.dispatchEvent(
+          new CustomEvent('pk:papercreated', {
+            detail: draft
+          })
+        );
+
+      }catch(err){
+        console.error(err);
+
+        setMsg(
+          'PDF generation failed: ' +
+          (err && err.message ? err.message : err),
+          false
+        );
+
+      }finally{
+        createBtn.disabled = false;
+        createBtn.textContent = label;
+      }
+    });
+
+
+    /* ============================================================
+       OPEN NORMAL PDF
+       ============================================================ */
+
+    openPdfBtn.addEventListener('click', async function(){
+      setMsg('');
+
+      const data = PKState.get();
+
+      if(!data || !data.questions || !data.questions.length){
+        setMsg('No test data available. Click Create PDF first.');
+        return;
+      }
+
+      openPdfBtn.disabled = true;
+
+      const label = openPdfBtn.textContent;
+
+      openPdfBtn.textContent = 'Opening…';
+
+      try{
+        await generatePDF(data);
+
+        setMsg(
+          'Print dialog opened — choose "Save as PDF".',
+          true
+        );
+
+      }catch(err){
+        console.error(err);
+
+        setMsg(
+          'Could not open PDF: ' +
+          (err && err.message ? err.message : err),
+          false
+        );
+
+      }finally{
+        openPdfBtn.disabled = false;
+        openPdfBtn.textContent = label;
+      }
+    });
+
+
+    /* ============================================================
+       QUICK RASTER PDF
+       ============================================================ */
+
+    if(rasterBtn){
+      rasterBtn.addEventListener('click', async function(){
+        setMsg('');
+
+        const data = PKState.get();
+
+        if(!data || !data.questions || !data.questions.length){
+          setMsg('No test data available. Click Create PDF first.');
+          return;
+        }
+
+        rasterBtn.disabled = true;
+
+        const label = rasterBtn.textContent;
+
+        try{
+          const blob = await generateRasterPDF(
+            data,
+            function(page, total){
+              rasterBtn.textContent =
+                'Rendering ' + page + '/' + total + '…';
+            }
+          );
+
+          downloadBlob(blob, filenameFor(data));
+
+          setMsg(
+            'Raster PDF downloaded (image-based, not selectable).',
+            true
+          );
+
+        }catch(err){
+          console.error(err);
+
+          setMsg(
+            'Raster PDF failed: ' +
+            (err && err.message ? err.message : err),
+            false
+          );
+
+        }finally{
+          rasterBtn.disabled = false;
+          rasterBtn.textContent = label;
+        }
+      });
+    }
+
   }
 
-  .gate-workspace {
-    width: calc(100% - 22px);
+
+  /* ================================================================
+     INITIALIZATION
+     ================================================================ */
+
+  applyFontSizesToDocument();
+  applyColorsToDocument();
+  applyFontFamiliesToDocument();
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', wire);
+  } else {
+    wire();
   }
 
-  .page-heading h1 {
-    font-size: 22px;
-  }
+  global.PKMCQ = {
+    splitBi: splitBi,
+    parseMCQs: parseMCQs,
+    generatePDF: generatePDF,
+    generateRasterPDF: generateRasterPDF,
+    getFontSizes: getFontSizes,
+    setFontSizes: setFontSizes,
+    resetFontSizes: resetFontSizes,
+    getTextColors: getTextColors,
+    setTextColors: setTextColors,
+    resetTextColors: resetTextColors,
+    getFontFamilies: getFontFamilies,
+    setFontFamilies: setFontFamilies,
+    resetFontFamilies: resetFontFamilies,
+    getUploadedFonts: function(){
+      return uploadedFonts.map(function(f){
+        return { id: f.id, family: f.family, label: f.label };
+      });
+    },
+    addUploadedFont: addUploadedFont,
+    removeUploadedFont: removeUploadedFont
+  };
 
-  .page-tag {
-    padding: 5px 7px;
-    font-size: 9px;
-  }
-
-  .paper-form,
-  .paper-summary,
-  .settings-login-panel,
-  .workspace-pin-panel {
-    padding: 18px;
-  }
-
-  .manager-card {
-    padding: 13px 10px;
-  }
-
-  .manager-item-main {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .home-panel {
-    padding: 30px 17px;
-  }
-
-  .workspace-pin-keypad {
-    gap: 6px;
-  }
-
-  .workspace-pin-keypad button {
-    min-height: 48px;
-  }
-}
-
-
-/* ================================================================
-   PRINT
-   ================================================================ */
-
-@media print {
-
-  .app-header,
-  .app-footer,
-  #home-page,
-  #workspace-page,
-  #tool-settings,
-  .page-heading,
-  .paper-form,
-  #paper-summary {
-    display: none !important;
-  }
-}
-
-
-/* ================================================================
-   JYOTIRUPA — LOCAL ASSAMESE FONT
-   ================================================================ */
-
-@font-face {
-  font-family: "Jyotirupa";
-  src: url("./fonts/Jyotirupa.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-.pk-assamese-text {
-  font-family: "Jyotirupa", sans-serif;
-}
-
-
-/* ================================================================
-   PDF RENDERING ISOLATION
-   ================================================================ */
-
-.pk-pdf-root,
-.pk-pdf-root * {
-  border-radius: 0;
-}
+})(window);
