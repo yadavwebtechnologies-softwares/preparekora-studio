@@ -1,6 +1,10 @@
 (function initState(global){
   'use strict';
 
+  /* ================================================================
+     CONFIGURATION
+     ================================================================ */
+
   const VERSION = 3;
 
   const KEYS = {
@@ -19,31 +23,50 @@
     'Custom':            'CUST'
   };
 
+  const VALID_MODES = ['bi', 'en', 'as'];
+  const DEFAULT_MODE = 'bi';
+
+
+  /* ================================================================
+     STATE
+     ================================================================ */
+
   let testData = null;
+
   const listeners = [];
 
+
+  /* ================================================================
+     LOCAL STORAGE HELPERS
+     ================================================================ */
+
   function lsGet(k){
-    try {
+    try{
       return localStorage.getItem(k);
-    } catch(e){
+    }catch(e){
       return null;
     }
   }
 
   function lsSet(k, v){
-    try {
+    try{
       localStorage.setItem(k, v);
       return true;
-    } catch(e){
+    }catch(e){
       return false;
     }
   }
 
   function lsDel(k){
-    try {
+    try{
       localStorage.removeItem(k);
-    } catch(e){}
+    }catch(e){}
   }
+
+
+  /* ================================================================
+     SUBJECT CODES & MT ID
+     ================================================================ */
 
   function subjectCode(subject){
     if(!subject) return 'GEN';
@@ -52,8 +75,10 @@
 
     if(SUBJECT_CODES[key]) return SUBJECT_CODES[key];
 
+    const lower = key.toLowerCase();
+
     for(const [k, v] of Object.entries(SUBJECT_CODES)){
-      if(k.toLowerCase() === key.toLowerCase()) return v;
+      if(k.toLowerCase() === lower) return v;
     }
 
     const letters = key
@@ -73,6 +98,7 @@
 
   function setSerial(subject, n){
     const code = subjectCode(subject || '');
+
     lsSet(KEYS.serialPrefix + code, String(n));
   }
 
@@ -96,6 +122,11 @@
     return buildId(subject, next);
   }
 
+
+  /* ================================================================
+     LOAD / SAVE / RESET
+     ================================================================ */
+
   function load(){
     const raw = lsGet(KEYS.testData);
 
@@ -115,7 +146,6 @@
         testData = parsed;
         return testData;
       }
-
     }catch(e){}
 
     testData = null;
@@ -161,6 +191,11 @@
     );
   }
 
+
+  /* ================================================================
+     LISTENERS
+     ================================================================ */
+
   function onChange(fn){
     if(typeof fn !== 'function'){
       return function(){};
@@ -197,11 +232,21 @@
     }catch(e){}
   }
 
+
+  /* ================================================================
+     BUILD TEST DATA
+     ================================================================ */
+
+  function normalizeMode(m){
+    const mode = String(m || '').trim().toLowerCase();
+
+    return VALID_MODES.includes(mode) ? mode : DEFAULT_MODE;
+  }
+
   function buildTestData(opts){
     opts = opts || {};
 
     const s = String(opts.subject || '').trim() || 'General Knowledge';
-
     const subtopic = String(opts.subtopic || '').trim();
 
     const list = Array.isArray(opts.questions)
@@ -226,7 +271,7 @@
 
       qrUrl: String(opts.qrUrl || '').trim(),
 
-      mode: String(opts.mode || 'bi').trim() || 'bi',
+      mode: normalizeMode(opts.mode),
 
       totalQuestions: list.length,
 
@@ -236,14 +281,24 @@
     };
   }
 
+
+  /* ================================================================
+     PUBLIC API
+     ================================================================ */
+
   global.PKState = {
     VERSION: VERSION,
     SUBJECT_CODES: SUBJECT_CODES,
+    VALID_MODES: VALID_MODES,
+    DEFAULT_MODE: DEFAULT_MODE,
+
     subjectCode: subjectCode,
     peekMTId: peekMTId,
     consumeMTId: consumeMTId,
     getSerial: getSerial,
+
     buildTestData: buildTestData,
+
     load: load,
     save: save,
     reset: reset,
@@ -251,6 +306,11 @@
     has: has,
     onChange: onChange
   };
+
+
+  /* ================================================================
+     INITIALIZATION
+     ================================================================ */
 
   load();
 
