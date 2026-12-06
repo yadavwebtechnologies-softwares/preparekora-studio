@@ -863,20 +863,24 @@
 
   .pk-pdf-root .option {
     min-width: 0;
+    width: 100%;
     display: flex;
     align-items: flex-start;
     gap: 1.5mm;
     white-space: nowrap;
+    overflow: hidden;
   }
 
   .pk-pdf-root .option span {
     min-width: 0;
+    max-width: 100%;
     white-space: nowrap;
-    overflow: visible;
+    overflow: hidden;
   }
 
   .pk-pdf-root .answer {
     white-space: nowrap;
+    overflow: hidden;
   }
 
   /* removed — superseded by the .option rule with white-space: nowrap */
@@ -965,7 +969,7 @@
      AUTO-FIT SINGLE-LINE TEXT (options + answer only)
      ================================================================ */
 
-  const AUTOFIT_MIN_PT = 7;
+  const AUTOFIT_MIN_PT = 4;
   const AUTOFIT_STEP_PT = 0.5;
 
   let autofitCanvas = null;
@@ -1005,10 +1009,10 @@
     );
   }
 
-  function shrinkToFit(el, container, minPt){
-    if(!el || !container) return;
+  function shrinkToFit(el, availableWidthPx, minPt){
+    if(!el) return;
 
-    const maxWidth = container.clientWidth;
+    const maxWidth = Number(availableWidthPx) || 0;
 
     if(!maxWidth) return;
 
@@ -1047,16 +1051,25 @@
     for(let i = 0; i < optionEls.length; i++){
       const opt = optionEls[i];
       const span = opt.querySelector('span');
+      const label = opt.querySelector('.option-label');
 
       if(!span) continue;
 
-      shrinkToFit(span, opt, AUTOFIT_MIN_PT);
+      const optWidth = opt.clientWidth;
+      const labelWidth = label ? label.getBoundingClientRect().width : 0;
+      const gapPx = 1.5 * (96 / 25.4);
+      const available = Math.max(1, optWidth - labelWidth - gapPx);
+
+      shrinkToFit(span, available, AUTOFIT_MIN_PT);
     }
 
     const answerEls = sheetEl.querySelectorAll('.answer');
 
     for(let j = 0; j < answerEls.length; j++){
-      shrinkToFit(answerEls[j], answerEls[j].parentElement, AUTOFIT_MIN_PT);
+      const ans = answerEls[j];
+      const card = ans.parentElement;
+
+      shrinkToFit(ans, card ? card.clientWidth : 0, AUTOFIT_MIN_PT);
     }
   }
 
