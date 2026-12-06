@@ -1,20 +1,5 @@
-/* ================================================================
-   PREPAREKORA STUDIO
-   Main application controller
-
-   Navigation:
-   Home → Workspace PIN → Admin Login → Studio Dashboard
-
-   Security:
-   - Server-side Workspace PIN verification
-   - 6-minute inactivity logout
-   - Manual logout
-   - Existing 1-hour server session expiry
-   ================================================================ */
-
 (function initApp(global, document){
   'use strict';
-
 
   /* ================= CONFIGURATION ================= */
 
@@ -136,9 +121,7 @@
 
 
   function isMobile(){
-    return global.matchMedia(
-      '(max-width: 760px)'
-    ).matches;
+    return global.matchMedia('(max-width: 760px)').matches;
   }
 
 
@@ -146,7 +129,6 @@
     if(!element) return;
 
     element.textContent = '';
-
     element.classList.remove('success');
   }
 
@@ -155,11 +137,7 @@
     if(!element) return;
 
     element.textContent = message || '';
-
-    element.classList.toggle(
-      'success',
-      Boolean(success)
-    );
+    element.classList.toggle('success', Boolean(success));
   }
 
 
@@ -182,7 +160,6 @@
 
   function showPage(pageName){
     Object.keys(pages).forEach(function(name){
-
       const page = pages[name];
 
       if(!page) return;
@@ -190,17 +167,10 @@
       const active = name === pageName;
 
       page.hidden = !active;
-
-      page.classList.toggle(
-        'active',
-        active
-      );
+      page.classList.toggle('active', active);
     });
 
-    global.scrollTo({
-      top: 0,
-      behavior: 'auto'
-    });
+    global.scrollTo({ top: 0, behavior: 'auto' });
   }
 
 
@@ -210,7 +180,6 @@
 
   function openHome(){
     showPage('home');
-
     closeNavigation();
   }
 
@@ -227,24 +196,11 @@
     clearMessage(pinLockoutMessage);
 
     if(pinVerified){
-
-      if(pinPanel){
-        pinPanel.hidden = true;
-      }
-
-      if(loginPanel){
-        loginPanel.hidden = false;
-      }
-
+      if(pinPanel) pinPanel.hidden = true;
+      if(loginPanel) loginPanel.hidden = false;
     }else{
-
-      if(pinPanel){
-        pinPanel.hidden = false;
-      }
-
-      if(loginPanel){
-        loginPanel.hidden = true;
-      }
+      if(pinPanel) pinPanel.hidden = false;
+      if(loginPanel) loginPanel.hidden = true;
     }
 
     closeNavigation();
@@ -276,8 +232,7 @@
       inactivityTimer = null;
     }
 
-    inactivityDeadline =
-      Date.now() + INACTIVITY_TIMEOUT;
+    inactivityDeadline = Date.now() + INACTIVITY_TIMEOUT;
 
     inactivityTimer = global.setTimeout(
       checkInactivityTimeout,
@@ -292,11 +247,9 @@
       return;
     }
 
-    const remaining =
-      inactivityDeadline - Date.now();
+    const remaining = inactivityDeadline - Date.now();
 
     if(remaining > 0){
-
       inactivityTimer = global.setTimeout(
         checkInactivityTimeout,
         remaining
@@ -310,18 +263,14 @@
 
 
   function registerActivity(){
-    if(!workspaceUnlocked){
-      return;
-    }
+    if(!workspaceUnlocked) return;
 
     scheduleInactivityLogout();
   }
 
 
   async function automaticLogout(){
-    if(!workspaceUnlocked || logoutInProgress){
-      return;
-    }
+    if(!workspaceUnlocked || logoutInProgress) return;
 
     console.info(
       '[PrepareKora] Automatic logout: 6 minutes of inactivity.'
@@ -336,16 +285,11 @@
      ================================================================ */
 
   function handleMouseMovement(){
-    if(!workspaceUnlocked){
-      return;
-    }
+    if(!workspaceUnlocked) return;
 
     const now = Date.now();
 
-    if(
-      now - lastMouseActivity <
-      MOUSE_ACTIVITY_THROTTLE
-    ){
+    if(now - lastMouseActivity < MOUSE_ACTIVITY_THROTTLE){
       return;
     }
 
@@ -355,20 +299,11 @@
   }
 
 
-  /*
-   * Mouse movement.
-   */
-
   document.addEventListener(
     'mousemove',
     handleMouseMovement,
     { passive: true }
   );
-
-
-  /*
-   * Mouse clicks, touch interactions and pen input.
-   */
 
   document.addEventListener(
     'pointerdown',
@@ -376,20 +311,7 @@
     { passive: true }
   );
 
-
-  /*
-   * Keyboard activity.
-   */
-
-  document.addEventListener(
-    'keydown',
-    registerActivity
-  );
-
-
-  /*
-   * Touch support.
-   */
+  document.addEventListener('keydown', registerActivity);
 
   document.addEventListener(
     'touchstart',
@@ -397,21 +319,11 @@
     { passive: true }
   );
 
-
-  /*
-   * Scrolling activity.
-   */
-
   document.addEventListener(
     'scroll',
     registerActivity,
     { passive: true }
   );
-
-
-  /*
-   * Mouse wheel activity.
-   */
 
   document.addEventListener(
     'wheel',
@@ -419,40 +331,17 @@
     { passive: true }
   );
 
-
-  /*
-   * Detect timeout when returning to the browser tab.
-   */
-
-  document.addEventListener(
-    'visibilitychange',
-    function(){
-
-      if(
-        document.visibilityState === 'visible' &&
-        workspaceUnlocked
-      ){
-        checkInactivityTimeout();
-      }
-
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible' && workspaceUnlocked){
+      checkInactivityTimeout();
     }
-  );
+  });
 
-
-  /*
-   * Also verify timeout when the browser regains focus.
-   */
-
-  global.addEventListener(
-    'focus',
-    function(){
-
-      if(workspaceUnlocked){
-        checkInactivityTimeout();
-      }
-
+  global.addEventListener('focus', function(){
+    if(workspaceUnlocked){
+      checkInactivityTimeout();
     }
-  );
+  });
 
 
   /* ================================================================
@@ -460,42 +349,27 @@
      ================================================================ */
 
   async function exitWorkspace(reason){
-    if(logoutInProgress){
-      return;
-    }
+    if(logoutInProgress) return;
 
     logoutInProgress = true;
 
     stopInactivityTimer();
-
     closeNavigation();
 
     try{
-
       if(
         workspaceUnlocked &&
         global.PKSettings &&
         typeof global.PKSettings.lock === 'function'
       ){
-
         await global.PKSettings.lock();
-
-      }else{
-
-        setSettingsUnlocked(false);
       }
-
     }catch(error){
-
       console.error(
         '[PrepareKora] Workspace logout error:',
         error
       );
-
-      setSettingsUnlocked(false);
-
     }finally{
-
       pinVerified = false;
 
       resetPinEntry();
@@ -508,13 +382,10 @@
     }
 
     if(reason === 'inactivity'){
-
       console.info(
         '[PrepareKora] Workspace closed after inactivity.'
       );
-
     }else{
-
       console.info(
         '[PrepareKora] Manual workspace logout completed.'
       );
@@ -527,12 +398,9 @@
      ================================================================ */
 
   function resetPinEntry(){
-    if(pinInput){
-      pinInput.value = '';
-    }
+    if(pinInput) pinInput.value = '';
 
     clearMessage(pinMessage);
-
     clearMessage(pinLockoutMessage);
 
     pinSubmitting = false;
@@ -562,68 +430,31 @@
     workspaceUnlocked = Boolean(unlocked);
 
     if(workspaceUnlocked){
-
       pinVerified = true;
 
-      if(pinPanel){
-        pinPanel.hidden = true;
-      }
-
-      if(loginPanel){
-        loginPanel.hidden = true;
-      }
-
-      if(navigation){
-        navigation.hidden = false;
-      }
-
-      if(burger){
-        burger.hidden = false;
-      }
+      if(pinPanel) pinPanel.hidden = true;
+      if(loginPanel) loginPanel.hidden = true;
+      if(navigation) navigation.hidden = false;
+      if(burger) burger.hidden = false;
 
       showPage('dashboard');
 
-      setTab(DEFAULT_TAB, {
-        scroll: false
-      });
-
-      /*
-       * Start the 6-minute inactivity timer
-       * after successful admin login.
-       */
+      setTab(DEFAULT_TAB, { scroll: false });
 
       scheduleInactivityLogout();
-
     }else{
-
       stopInactivityTimer();
 
-      if(navigation){
-        navigation.hidden = true;
-      }
-
-      if(burger){
-        burger.hidden = true;
-      }
-
-      if(logoutButton){
-        logoutButton.disabled = true;
-      }
-
-      if(loginPanel){
-        loginPanel.hidden = true;
-      }
-
-      if(pinPanel){
-        pinPanel.hidden = false;
-      }
+      if(navigation) navigation.hidden = true;
+      if(burger) burger.hidden = true;
+      if(logoutButton) logoutButton.disabled = true;
+      if(loginPanel) loginPanel.hidden = true;
+      if(pinPanel) pinPanel.hidden = false;
 
       pinVerified = false;
 
       resetPinEntry();
-
       closeNavigation();
-
       showPage('home');
     }
 
@@ -632,14 +463,9 @@
     }
 
     global.dispatchEvent(
-      new CustomEvent(
-        'pk:settingslockchanged',
-        {
-          detail: {
-            unlocked: workspaceUnlocked
-          }
-        }
-      )
+      new CustomEvent('pk:settingslockchanged', {
+        detail: { unlocked: workspaceUnlocked }
+      })
     );
   }
 
@@ -658,70 +484,44 @@
      ================================================================ */
 
   function normalizeTab(name){
-    return TABS.includes(name)
-      ? name
-      : DEFAULT_TAB;
+    return TABS.includes(name) ? name : DEFAULT_TAB;
   }
 
 
   function setTab(name, options){
     options = options || {};
 
-    if(!workspaceUnlocked){
-      return false;
-    }
+    if(!workspaceUnlocked) return false;
 
     const tab = normalizeTab(name);
 
     TABS.forEach(function(key){
-
       const active = key === tab;
-
       const section = sections[key];
 
       if(section){
-        section.classList.toggle(
-          'active',
-          active
-        );
+        section.classList.toggle('active', active);
       }
     });
 
-
     tabButtons.forEach(function(button){
+      const active = button.dataset.tool === tab;
 
-      const active =
-        button.dataset.tool === tab;
-
-      button.classList.toggle(
-        'active',
-        active
-      );
+      button.classList.toggle('active', active);
 
       if(active){
-
-        button.setAttribute(
-          'aria-current',
-          'page'
-        );
-
+        button.setAttribute('aria-current', 'page');
       }else{
-
         button.removeAttribute('aria-current');
       }
     });
-
 
     currentTab = tab;
 
     closeNavigation();
 
     if(options.scroll !== false){
-
-      global.scrollTo({
-        top: 0,
-        behavior: 'smooth'
-      });
+      global.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     return true;
@@ -733,51 +533,28 @@
      ================================================================ */
 
   function openNavigation(){
-    if(!navigation || !burger || !isMobile()){
-      return;
-    }
-
-    if(!workspaceUnlocked){
-      return;
-    }
+    if(!navigation || !burger || !isMobile()) return;
+    if(!workspaceUnlocked) return;
 
     navigation.classList.add('open');
 
-    burger.setAttribute(
-      'aria-expanded',
-      'true'
-    );
-
-    burger.setAttribute(
-      'aria-label',
-      'Close menu'
-    );
+    burger.setAttribute('aria-expanded', 'true');
+    burger.setAttribute('aria-label', 'Close menu');
   }
 
 
   function closeNavigation(){
-    if(!navigation || !burger){
-      return;
-    }
+    if(!navigation || !burger) return;
 
     navigation.classList.remove('open');
 
-    burger.setAttribute(
-      'aria-expanded',
-      'false'
-    );
-
-    burger.setAttribute(
-      'aria-label',
-      'Open menu'
-    );
+    burger.setAttribute('aria-expanded', 'false');
+    burger.setAttribute('aria-label', 'Open menu');
   }
 
 
   function toggleNavigation(){
-    if(!navigation || !burger || !isMobile()){
-      return;
-    }
+    if(!navigation || !burger || !isMobile()) return;
 
     if(navigation.classList.contains('open')){
       closeNavigation();
@@ -792,21 +569,10 @@
      ================================================================ */
 
   function appendPinDigit(digit){
-    if(
-      !pinInput ||
-      pinSubmitting ||
-      lockoutEndTime > Date.now()
-    ){
-      return;
-    }
-
-    if(!/^[0-9]$/.test(String(digit))){
-      return;
-    }
-
-    if(pinInput.value.length >= 12){
-      return;
-    }
+    if(!pinInput || pinSubmitting) return;
+    if(lockoutEndTime > Date.now()) return;
+    if(!/^[0-9]$/.test(String(digit))) return;
+    if(pinInput.value.length >= 12) return;
 
     pinInput.value += String(digit);
 
@@ -815,9 +581,7 @@
 
 
   function clearPin(){
-    if(!pinInput || pinSubmitting){
-      return;
-    }
+    if(!pinInput || pinSubmitting) return;
 
     pinInput.value = '';
 
@@ -826,12 +590,9 @@
 
 
   function removePinDigit(){
-    if(!pinInput || pinSubmitting){
-      return;
-    }
+    if(!pinInput || pinSubmitting) return;
 
-    pinInput.value =
-      pinInput.value.slice(0, -1);
+    pinInput.value = pinInput.value.slice(0, -1);
 
     clearMessage(pinMessage);
   }
@@ -853,13 +614,8 @@
 
   function formatRemainingTime(seconds){
     const safeSeconds = Math.max(0, seconds);
-
-    const minutes = Math.floor(
-      safeSeconds / 60
-    );
-
-    const remainingSeconds =
-      safeSeconds % 60;
+    const minutes = Math.floor(safeSeconds / 60);
+    const remainingSeconds = safeSeconds % 60;
 
     return (
       String(minutes).padStart(2, '0') +
@@ -877,24 +633,17 @@
 
     stopLockoutTimer();
 
-    lockoutEndTime =
-      Date.now() + duration * 1000;
+    lockoutEndTime = Date.now() + duration * 1000;
 
-    if(pinSubmit){
-      pinSubmit.disabled = true;
-    }
+    if(pinSubmit) pinSubmit.disabled = true;
 
     if(pinKeypad){
       pinKeypad.querySelectorAll('button').forEach(
-        function(button){
-          button.disabled = true;
-        }
+        function(button){ button.disabled = true; }
       );
     }
 
-    if(pinInput){
-      pinInput.value = '';
-    }
+    if(pinInput) pinInput.value = '';
 
     clearMessage(pinMessage);
 
@@ -904,18 +653,13 @@
       );
 
       if(remaining <= 0){
-
         stopLockoutTimer();
 
-        if(pinSubmit){
-          pinSubmit.disabled = false;
-        }
+        if(pinSubmit) pinSubmit.disabled = false;
 
         if(pinKeypad){
           pinKeypad.querySelectorAll('button').forEach(
-            function(button){
-              button.disabled = false;
-            }
+            function(button){ button.disabled = false; }
           );
         }
 
@@ -943,16 +687,11 @@
       }
     }
 
-    if(pinLockoutMessage){
-      pinLockoutMessage.hidden = false;
-    }
+    if(pinLockoutMessage) pinLockoutMessage.hidden = false;
 
     updateLockout();
 
-    lockoutInterval = global.setInterval(
-      updateLockout,
-      1000
-    );
+    lockoutInterval = global.setInterval(updateLockout, 1000);
   }
 
 
@@ -961,20 +700,12 @@
      ================================================================ */
 
   async function verifyWorkspacePin(){
-    if(pinSubmitting){
-      return;
-    }
+    if(pinSubmitting) return;
+    if(lockoutEndTime > Date.now()) return;
 
-    if(lockoutEndTime > Date.now()){
-      return;
-    }
-
-    const pin = pinInput
-      ? pinInput.value.trim()
-      : '';
+    const pin = pinInput ? pinInput.value.trim() : '';
 
     if(!/^[0-9]{4,12}$/.test(pin)){
-
       showMessage(
         pinMessage,
         'Enter a valid numeric PIN.',
@@ -995,44 +726,29 @@
     clearMessage(pinLockoutMessage);
 
     try{
-
       const response = await fetch(
         API_BASE + '/api/workspace/verify-pin',
         {
           method: 'POST',
-
-          headers: {
-            'Content-Type': 'application/json'
-          },
-
-          body: JSON.stringify({
-            pin: pin
-          })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: pin })
         }
       );
 
-      const data = await response.json().catch(
-        function(){
-          return {};
-        }
-      );
+      const data = await response.json().catch(function(){
+        return {};
+      });
 
 
       /* SUCCESSFUL PIN VERIFICATION */
 
       if(response.ok && data.ok === true){
-
         pinVerified = true;
 
-        pinInput.value = '';
+        if(pinInput) pinInput.value = '';
 
-        if(pinPanel){
-          pinPanel.hidden = true;
-        }
-
-        if(loginPanel){
-          loginPanel.hidden = false;
-        }
+        if(pinPanel) pinPanel.hidden = true;
+        if(loginPanel) loginPanel.hidden = false;
 
         clearMessage(pinMessage);
         clearMessage(pinLockoutMessage);
@@ -1042,17 +758,16 @@
           authMessage.classList.remove('success');
         }
 
-        if(loginButton){
-          loginButton.disabled = false;
-        }
+        if(loginButton) loginButton.disabled = false;
 
-        const emailInput =
-          getElement('settings-admin-email');
+        const emailInput = getElement('settings-admin-email');
 
         if(emailInput){
-          emailInput.focus({
-            preventScroll: true
-          });
+          try{
+            emailInput.focus({ preventScroll: true });
+          }catch(e){
+            emailInput.focus();
+          }
         }
 
         return;
@@ -1061,13 +776,8 @@
 
       /* SERVER-SIDE LOCKOUT */
 
-      if(
-        response.status === 429 ||
-        data.locked === true
-      ){
-
-        const retryAfter =
-          Number(data.retryAfter) || 300;
+      if(response.status === 429 || data.locked === true){
+        const retryAfter = Number(data.retryAfter) || 300;
 
         startLockout(retryAfter);
 
@@ -1077,13 +787,10 @@
 
       /* INCORRECT PIN */
 
-      const attemptsRemaining =
-        Number(data.attemptsRemaining);
+      const attemptsRemaining = Number(data.attemptsRemaining);
 
       if(Number.isInteger(attemptsRemaining)){
-
         if(attemptsRemaining > 0){
-
           showMessage(
             pinMessage,
             'Incorrect PIN. ' +
@@ -1095,14 +802,10 @@
             ),
             false
           );
-
         }else{
-
           startLockout(300);
         }
-
       }else{
-
         showMessage(
           pinMessage,
           getErrorMessage(
@@ -1113,12 +816,9 @@
         );
       }
 
-      if(pinInput){
-        pinInput.value = '';
-      }
+      if(pinInput) pinInput.value = '';
 
     }catch(error){
-
       console.error(
         '[PrepareKora] Workspace PIN verification:',
         error
@@ -1131,13 +831,9 @@
       );
 
     }finally{
-
       pinSubmitting = false;
 
-      if(
-        pinSubmit &&
-        lockoutEndTime <= Date.now()
-      ){
+      if(pinSubmit && lockoutEndTime <= Date.now()){
         pinSubmit.disabled = false;
         pinSubmit.textContent = 'Continue';
       }
@@ -1150,49 +846,18 @@
      ================================================================ */
 
   if(pinKeypad){
+    pinKeypad.addEventListener('click', function(event){
+      const button = event.target.closest('button[data-pin-key]');
 
-    pinKeypad.addEventListener(
-      'click',
-      function(event){
+      if(!button || button.disabled) return;
 
-        const button = event.target.closest(
-          'button[data-pin-key]'
-        );
-
-        if(!button || button.disabled){
-          return;
-        }
-
-        appendPinDigit(
-          button.dataset.pinKey
-        );
-      }
-    );
+      appendPinDigit(button.dataset.pinKey);
+    });
   }
 
-
-  if(pinClear){
-    pinClear.addEventListener(
-      'click',
-      clearPin
-    );
-  }
-
-
-  if(pinBackspace){
-    pinBackspace.addEventListener(
-      'click',
-      removePinDigit
-    );
-  }
-
-
-  if(pinSubmit){
-    pinSubmit.addEventListener(
-      'click',
-      verifyWorkspacePin
-    );
-  }
+  if(pinClear) pinClear.addEventListener('click', clearPin);
+  if(pinBackspace) pinBackspace.addEventListener('click', removePinDigit);
+  if(pinSubmit) pinSubmit.addEventListener('click', verifyWorkspacePin);
 
 
   /* ================================================================
@@ -1200,41 +865,25 @@
      ================================================================ */
 
   if(pinInput){
+    pinInput.addEventListener('keydown', function(event){
+      event.preventDefault();
+    });
 
-    pinInput.addEventListener(
-      'keydown',
-      function(event){
-        event.preventDefault();
-      }
-    );
+    pinInput.addEventListener('beforeinput', function(event){
+      event.preventDefault();
+    });
 
-    pinInput.addEventListener(
-      'beforeinput',
-      function(event){
-        event.preventDefault();
-      }
-    );
+    pinInput.addEventListener('paste', function(event){
+      event.preventDefault();
+    });
 
-    pinInput.addEventListener(
-      'paste',
-      function(event){
-        event.preventDefault();
-      }
-    );
+    pinInput.addEventListener('drop', function(event){
+      event.preventDefault();
+    });
 
-    pinInput.addEventListener(
-      'drop',
-      function(event){
-        event.preventDefault();
-      }
-    );
-
-    pinInput.addEventListener(
-      'contextmenu',
-      function(event){
-        event.preventDefault();
-      }
-    );
+    pinInput.addEventListener('contextmenu', function(event){
+      event.preventDefault();
+    });
   }
 
 
@@ -1243,127 +892,100 @@
      ================================================================ */
 
   if(loginForm){
+    loginForm.addEventListener('submit', async function(event){
+      event.preventDefault();
 
-    loginForm.addEventListener(
-      'submit',
-      async function(event){
+      if(!pinVerified){
+        showMessage(
+          authMessage,
+          'Verify the Workspace PIN first.',
+          false
+        );
 
-        event.preventDefault();
+        if(pinPanel) pinPanel.hidden = false;
+        if(loginPanel) loginPanel.hidden = true;
 
-        if(!pinVerified){
+        return;
+      }
 
-          showMessage(
-            authMessage,
-            'Verify the Workspace PIN first.',
-            false
-          );
+      clearMessage(authMessage);
 
-          if(pinPanel){
-            pinPanel.hidden = false;
-          }
+      const emailInput = getElement('settings-admin-email');
+      const passwordInput = getElement('settings-admin-password');
 
-          if(loginPanel){
-            loginPanel.hidden = true;
-          }
+      if(!emailInput || !passwordInput){
+        showMessage(
+          authMessage,
+          'Login form is incomplete.',
+          false
+        );
 
-          return;
-        }
+        return;
+      }
 
-        clearMessage(authMessage);
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
 
-        const emailInput =
-          getElement('settings-admin-email');
+      if(!email || !password){
+        showMessage(
+          authMessage,
+          'Enter your admin email and password.',
+          false
+        );
 
-        const passwordInput =
-          getElement('settings-admin-password');
+        return;
+      }
 
-        if(!emailInput || !passwordInput){
+      if(
+        !global.PKSettings ||
+        typeof global.PKSettings.unlock !== 'function'
+      ){
+        showMessage(
+          authMessage,
+          'Admin authentication service is not connected.',
+          false
+        );
 
-          showMessage(
-            authMessage,
-            'Login form is incomplete.',
-            false
-          );
+        return;
+      }
 
-          return;
-        }
+      const originalButtonText = loginButton
+        ? loginButton.textContent
+        : 'Sign In';
 
-        const email = emailInput.value.trim();
+      if(loginButton){
+        loginButton.disabled = true;
+        loginButton.textContent = 'Signing in...';
+      }
 
-        const password = passwordInput.value;
+      try{
+        await global.PKSettings.unlock(email, password);
 
-        if(!email || !password){
+        /* studio.js also calls this after login.
+         * Calling again ensures the dashboard is opened
+         * and starts the 6-minute inactivity timer. */
 
-          showMessage(
-            authMessage,
-            'Enter your admin email and password.',
-            false
-          );
+        setSettingsUnlocked(true);
 
-          return;
-        }
+      }catch(error){
+        console.error(
+          '[PrepareKora] Admin authentication:',
+          error
+        );
 
-        if(
-          !global.PKSettings ||
-          typeof global.PKSettings.unlock !== 'function'
-        ){
+        showMessage(
+          authMessage,
+          error.message || 'Admin login failed.',
+          false
+        );
 
-          showMessage(
-            authMessage,
-            'Admin authentication service is not connected.',
-            false
-          );
-
-          return;
-        }
-
-        const originalButtonText =
-          loginButton
-            ? loginButton.textContent
-            : 'Sign In';
-
+      }finally{
         if(loginButton){
-          loginButton.disabled = true;
-          loginButton.textContent = 'Signing in...';
-        }
-
-        try{
-
-          await global.PKSettings.unlock(
-            email,
-            password
-          );
-
-          /*
-           * studio.js also calls this after login.
-           * Calling again ensures the dashboard is opened
-           * and starts the 6-minute inactivity timer.
-           */
-
-          setSettingsUnlocked(true);
-
-        }catch(error){
-
-          console.error(
-            '[PrepareKora] Admin authentication:',
-            error
-          );
-
-          showMessage(
-            authMessage,
-            error.message || 'Admin login failed.',
-            false
-          );
-
-        }finally{
-
-          if(loginButton){
-            loginButton.disabled = false;
-            loginButton.textContent = originalButtonText;
-          }
+          loginButton.disabled = false;
+          loginButton.textContent = originalButtonText;
         }
       }
-    );
+    });
   }
 
 
@@ -1372,41 +994,22 @@
      ================================================================ */
 
   if(homeWorkspaceButton){
-
-    homeWorkspaceButton.addEventListener(
-      'click',
-      openWorkspace
-    );
+    homeWorkspaceButton.addEventListener('click', openWorkspace);
   }
-
 
   if(workspaceHomeButton){
-
-    workspaceHomeButton.addEventListener(
-      'click',
-      function(){
-
-        pinVerified = false;
-
-        resetPinEntry();
-
-        openHome();
-      }
-    );
+    workspaceHomeButton.addEventListener('click', function(){
+      pinVerified = false;
+      resetPinEntry();
+      openHome();
+    });
   }
 
-
   if(brandHomeLink){
-
-    brandHomeLink.addEventListener(
-      'click',
-      function(event){
-
-        event.preventDefault();
-
-        exitWorkspace('manual');
-      }
-    );
+    brandHomeLink.addEventListener('click', function(event){
+      event.preventDefault();
+      exitWorkspace('manual');
+    });
   }
 
 
@@ -1415,14 +1018,9 @@
      ================================================================ */
 
   if(logoutButton){
-
-    logoutButton.addEventListener(
-      'click',
-      function(){
-
-        exitWorkspace('manual');
-      }
-    );
+    logoutButton.addEventListener('click', function(){
+      exitWorkspace('manual');
+    });
   }
 
 
@@ -1431,14 +1029,9 @@
      ================================================================ */
 
   tabButtons.forEach(function(button){
-
-    button.addEventListener(
-      'click',
-      function(){
-
-        setTab(button.dataset.tool);
-      }
-    );
+    button.addEventListener('click', function(){
+      setTab(button.dataset.tool);
+    });
   });
 
 
@@ -1447,64 +1040,45 @@
      ================================================================ */
 
   if(burger){
-
-    burger.addEventListener(
-      'click',
-      function(event){
-
-        event.stopPropagation();
-
-        toggleNavigation();
-      }
-    );
+    burger.addEventListener('click', function(event){
+      event.stopPropagation();
+      toggleNavigation();
+    });
   }
 
-
-  document.addEventListener(
-    'click',
-    function(event){
-
-      if(
-        navigation &&
-        burger &&
-        navigation.classList.contains('open') &&
-        !navigation.contains(event.target) &&
-        !burger.contains(event.target)
-      ){
-        closeNavigation();
-      }
+  document.addEventListener('click', function(event){
+    if(
+      navigation &&
+      burger &&
+      navigation.classList.contains('open') &&
+      !navigation.contains(event.target) &&
+      !burger.contains(event.target)
+    ){
+      closeNavigation();
     }
-  );
+  });
 
 
   /* ================================================================
      KEYBOARD NAVIGATION
      ================================================================ */
 
-  document.addEventListener(
-    'keydown',
-    function(event){
-
-      if(event.key === 'Escape'){
-        closeNavigation();
-      }
+  document.addEventListener('keydown', function(event){
+    if(event.key === 'Escape'){
+      closeNavigation();
     }
-  );
+  });
 
 
   /* ================================================================
      RESPONSIVE NAVIGATION
      ================================================================ */
 
-  global.addEventListener(
-    'resize',
-    function(){
-
-      if(!isMobile()){
-        closeNavigation();
-      }
+  global.addEventListener('resize', function(){
+    if(!isMobile()){
+      closeNavigation();
     }
-  );
+  });
 
 
   /* ================================================================
@@ -1512,7 +1086,6 @@
      ================================================================ */
 
   function updateHeader(){
-
     if(!header) return;
 
     header.classList.toggle(
@@ -1520,7 +1093,6 @@
       global.scrollY > 8
     );
   }
-
 
   global.addEventListener(
     'scroll',
@@ -1536,7 +1108,6 @@
      ================================================================ */
 
   global.PKApp = {
-
     switchTool: function(name){
       return setTab(name);
     },
@@ -1574,7 +1145,6 @@
     },
 
     registerActivity: registerActivity
-
   };
 
 
@@ -1586,29 +1156,12 @@
 
   showPage('home');
 
-  if(navigation){
-    navigation.hidden = true;
-  }
-
-  if(burger){
-    burger.hidden = true;
-  }
-
-  if(logoutButton){
-    logoutButton.disabled = true;
-  }
-
-  if(pinPanel){
-    pinPanel.hidden = false;
-  }
-
-  if(loginPanel){
-    loginPanel.hidden = true;
-  }
-
-  if(pinInput){
-    pinInput.value = '';
-  }
+  if(navigation) navigation.hidden = true;
+  if(burger) burger.hidden = true;
+  if(logoutButton) logoutButton.disabled = true;
+  if(pinPanel) pinPanel.hidden = false;
+  if(loginPanel) loginPanel.hidden = true;
+  if(pinInput) pinInput.value = '';
 
   console.info(
     'PrepareKora Studio application controller initialized.'
