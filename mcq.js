@@ -976,6 +976,57 @@
 
 
   /* ================================================================
+     QR CODE CACHING — CRITICAL FOR FILE SIZE
+     ================================================================ */
+
+  let qrDataUrlCache = { url: '', dataUrl: '' };
+
+  function buildQrRemoteUrl(qrUrl){
+    return 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=0&data=' +
+      encodeURIComponent(qrUrl);
+  }
+
+  function getQRImageSrcSync(qrUrl){
+    if(qrDataUrlCache.url === qrUrl && qrDataUrlCache.dataUrl){
+      return qrDataUrlCache.dataUrl;
+    }
+
+    return buildQrRemoteUrl(qrUrl);
+  }
+
+  async function getQRImageSrc(qrUrl){
+    if(qrDataUrlCache.url === qrUrl && qrDataUrlCache.dataUrl){
+      return qrDataUrlCache.dataUrl;
+    }
+
+    const remote = buildQrRemoteUrl(qrUrl);
+
+    try{
+      const response = await fetch(remote, { cache: 'force-cache' });
+
+      if(!response.ok) return remote;
+
+      const blob = await response.blob();
+
+      const dataUrl = await new Promise(function(resolve, reject){
+        const reader = new FileReader();
+        reader.onload = function(){ resolve(String(reader.result || '')); };
+        reader.onerror = function(){ reject(new Error('QR read failed')); };
+        reader.readAsDataURL(blob);
+      });
+
+      if(!dataUrl || dataUrl.indexOf('data:') !== 0) return remote;
+
+      qrDataUrlCache = { url: qrUrl, dataUrl: dataUrl };
+
+      return dataUrl;
+    }catch(e){
+      return remote;
+    }
+  }
+
+
+  /* ================================================================
      BUILD PDF CONTENT
      ================================================================ */
 
@@ -1075,7 +1126,7 @@
     return pair;
   }
 
-  function buildSheet(testData, questions, startIndex, pageNum, totalPages, qrUrl, mode){
+  function buildSheet(testData, questions, startIndex, pageNum, totalPages, qrImageSrc, mode){
     mode = (mode === 'en' || mode === 'as') ? mode : 'bi';
 
     const isBi = mode === 'bi';
@@ -1103,13 +1154,11 @@
         escHtml(subjectDisplay) +
       '</span>' +
       headerIdHtml +
-      '<img class="header-qr" alt="QR" crossOrigin="anonymous" />';
+      '<img class="header-qr" alt="QR" />';
 
     const qrImg = header.querySelector('.header-qr');
 
-    qrImg.src =
-      'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=' +
-      encodeURIComponent(qrUrl);
+    qrImg.src = qrImageSrc;
 
     sheet.appendChild(header);
 
@@ -1229,6 +1278,7 @@
     const total = testData.questions.length;
     const totalPages = Math.ceil(total / perPage);
     const qrUrl = getQRUrl();
+    const qrImageSrc = await getQRImageSrc(qrUrl);
 
     const sheetsHtml = [];
 
@@ -1244,7 +1294,7 @@
         p * perPage,
         p + 1,
         totalPages,
-        qrUrl,
+        qrImageSrc,
         mode
       );
 
@@ -1378,6 +1428,7 @@
     const total = testData.questions.length;
     const totalPages = Math.ceil(total / perPage);
     const qrUrl = getQRUrl();
+    const qrImageSrc = await getQRImageSrc(qrUrl);
 
     const root = document.createElement('div');
 
@@ -1396,7 +1447,7 @@
           p * perPage,
           p + 1,
           totalPages,
-          qrUrl,
+          qrImageSrc,
           mode
         )
       );
@@ -1959,7 +2010,15 @@
 
       root.replaceChildren();
       root.appendChild(
-        buildSheet(testData, slice, 0, 1, totalPages, getQRUrl(), mode)
+        buildSheet(
+          testData,
+          slice,
+          0,
+          1,
+          totalPages,
+          getQRImageSrcSync(getQRUrl()),
+          mode
+        )
       );
 
       applyFontSizesToRoot(root);
