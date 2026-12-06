@@ -866,7 +866,20 @@
     display: flex;
     align-items: flex-start;
     gap: 1.5mm;
+    white-space: nowrap;
   }
+
+  .pk-pdf-root .option span {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: visible;
+  }
+
+  .pk-pdf-root .answer {
+    white-space: nowrap;
+  }
+
+  /* removed — superseded by the .option rule with white-space: nowrap */
 
   .pk-pdf-root .option-label {
     flex-shrink: 0;
@@ -945,6 +958,116 @@
     return String(n).replace(/[0-9]/g, function(d){
       return '০১২৩৪৫৬৭৮৯'[Number(d)];
     });
+  }
+
+
+  /* ================================================================
+     AUTO-FIT SINGLE-LINE TEXT (options + answer only)
+     ================================================================ */
+
+  const AUTOFIT_MIN_PT = 7;
+  const AUTOFIT_STEP_PT = 0.5;
+
+  let autofitCanvas = null;
+  let autofitCtx = null;
+
+  function getAutofitCtx(){
+    if(!autofitCtx){
+      autofitCanvas = document.createElement('canvas');
+      autofitCtx = autofitCanvas.getContext('2d');
+    }
+
+    return autofitCtx;
+  }
+
+  function parsePtPx(ptStr){
+    const n = parseFloat(ptStr);
+
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function measureTextWidthPx(text, fontCss){
+    const ctx = getAutofitCtx();
+
+    ctx.font = fontCss;
+
+    return ctx.measureText(String(text || '')).width;
+  }
+
+  function computeFontCss(el){
+    const cs = window.getComputedStyle(el);
+
+    return (
+      (cs.fontStyle || 'normal') + ' ' +
+      (cs.fontWeight || '400') + ' ' +
+      (cs.fontSize || '12px') + ' ' +
+      (cs.fontFamily || 'sans-serif')
+    );
+  }
+
+  function shrinkToFit(el, container, minPt){
+    if(!el || !container) return;
+
+    const maxWidth = container.clientWidth;
+
+    if(!maxWidth) return;
+
+    const cs = window.getComputedStyle(el);
+    const startPt = parsePtPx(cs.fontSize) * (72 / 96);
+
+    if(!startPt) return;
+
+    const weight = cs.fontWeight || '400';
+    const style = cs.fontStyle || 'normal';
+    const family = cs.fontFamily || 'sans-serif';
+
+    let sizePt = startPt;
+
+    function widthFor(pt){
+      const px = pt * (96 / 72);
+      const css = style + ' ' + weight + ' ' + px + 'px ' + family;
+
+      return measureTextWidthPx(el.textContent || '', css);
+    }
+
+    while(sizePt > minPt && widthFor(sizePt) > maxWidth){
+      sizePt -= AUTOFIT_STEP_PT;
+    }
+
+    if(sizePt < startPt){
+      el.style.fontSize = sizePt.toFixed(1) + 'pt';
+    }
+  }
+
+  function autofitOptionsAndAnswer(sheetEl){
+    if(!sheetEl) return;
+
+    const optionEls = sheetEl.querySelectorAll('.options .option');
+
+    for(let i = 0; i < optionEls.length; i++){
+      const opt = optionEls[i];
+      const span = opt.querySelector('span');
+
+      if(!span) continue;
+
+      shrinkToFit(span, opt, AUTOFIT_MIN_PT);
+    }
+
+    const answerEls = sheetEl.querySelectorAll('.answer');
+
+    for(let j = 0; j < answerEls.length; j++){
+      shrinkToFit(answerEls[j], answerEls[j].parentElement, AUTOFIT_MIN_PT);
+    }
+  }
+
+  function autofitAllSheets(rootEl){
+    if(!rootEl) return;
+
+    const sheets = rootEl.querySelectorAll('.sheet');
+
+    for(let i = 0; i < sheets.length; i++){
+      autofitOptionsAndAnswer(sheets[i]);
+    }
   }
 
   function getSubjectDisplay(testData){
@@ -1303,6 +1426,11 @@
 
     await waitForFonts(idoc.fonts);
 
+    /* Autofit must run AFTER fonts load so measured widths are accurate */
+    for(let rf = 0; rf < pkRootsInIframe.length; rf++){
+      autofitAllSheets(pkRootsInIframe[rf]);
+    }
+
     const imgs = Array.prototype.slice.call(
       idoc.querySelectorAll('img')
     );
@@ -1411,6 +1539,8 @@
     try{
       await waitForFonts();
       await waitForImages(root);
+
+      autofitAllSheets(root);
 
       await new Promise(function(resolve){
         setTimeout(resolve, 80);
@@ -1578,6 +1708,12 @@
 
           setFontSizes(partial);
           applyFontSizesToAllPdfRoots();
+
+          const previewRoot = document.getElementById('paper-preview-root');
+
+          if(previewRoot){
+            autofitAllSheets(previewRoot);
+          }
         });
       });
 
@@ -1963,6 +2099,7 @@
       );
 
       applyFontSizesToRoot(root);
+      autofitAllSheets(root);
 
       if(status){
         status.textContent =
@@ -2006,7 +2143,15 @@
 
       global.addEventListener('resize', function(){
         clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(applyPreviewScale, 150);
+        resizeTimer = setTimeout(function(){
+          applyPreviewScale();
+
+          const previewRoot = document.getElementById('paper-preview-root');
+
+          if(previewRoot){
+            autofitAllSheets(previewRoot);
+          }
+        }, 150);
       });
 
       renderPreview();
