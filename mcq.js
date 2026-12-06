@@ -752,11 +752,18 @@
     width: 10mm;
     height: 10mm;
     display: block;
-    object-fit: contain;
     flex-shrink: 0;
+  }
+
+  .pk-pdf-root img.header-qr {
+    object-fit: contain;
     image-rendering: pixelated;
     image-rendering: -moz-crisp-edges;
     image-rendering: crisp-edges;
+  }
+
+  .pk-pdf-root svg.header-qr {
+    shape-rendering: crispEdges;
   }
 
   .pk-pdf-root .question-grid {
@@ -1043,6 +1050,92 @@
 
 
   /* ================================================================
+     QR CODE — SVG (vector, deduplicated, tiny)
+     ================================================================ */
+
+  let qrSvgCache = { url: '', svg: '' };
+
+  function buildQrSvgRemoteUrl(qrUrl){
+    return 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&margin=0&format=svg&data=' +
+      encodeURIComponent(qrUrl);
+  }
+
+  function getQrSvgSync(qrUrl){
+    if(qrSvgCache.url === qrUrl && qrSvgCache.svg){
+      return qrSvgCache.svg;
+    }
+
+    return '';
+  }
+
+  async function prefetchQrSvg(qrUrl){
+    if(!qrUrl) return;
+    if(qrSvgCache.url === qrUrl && qrSvgCache.svg) return;
+
+    try{
+      const controller = new AbortController();
+      const timeoutId = setTimeout(function(){ controller.abort(); }, 6000);
+
+      const response = await fetch(buildQrSvgRemoteUrl(qrUrl), {
+        cache: 'force-cache',
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+
+      if(!response.ok){
+        console.warn('[PK] QR SVG HTTP', response.status);
+        return;
+      }
+
+      const text = await response.text();
+
+      if(!text || text.indexOf('<svg') === -1){
+        console.warn('[PK] QR SVG missing <svg>');
+        return;
+      }
+
+      if(text.length > 60 * 1024){
+        console.warn('[PK] QR SVG too large:', text.length);
+        return;
+      }
+
+      let cleaned = text;
+
+      try{
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(text, 'image/svg+xml');
+        const svgEl = doc.querySelector('svg');
+
+        if(!svgEl) return;
+
+        svgEl.setAttribute('class', 'header-qr');
+
+        const w = svgEl.getAttribute('width');
+        const h = svgEl.getAttribute('height');
+
+        if(!svgEl.getAttribute('viewBox') && w && h){
+          svgEl.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+        }
+
+        svgEl.removeAttribute('width');
+        svgEl.removeAttribute('height');
+
+        cleaned = new XMLSerializer().serializeToString(svgEl);
+      }catch(e){
+        console.warn('[PK] QR SVG parse failed:', e.message);
+        return;
+      }
+
+      qrSvgCache = { url: qrUrl, svg: cleaned };
+
+      console.log('[PK] QR SVG cached, bytes:', cleaned.length);
+    }catch(e){
+      console.warn('[PK] QR SVG fetch failed:', e.message);
+    }
+  }
+
+  /* ================================================================
      BUILD PDF CONTENT
      ================================================================ */
 
@@ -1142,8 +1235,9 @@
     return pair;
   }
 
-  function buildSheet(testData, questions, startIndex, pageNum, totalPages, qrImageSrc, mode){
+  function buildSheet(testData, questions, startIndex, pageNum, totalPages, qrImageSrc, mode, qrUrl){
     mode = (mode === 'en' || mode === 'as') ? mode : 'bi';
+    qrUrl = qrUrl || '';
 
     const isBi = mode === 'bi';
     const lang = mode === 'en' ? 'en' : 'as';
@@ -1164,17 +1258,27 @@
         '</span>'
       : '<span class="header-id empty"></span>';
 
+    const qrSvg = getQrSvgSync(qrUrl);
+
+    const qrHtml = qrSvg
+      ? qrSvg
+      : '<img class="header-qr" alt="QR" />';
+
     header.innerHTML =
       '<span class="header-brand">Preparekora<span class="in">.in</span></span>' +
       '<span class="header-subject">' +
         escHtml(subjectDisplay) +
       '</span>' +
       headerIdHtml +
-      '<img class="header-qr" alt="QR" />';
+      qrHtml;
 
-    const qrImg = header.querySelector('.header-qr');
+    if(!qrSvg){
+      const qrImg = header.querySelector('.header-qr');
 
-    qrImg.src = qrImageSrc;
+      if(qrImg){
+        qrImg.src = qrImageSrc;
+      }
+    }
 
     sheet.appendChild(header);
 
@@ -1303,6 +1407,14 @@
 
     prefetchQR(qrUrl);
 
+    if(getQrSvgSync(qrUrl) === ''){
+      await prefetchQrSvg(qrUrl);
+    }
+
+    const usingSvg = getQrSvgSync(qrUrl) !== '';
+
+    console.log('[PK] QR mode:', usingSvg ? 'SVG (vector)' : 'PNG (raster)');
+
     const sheetsHtml = [];
 
     for(let p = 0; p < totalPages; p++){
@@ -1318,11 +1430,14 @@
         p + 1,
         totalPages,
         qrImageSrc,
-        mode
+        mode,
+        qrUrl
       );
 
       sheetsHtml.push(sheet.outerHTML);
     }
+
+    console.log('[PK] HTML bytes:', sheetsHtml.join('').length);
 
     if(typeof onProgress === 'function'){
       onProgress('preparing');
@@ -1472,6 +1587,10 @@
 
     prefetchQR(qrUrl);
 
+    if(getQrSvgSync(qrUrl) === ''){
+      await prefetchQrSvg(qrUrl);
+    }
+
     const root = document.createElement('div');
 
     root.className = 'pk-pdf-root';
@@ -1490,7 +1609,8 @@
           p + 1,
           totalPages,
           qrImageSrc,
-          mode
+          mode,
+          qrUrl
         )
       );
     }
@@ -1970,8 +2090,8 @@
 
 
     /* ================= QR PREFETCH ================= */
-
     prefetchQR(getQRUrl());
+    prefetchQrSvg(getQRUrl());
 
     const qrUrlInput = document.getElementById('paper-qr-url');
 
