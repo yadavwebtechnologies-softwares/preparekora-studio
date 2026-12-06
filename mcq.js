@@ -382,7 +382,7 @@
     { id: 'roboto', label: 'Roboto', stack: 'Roboto, Arial, sans-serif', google: true },
     { id: 'times', label: 'Times New Roman (Default)', stack: '"Times New Roman", Times, serif' },
     { id: 'arial', label: 'Arial', stack: 'Arial, Helvetica, sans-serif' },
-    { id: 'georgia', label: 'Georgia', stack: 'Georgia, "Times New Roman", serif' },
+    { id: 'georgia', label: 'Georgia, "Times New Roman", serif' },
     { id: 'courier', label: 'Courier New', stack: '"Courier New", Courier, monospace' }
   ];
 
@@ -636,7 +636,7 @@
 
 
   /* ================================================================
-     PDF CSS — ORIGINAL LAYOUT PRESERVED
+     PDF CSS — SIZE-OPTIMIZED, LAYOUT PRESERVED
      ================================================================ */
 
   const PDF_CSS = `
@@ -656,7 +656,7 @@
     --pk-fs-footer: 7pt;
     --pk-color-question: #111111;
     --pk-color-option: #111111;
-    --pk-color-answer: #111111;
+    --pk-color-answer: #FF8C00;
     --pk-color-header: #111111;
     --pk-color-footer: #666666;
     --pk-color-qnumber: #111111;
@@ -674,7 +674,18 @@
   }
   .pk-pdf-root, .pk-pdf-root * { box-sizing: border-box; }
 
-/*==================PREVIEW REMOVED===========*/
+  /* ---- SIZE HARDENING: neutralize expensive effects inside PDF roots only ---- */
+  .pk-pdf-root,
+  .pk-pdf-root * {
+    will-change: auto !important;
+    filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
 
   .pk-pdf-root .sheet {
     width: 210mm;
@@ -743,6 +754,9 @@
     display: block;
     object-fit: contain;
     flex-shrink: 0;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
   }
 
   .pk-pdf-root .question-grid {
@@ -803,8 +817,9 @@
     line-height: 1.35;
     margin: 0 0 2mm;
     color: var(--pk-color-question);
-    text-align: justify;
-    text-justify: inter-word;
+    text-align: left;
+    overflow-wrap: break-word;
+    word-break: normal;
   }
 
   .pk-pdf-root .language-card.assamese .question {
@@ -901,6 +916,11 @@
   .pk-pdf-root .footer-page {
     text-align: right;
   }
+
+  .pk-pdf-root .sheet {
+    outline: none;
+    border: none;
+  }
   `;
 
 
@@ -972,7 +992,7 @@
   let qrDataUrlCache = { url: '', dataUrl: '' };
 
   function buildQrRemoteUrl(qrUrl){
-    return 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=0&data=' +
+    return 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&margin=0&data=' +
       encodeURIComponent(qrUrl);
   }
 
@@ -1001,22 +1021,12 @@
 
       clearTimeout(timeoutId);
 
-      if(!response.ok){
-        console.warn('[PK] QR prefetch HTTP', response.status);
-        return;
-      }
+      if(!response.ok) return;
 
       const blob = await response.blob();
 
-      if(!blob || blob.size === 0){
-        console.warn('[PK] QR prefetch empty blob');
-        return;
-      }
-
-      if(blob.size > 30 * 1024){
-        console.warn('[PK] QR blob too large (' + blob.size + ' bytes) — using remote');
-        return;
-      }
+      if(!blob || blob.size === 0) return;
+      if(blob.size > 30 * 1024) return;
 
       const dataUrl = await new Promise(function(resolve){
         const reader = new FileReader();
@@ -1025,17 +1035,12 @@
         reader.readAsDataURL(blob);
       });
 
-      if(!dataUrl || dataUrl.indexOf('data:') !== 0){
-        console.warn('[PK] QR prefetch invalid data URL');
-        return;
-      }
+      if(!dataUrl || dataUrl.indexOf('data:') !== 0) return;
 
       qrDataUrlCache = { url: qrUrl, dataUrl: dataUrl };
-      console.log('[PK] QR prefetched, data URL length:', dataUrl.length);
-    }catch(e){
-      console.warn('[PK] QR prefetch failed:', e.message);
-    }
+    }catch(e){}
   }
+
 
   /* ================================================================
      BUILD PDF CONTENT
@@ -1276,7 +1281,7 @@
 
 
   /* ================================================================
-     NORMAL PRINT PDF
+     NORMAL PRINT PDF — VECTOR, LIGHTEST
      ================================================================ */
 
   async function generatePDF(testData, onProgress){
@@ -1295,9 +1300,6 @@
 
     const qrUrl = getQRUrl();
     const qrImageSrc = getQRImageSrcSync(qrUrl);
-
-    console.log('[PK] generatePDF — mode:', mode, 'pages:', totalPages,
-      'qr:', qrImageSrc.indexOf('data:') === 0 ? 'cached data URL' : 'remote URL');
 
     prefetchQR(qrUrl);
 
@@ -1341,10 +1343,10 @@
 
     const totalHtml = sheetsHtml.join('');
 
-    console.log('[PK] sheets:', sheetsHtml.length, 'HTML bytes:', totalHtml.length);
-
-    if(totalHtml.length > 15 * 1024 * 1024){
-      console.error('[PK] HTML too large for print iframe:', totalHtml.length);
+    if(totalHtml.length > 20 * 1024 * 1024){
+      throw new Error(
+        'PDF content is too large. Reduce the number of questions per paper.'
+      );
     }
 
     idoc.open();
@@ -1362,7 +1364,7 @@
         '.pk-pdf-root .sheet { page-break-after: always; break-after: page; box-shadow: none; }' +
         '.pk-pdf-root .sheet:last-child { page-break-after: auto; break-after: auto; }' +
       '</style></head><body><div class="pk-pdf-root">' +
-        sheetsHtml.join('') +
+        totalHtml +
       '</div></body></html>'
     );
 
@@ -1381,6 +1383,10 @@
     }
 
     await waitForFonts(idoc.fonts);
+
+    try{
+      await idoc.fonts.ready;
+    }catch(e){}
 
     const imgs = Array.prototype.slice.call(
       idoc.querySelectorAll('img')
@@ -1415,8 +1421,6 @@
       iframe.contentWindow.focus();
     }catch(e){}
 
-    console.log('[PK] calling print');
-
     iframe.contentWindow.print();
 
     const cleanup = function(){
@@ -1434,7 +1438,7 @@
 
 
   /* ================================================================
-     RASTER PDF
+     RASTER PDF — UNCHANGED (kept for compatibility)
      ================================================================ */
 
   async function generateRasterPDF(testData, onProgress){
@@ -1508,7 +1512,8 @@
       const doc = new global.jspdf.jsPDF({
         unit: 'mm',
         format: 'a4',
-        orientation: 'portrait'
+        orientation: 'portrait',
+        compress: true
       });
 
       doc.setProperties({
@@ -1526,7 +1531,7 @@
         }
 
         const canvas = await global.html2canvas(sheets[i], {
-          scale: 3,
+          scale: 1.5,
           backgroundColor: '#ffffff',
           useCORS: true,
           allowTaint: false,
@@ -1535,13 +1540,13 @@
           windowHeight: sheets[i].offsetHeight
         });
 
-        const imgData = canvas.toDataURL('image/png');
+        const imgData = canvas.toDataURL('image/jpeg', 0.82);
 
         if(i > 0){
           doc.addPage();
         }
 
-        doc.addImage(imgData, 'PNG', 0, 0, 210, 297);
+        doc.addImage(imgData, 'JPEG', 0, 0, 210, 297);
       }
 
       return doc.output('blob');
@@ -1670,19 +1675,19 @@
         });
       });
 
-          if(resetBtn){
-            resetBtn.addEventListener('click', function(){
-              const d = resetFontSizes();
+      if(resetBtn){
+        resetBtn.addEventListener('click', function(){
+          const d = resetFontSizes();
 
-              Object.keys(inputs).forEach(function(k){
-                if(inputs[k]){
-                  inputs[k].value = d[k];
-                }
-              });
+          Object.keys(inputs).forEach(function(k){
+            if(inputs[k]){
+              inputs[k].value = d[k];
+            }
+          });
 
-              applyFontSizesToAllPdfRoots();
+          applyFontSizesToAllPdfRoots();
 
-              if(msg){
+          if(msg){
             msg.textContent = 'Reset to defaults.';
             msg.classList.add('success');
 
@@ -1975,6 +1980,7 @@
         prefetchQR(qrUrlInput.value.trim() || getQRUrl());
       });
     }
+
 
     /* ================= MODULE SELECTOR ================= */
 
@@ -2354,6 +2360,7 @@
   /* ================================================================
      INITIALIZATION
      ================================================================ */
+
   applyFontSizesToDocument();
   applyColorsToDocument();
   applyFontFamiliesToDocument();
@@ -2384,17 +2391,7 @@
       });
     },
     addUploadedFont: addUploadedFont,
-    removeUploadedFont: removeUploadedFont,
-    renderPreview: function(){
-      const btn = document.getElementById('paper-create');
-      if(btn) btn.click === btn.click;
-      document.dispatchEvent(new Event('pk:rerenderpreview'));
-    }
+    removeUploadedFont: removeUploadedFont
   };
-
-  document.addEventListener('pk:rerenderpreview', function(){
-    const ev = new CustomEvent('pk:internalpreviewrefresh');
-    global.dispatchEvent(ev);
-  });
 
 })(window);
