@@ -382,7 +382,7 @@
     { id: 'roboto', label: 'Roboto', stack: 'Roboto, Arial, sans-serif', google: true },
     { id: 'times', label: 'Times New Roman (Default)', stack: '"Times New Roman", Times, serif' },
     { id: 'arial', label: 'Arial', stack: 'Arial, Helvetica, sans-serif' },
-    { id: 'georgia', label: 'Georgia, "Times New Roman", serif' },
+    { id: 'georgia', label: 'Georgia', stack: 'Georgia, "Times New Roman", serif' },
     { id: 'courier', label: 'Courier New', stack: '"Courier New", Courier, monospace' }
   ];
 
