@@ -752,18 +752,8 @@
     width: 10mm;
     height: 10mm;
     display: block;
-    flex-shrink: 0;
-  }
-
-  .pk-pdf-root img.header-qr {
     object-fit: contain;
-    image-rendering: pixelated;
-    image-rendering: -moz-crisp-edges;
-    image-rendering: crisp-edges;
-  }
-
-  .pk-pdf-root svg.header-qr {
-    shape-rendering: crispEdges;
+    flex-shrink: 0;
   }
 
   .pk-pdf-root .question-grid {
@@ -999,7 +989,7 @@
   let qrDataUrlCache = { url: '', dataUrl: '' };
 
   function buildQrRemoteUrl(qrUrl){
-    return 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&margin=0&data=' +
+    return 'https://api.qrserver.com/v1/create-qr-code/?size=60x60&margin=0&format=png&data=' +
       encodeURIComponent(qrUrl);
   }
 
@@ -1046,93 +1036,6 @@
 
       qrDataUrlCache = { url: qrUrl, dataUrl: dataUrl };
     }catch(e){}
-  }
-
-
-  /* ================================================================
-     QR CODE — SVG (vector, deduplicated, tiny)
-     ================================================================ */
-
-  let qrSvgCache = { url: '', svg: '' };
-
-  function buildQrSvgRemoteUrl(qrUrl){
-    return 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&margin=0&format=svg&data=' +
-      encodeURIComponent(qrUrl);
-  }
-
-  function getQrSvgSync(qrUrl){
-    if(qrSvgCache.url === qrUrl && qrSvgCache.svg){
-      return qrSvgCache.svg;
-    }
-
-    return '';
-  }
-
-  async function prefetchQrSvg(qrUrl){
-    if(!qrUrl) return;
-    if(qrSvgCache.url === qrUrl && qrSvgCache.svg) return;
-
-    try{
-      const controller = new AbortController();
-      const timeoutId = setTimeout(function(){ controller.abort(); }, 6000);
-
-      const response = await fetch(buildQrSvgRemoteUrl(qrUrl), {
-        cache: 'force-cache',
-        signal: controller.signal
-      });
-
-      clearTimeout(timeoutId);
-
-      if(!response.ok){
-        console.warn('[PK] QR SVG HTTP', response.status);
-        return;
-      }
-
-      const text = await response.text();
-
-      if(!text || text.indexOf('<svg') === -1){
-        console.warn('[PK] QR SVG missing <svg>');
-        return;
-      }
-
-      if(text.length > 60 * 1024){
-        console.warn('[PK] QR SVG too large:', text.length);
-        return;
-      }
-
-      let cleaned = text;
-
-      try{
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(text, 'image/svg+xml');
-        const svgEl = doc.querySelector('svg');
-
-        if(!svgEl) return;
-
-        svgEl.setAttribute('class', 'header-qr');
-
-        const w = svgEl.getAttribute('width');
-        const h = svgEl.getAttribute('height');
-
-        if(!svgEl.getAttribute('viewBox') && w && h){
-          svgEl.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-        }
-
-        svgEl.removeAttribute('width');
-        svgEl.removeAttribute('height');
-
-        cleaned = new XMLSerializer().serializeToString(svgEl);
-      }catch(e){
-        console.warn('[PK] QR SVG parse failed:', e.message);
-        return;
-      }
-
-      qrSvgCache = { url: qrUrl, svg: cleaned };
-
-      console.log('[PK] QR SVG cached, bytes:', cleaned.length);
-    }catch(e){
-      console.warn('[PK] QR SVG fetch failed:', e.message);
-    }
   }
 
   /* ================================================================
@@ -1234,10 +1137,8 @@
 
     return pair;
   }
-
-  function buildSheet(testData, questions, startIndex, pageNum, totalPages, qrImageSrc, mode, qrUrl){
+  function buildSheet(testData, questions, startIndex, pageNum, totalPages, qrImageSrc, mode){
     mode = (mode === 'en' || mode === 'as') ? mode : 'bi';
-    qrUrl = qrUrl || '';
 
     const isBi = mode === 'bi';
     const lang = mode === 'en' ? 'en' : 'as';
@@ -1258,26 +1159,18 @@
         '</span>'
       : '<span class="header-id empty"></span>';
 
-    const qrSvg = getQrSvgSync(qrUrl);
-
-    const qrHtml = qrSvg
-      ? qrSvg
-      : '<img class="header-qr" alt="QR" />';
-
     header.innerHTML =
       '<span class="header-brand">Preparekora<span class="in">.in</span></span>' +
       '<span class="header-subject">' +
         escHtml(subjectDisplay) +
       '</span>' +
       headerIdHtml +
-      qrHtml;
+      '<img class="header-qr" alt="QR" loading="eager" decoding="sync" />';
 
-    if(!qrSvg){
-      const qrImg = header.querySelector('.header-qr');
+    const qrImg = header.querySelector('.header-qr');
 
-      if(qrImg){
-        qrImg.src = qrImageSrc;
-      }
+    if(qrImg){
+      qrImg.src = qrImageSrc;
     }
 
     sheet.appendChild(header);
@@ -1403,17 +1296,18 @@
     }
 
     const qrUrl = getQRUrl();
-    const qrImageSrc = getQRImageSrcSync(qrUrl);
 
-    prefetchQR(qrUrl);
-
-    if(getQrSvgSync(qrUrl) === ''){
-      await prefetchQrSvg(qrUrl);
+    if(qrDataUrlCache.url !== qrUrl || !qrDataUrlCache.dataUrl){
+      await prefetchQR(qrUrl);
     }
 
-    const usingSvg = getQrSvgSync(qrUrl) !== '';
+    const qrImageSrc = getQRImageSrcSync(qrUrl);
 
-    console.log('[PK] QR mode:', usingSvg ? 'SVG (vector)' : 'PNG (raster)');
+    console.log(
+      '[PK] QR mode:',
+      qrImageSrc.indexOf('data:') === 0 ? 'PNG data URL (cached)' : 'remote PNG',
+      '— bytes:', qrImageSrc.length
+    );
 
     const sheetsHtml = [];
 
@@ -1430,8 +1324,7 @@
         p + 1,
         totalPages,
         qrImageSrc,
-        mode,
-        qrUrl
+        mode
       );
 
       sheetsHtml.push(sheet.outerHTML);
@@ -1520,9 +1413,17 @@
           resolve();
         };
 
-        setTimeout(resolve, 6000);
+        setTimeout(resolve, 4000);
       });
     }));
+
+    /* Extra settle: ensure all QR images have decoded pixels */
+    await new Promise(function(resolve){
+      if(idoc.readyState === 'complete') return resolve();
+
+      idoc.addEventListener('load', resolve, { once: true });
+      setTimeout(resolve, 3000);
+    });
 
     await new Promise(function(resolve){
       setTimeout(resolve, 250);
@@ -1583,13 +1484,12 @@
     }
 
     const qrUrl = getQRUrl();
-    const qrImageSrc = getQRImageSrcSync(qrUrl);
 
-    prefetchQR(qrUrl);
-
-    if(getQrSvgSync(qrUrl) === ''){
-      await prefetchQrSvg(qrUrl);
+    if(qrDataUrlCache.url !== qrUrl || !qrDataUrlCache.dataUrl){
+      await prefetchQR(qrUrl);
     }
+
+    const qrImageSrc = getQRImageSrcSync(qrUrl);
 
     const root = document.createElement('div');
 
@@ -1609,8 +1509,7 @@
           p + 1,
           totalPages,
           qrImageSrc,
-          mode,
-          qrUrl
+          mode
         )
       );
     }
@@ -2090,8 +1989,8 @@
 
 
     /* ================= QR PREFETCH ================= */
-    prefetchQR(getQRUrl());
-    prefetchQrSvg(getQRUrl());
+
+        prefetchQR(getQRUrl());
 
     const qrUrlInput = document.getElementById('paper-qr-url');
 
