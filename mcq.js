@@ -216,9 +216,7 @@
   }
 
   function applyFontSizesToAllPdfRoots(){
-    const roots = document.querySelectorAll(
-      '.pk-pdf-root, .pk-pdf-preview'
-    );
+    const roots = document.querySelectorAll('.pk-pdf-root');
 
     for(let i = 0; i < roots.length; i++){
       applyFontSizesToRoot(roots[i]);
@@ -676,15 +674,7 @@
   }
   .pk-pdf-root, .pk-pdf-root * { box-sizing: border-box; }
 
-  .pk-pdf-root.pk-pdf-preview {
-    position: absolute;
-    left: 0;
-    top: 0;
-    z-index: auto;
-    pointer-events: auto;
-    background: #fff;
-    transform-origin: top left;
-  }
+/*==================PREVIEW REMOVED===========*/
 
   .pk-pdf-root .sheet {
     width: 210mm;
@@ -1985,155 +1975,6 @@
         prefetchQR(qrUrlInput.value.trim() || getQRUrl());
       });
     }
-
-
-    /* ================= LIVE PDF PREVIEW ================= */
-
-    function getPreviewMode(){
-      return moduleSel ? moduleSel.value : 'bi';
-    }
-
-    function applyPreviewScale(){
-      const canvas = document.getElementById('paper-preview-canvas');
-      const root = document.getElementById('paper-preview-root');
-
-      if(!canvas || !root) return;
-
-      const sheet = root.querySelector('.sheet');
-
-      if(!sheet) return;
-
-      const frameW = canvas.parentElement.clientWidth;
-
-      if(!frameW) return;
-
-      const sheetW = sheet.offsetWidth || 793.7;
-      const sheetH = sheet.offsetHeight || 1122.5;
-      const scale = Math.max(0.1, frameW / sheetW);
-
-      root.style.transform = 'scale(' + scale + ')';
-      canvas.style.height = (sheetH * scale) + 'px';
-    }
-
-    function renderPreview(){
-      const frame = document.getElementById('paper-preview-frame');
-      const root = document.getElementById('paper-preview-root');
-      const hint = document.getElementById('paper-preview-hint');
-      const status = document.getElementById('paper-preview-status');
-
-      if(!frame || !root || !hint) return;
-
-      const mode = getPreviewMode();
-      const parsed = parseMCQs(inputEl ? inputEl.value : '', mode);
-
-      if(!parsed.questions || parsed.questions.length === 0){
-        frame.hidden = true;
-        hint.hidden = false;
-        hint.textContent = 'Paste questions above to see a preview.';
-
-        if(status){
-          status.textContent = 'Page 1';
-        }
-
-        return;
-      }
-
-      frame.hidden = false;
-      hint.hidden = true;
-
-      let subject = subjectSel ? subjectSel.value : '';
-
-      if(subject === 'Custom'){
-        subject = customInput ? customInput.value.trim() : '';
-      }
-
-      if(!subject){
-        subject = 'Preview';
-      }
-
-      const subtopic = subtopicSel ? subtopicSel.value.trim() : '';
-
-      const mtId = (global.PKState && typeof global.PKState.peekMTId === 'function')
-        ? global.PKState.peekMTId(subject)
-        : 'MT-PREVIEW';
-
-      const testData = {
-        mtId: mtId,
-        subject: subject,
-        subtopic: subtopic,
-        title: 'Preview',
-        mode: mode
-      };
-
-      const perPage = mode === 'bi' ? 5 : 10;
-      const slice = parsed.questions.slice(0, perPage);
-      const totalPages = Math.max(1, Math.ceil(parsed.questions.length / perPage));
-
-      root.replaceChildren();
-      root.appendChild(
-        buildSheet(
-          testData,
-          slice,
-          0,
-          1,
-          totalPages,
-          getQRImageSrcSync(getQRUrl()),
-          mode
-        )
-      );
-
-      applyFontSizesToRoot(root);
-
-      if(status){
-        status.textContent =
-          'Page 1 of ' + totalPages +
-          ' · ' + parsed.questions.length +
-          (parsed.questions.length === 1 ? ' question' : ' questions');
-      }
-
-      applyPreviewScale();
-    }
-
-    function initPreview(){
-      if(!inputEl) return;
-
-      let debounceTimer = null;
-
-      function schedulePreview(){
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(renderPreview, 250);
-      }
-
-      inputEl.addEventListener('input', schedulePreview);
-
-      if(moduleSel){
-        moduleSel.addEventListener('change', renderPreview);
-      }
-
-      if(subjectSel){
-        subjectSel.addEventListener('change', renderPreview);
-      }
-
-      if(subtopicSel){
-        subtopicSel.addEventListener('change', renderPreview);
-      }
-
-      if(customInput){
-        customInput.addEventListener('input', schedulePreview);
-      }
-
-      let resizeTimer = null;
-
-      global.addEventListener('resize', function(){
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(applyPreviewScale, 150);
-      });
-
-      renderPreview();
-    }
-
-    initPreview();
-
 
     /* ================= MODULE SELECTOR ================= */
 
