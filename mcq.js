@@ -994,37 +994,58 @@
     return buildQrRemoteUrl(qrUrl);
   }
 
-  async function getQRImageSrc(qrUrl){
-    if(qrDataUrlCache.url === qrUrl && qrDataUrlCache.dataUrl){
-      return qrDataUrlCache.dataUrl;
-    }
+  async function prefetchQR(qrUrl){
+    if(!qrUrl) return;
+    if(qrDataUrlCache.url === qrUrl && qrDataUrlCache.dataUrl) return;
 
     const remote = buildQrRemoteUrl(qrUrl);
 
     try{
-      const response = await fetch(remote, { cache: 'force-cache' });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(function(){ controller.abort(); }, 5000);
 
-      if(!response.ok) return remote;
+      const response = await fetch(remote, {
+        cache: 'force-cache',
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+
+      if(!response.ok){
+        console.warn('[PK] QR prefetch HTTP', response.status);
+        return;
+      }
 
       const blob = await response.blob();
 
-      const dataUrl = await new Promise(function(resolve, reject){
+      if(!blob || blob.size === 0){
+        console.warn('[PK] QR prefetch empty blob');
+        return;
+      }
+
+      if(blob.size > 30 * 1024){
+        console.warn('[PK] QR blob too large (' + blob.size + ' bytes) — using remote');
+        return;
+      }
+
+      const dataUrl = await new Promise(function(resolve){
         const reader = new FileReader();
         reader.onload = function(){ resolve(String(reader.result || '')); };
-        reader.onerror = function(){ reject(new Error('QR read failed')); };
+        reader.onerror = function(){ resolve(''); };
         reader.readAsDataURL(blob);
       });
 
-      if(!dataUrl || dataUrl.indexOf('data:') !== 0) return remote;
+      if(!dataUrl || dataUrl.indexOf('data:') !== 0){
+        console.warn('[PK] QR prefetch invalid data URL');
+        return;
+      }
 
       qrDataUrlCache = { url: qrUrl, dataUrl: dataUrl };
-
-      return dataUrl;
+      console.log('[PK] QR prefetched, data URL length:', dataUrl.length);
     }catch(e){
-      return remote;
+      console.warn('[PK] QR prefetch failed:', e.message);
     }
   }
-
 
   /* ================================================================
      BUILD PDF CONTENT
@@ -1277,8 +1298,18 @@
     const perPage = isBi ? 5 : 10;
     const total = testData.questions.length;
     const totalPages = Math.ceil(total / perPage);
+
+    if(totalPages === 0){
+      throw new Error('No pages to generate. Check your questions.');
+    }
+
     const qrUrl = getQRUrl();
-    const qrImageSrc = await getQRImageSrc(qrUrl);
+    const qrImageSrc = getQRImageSrcSync(qrUrl);
+
+    console.log('[PK] generatePDF — mode:', mode, 'pages:', totalPages,
+      'qr:', qrImageSrc.indexOf('data:') === 0 ? 'cached data URL' : 'remote URL');
+
+    prefetchQR(qrUrl);
 
     const sheetsHtml = [];
 
@@ -1317,6 +1348,14 @@
     const idoc =
       iframe.contentDocument ||
       iframe.contentWindow.document;
+
+    const totalHtml = sheetsHtml.join('');
+
+    console.log('[PK] sheets:', sheetsHtml.length, 'HTML bytes:', totalHtml.length);
+
+    if(totalHtml.length > 15 * 1024 * 1024){
+      console.error('[PK] HTML too large for print iframe:', totalHtml.length);
+    }
 
     idoc.open();
 
@@ -1386,6 +1425,8 @@
       iframe.contentWindow.focus();
     }catch(e){}
 
+    console.log('[PK] calling print');
+
     iframe.contentWindow.print();
 
     const cleanup = function(){
@@ -1427,8 +1468,15 @@
     const perPage = isBi ? 5 : 10;
     const total = testData.questions.length;
     const totalPages = Math.ceil(total / perPage);
+
+    if(totalPages === 0){
+      throw new Error('No pages to generate. Check your questions.');
+    }
+
     const qrUrl = getQRUrl();
-    const qrImageSrc = await getQRImageSrc(qrUrl);
+    const qrImageSrc = getQRImageSrcSync(qrUrl);
+
+    prefetchQR(qrUrl);
 
     const root = document.createElement('div');
 
@@ -1924,6 +1972,19 @@
     }
 
     initFontFamilySettings();
+
+
+    /* ================= QR PREFETCH ================= */
+
+    prefetchQR(getQRUrl());
+
+    const qrUrlInput = document.getElementById('paper-qr-url');
+
+    if(qrUrlInput){
+      qrUrlInput.addEventListener('input', function(){
+        prefetchQR(qrUrlInput.value.trim() || getQRUrl());
+      });
+    }
 
 
     /* ================= LIVE PDF PREVIEW ================= */
