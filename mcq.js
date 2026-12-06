@@ -225,6 +225,128 @@
     }
   }
 
+
+  /* ================================================================
+     DYNAMIC OPTION FITTING
+     Shrinks an option's font-size only if its text would wrap.
+     Other options keep their normal size.
+     ================================================================ */
+
+  function fitOptionsToSingleLine(rootEl, win){
+    if(!rootEl) return;
+
+    win = win || window;
+
+    const MIN_PT = 5;
+    const STEP_PT = 0.25;
+
+    function getStyle(el){
+      const fn = win.getComputedStyle || window.getComputedStyle;
+      return fn.call(win, el);
+    }
+
+    /* ---------- OPTIONS ---------- */
+
+    const options = rootEl.querySelectorAll('.option');
+
+    for(let i = 0; i < options.length; i++){
+      const opt = options[i];
+      const label = opt.querySelector('.option-label');
+      const span = opt.querySelector('span');
+
+      if(!label || !span) continue;
+
+      /* Reset any previous inline fit overrides */
+      span.style.fontSize = '';
+      span.style.whiteSpace = '';
+
+      const optStyle = getStyle(opt);
+      const gapPx = parseFloat(optStyle.gap) || 0;
+      const labelW = label.offsetWidth;
+      const available = opt.clientWidth - labelW - gapPx;
+
+      if(!(available > 0)) continue;
+
+      /* Measure with wrapping disabled to detect overflow */
+      span.style.whiteSpace = 'nowrap';
+
+      if(span.offsetWidth <= available + 0.5){
+        /* Already fits on one line at normal size — restore */
+        span.style.whiteSpace = '';
+        continue;
+      }
+
+      /* Shrink step-by-step until it fits or hits minimum */
+      const basePx = parseFloat(getStyle(span).fontSize) || 12;
+      const basePt = basePx * 72 / 96;
+
+      let currentPt = basePt;
+      let guard = 0;
+
+      while(
+        span.offsetWidth > available + 0.5 &&
+        currentPt > MIN_PT &&
+        guard < 300
+      ){
+        currentPt = Math.max(MIN_PT, currentPt - STEP_PT);
+        span.style.fontSize = currentPt + 'pt';
+        guard++;
+      }
+
+      if(span.offsetWidth > available + 0.5){
+        /* Cannot fit even at MIN_PT — revert so text wraps and stays inside */
+        span.style.fontSize = '';
+        span.style.whiteSpace = '';
+      }
+      /* else: keep reduced font-size + nowrap — single line, fits */
+    }
+
+    /* ---------- ANSWERS ---------- */
+
+    const answers = rootEl.querySelectorAll('.answer');
+
+    for(let ai = 0; ai < answers.length; ai++){
+      const ans = answers[ai];
+
+      /* Reset any previous inline fit overrides */
+      ans.style.fontSize = '';
+      ans.style.whiteSpace = '';
+
+      /* Use clientWidth vs scrollWidth — both include padding,
+         so comparison is exact and padding-safe */
+      ans.style.whiteSpace = 'nowrap';
+
+      if(ans.scrollWidth <= ans.clientWidth + 0.5){
+        /* Already fits on one line — restore normal wrapping */
+        ans.style.whiteSpace = '';
+        continue;
+      }
+
+      const basePx = parseFloat(getStyle(ans).fontSize) || 12;
+      const basePt = basePx * 72 / 96;
+
+      let currentPt = basePt;
+      let guard = 0;
+
+      while(
+        ans.scrollWidth > ans.clientWidth + 0.5 &&
+        currentPt > MIN_PT &&
+        guard < 300
+      ){
+        currentPt = Math.max(MIN_PT, currentPt - STEP_PT);
+        ans.style.fontSize = currentPt + 'pt';
+        guard++;
+      }
+
+      if(ans.scrollWidth > ans.clientWidth + 0.5){
+        /* Cannot fit even at MIN_PT — revert so it wraps and stays inside */
+        ans.style.fontSize = '';
+        ans.style.whiteSpace = '';
+      }
+      /* else: keep reduced font-size + nowrap — answer on one line */
+    }
+  }
+
   function applyFontSizesToDocument(){
     applyFontSizesToRoot(document.documentElement);
   }
@@ -1328,8 +1450,15 @@
       setTimeout(resolve, 250);
     });
 
+    const iframeWin = idoc.defaultView || iframe.contentWindow;
+
+    for(let fi = 0; fi < pkRootsInIframe.length; fi++){
+      fitOptionsToSingleLine(pkRootsInIframe[fi], iframeWin);
+    }
+
     if(typeof onProgress === 'function'){
       onProgress('printing');
+    }
     }
 
     try{
@@ -1415,6 +1544,8 @@
       await new Promise(function(resolve){
         setTimeout(resolve, 80);
       });
+
+      fitOptionsToSingleLine(root);
 
       const doc = new global.jspdf.jsPDF({
         unit: 'mm',
@@ -1578,6 +1709,9 @@
 
           setFontSizes(partial);
           applyFontSizesToAllPdfRoots();
+
+          const pr = document.getElementById('paper-preview-root');
+          if(pr) fitOptionsToSingleLine(pr);
         });
       });
 
@@ -1593,8 +1727,11 @@
 
               applyFontSizesToAllPdfRoots();
 
+              const prReset = document.getElementById('paper-preview-root');
+              if(prReset) fitOptionsToSingleLine(prReset);
+
               if(msg){
-            msg.textContent = 'Reset to defaults.';
+                msg.textContent = 'Reset to defaults.';
             msg.classList.add('success');
 
             setTimeout(function(){
@@ -1781,6 +1918,9 @@
           partial[k] = sel.value;
 
           setFontFamilies(partial);
+
+          const prFam = document.getElementById('paper-preview-root');
+          if(prFam) fitOptionsToSingleLine(prFam);
         });
       });
 
@@ -1798,6 +1938,9 @@
 
             if(sel) sel.value = d[k];
           });
+
+          const prFamReset = document.getElementById('paper-preview-root');
+          if(prFamReset) fitOptionsToSingleLine(prFamReset);
 
           if(msg){
             msg.textContent = 'Fonts reset to defaults.';
@@ -1963,6 +2106,7 @@
       );
 
       applyFontSizesToRoot(root);
+      fitOptionsToSingleLine(root);
 
       if(status){
         status.textContent =
