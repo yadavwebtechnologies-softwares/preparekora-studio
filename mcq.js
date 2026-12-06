@@ -158,14 +158,14 @@
      FONT SIZE SETTINGS
      ================================================================ */
 
-  const FONT_STORAGE_KEY = 'pk.pdfFontSizes.v2';
+  const FONT_STORAGE_KEY = 'pk.pdfFontSizes.v3';
 
   const FONT_DEFAULTS = {
-    question: 20,
-    option: 20,
-    answer: 20,
-    header: 20,
-    footer: 20
+    question: 12,
+    option: 12,
+    answer: 12,
+    header: 10,
+    footer: 10
   };
 
   const FONT_LIMITS = {
@@ -868,19 +868,17 @@
     align-items: flex-start;
     gap: 1.5mm;
     white-space: nowrap;
-    overflow: hidden;
   }
 
   .pk-pdf-root .option span {
     min-width: 0;
     max-width: 100%;
+    display: inline-block;
     white-space: nowrap;
-    overflow: hidden;
   }
 
   .pk-pdf-root .answer {
     white-space: nowrap;
-    overflow: hidden;
   }
 
   /* removed — superseded by the .option rule with white-space: nowrap */
@@ -970,106 +968,147 @@
      ================================================================ */
 
   const AUTOFIT_MIN_PT = 4;
-  const AUTOFIT_STEP_PT = 0.5;
 
-  let autofitCanvas = null;
-  let autofitCtx = null;
+  function createProbe(doc){
+    const probe = doc.createElement('span');
 
-  function getAutofitCtx(){
-    if(!autofitCtx){
-      autofitCanvas = document.createElement('canvas');
-      autofitCtx = autofitCanvas.getContext('2d');
-    }
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText =
+      'position:absolute;left:-99999px;top:-99999px;' +
+      'visibility:hidden;white-space:nowrap;' +
+      'display:inline-block;padding:0;margin:0;border:0;';
 
-    return autofitCtx;
+    doc.body.appendChild(probe);
+
+    return probe;
   }
 
-  function parsePtPx(ptStr){
-    const n = parseFloat(ptStr);
-
-    return Number.isFinite(n) ? n : 0;
-  }
-
-  function measureTextWidthPx(text, fontCss){
-    const ctx = getAutofitCtx();
-
-    ctx.font = fontCss;
-
-    return ctx.measureText(String(text || '')).width;
-  }
-
-  function computeFontCss(el){
-    const cs = window.getComputedStyle(el);
-
+  function buildFontCss(style, weight, sizePx, family){
     return (
-      (cs.fontStyle || 'normal') + ' ' +
-      (cs.fontWeight || '400') + ' ' +
-      (cs.fontSize || '12px') + ' ' +
-      (cs.fontFamily || 'sans-serif')
+      (style || 'normal') + ' ' +
+      (weight || '400') + ' ' +
+      sizePx + 'px ' +
+      (family || 'serif')
     );
   }
 
-  function shrinkToFit(el, availableWidthPx, minPt){
-    if(!el) return;
+  function measureWithProbe(probe, text, fontCss){
+    probe.style.font = fontCss;
+    probe.textContent = text;
 
-    const maxWidth = Number(availableWidthPx) || 0;
-
-    if(!maxWidth) return;
-
-    const cs = window.getComputedStyle(el);
-    const startPt = parsePtPx(cs.fontSize) * (72 / 96);
-
-    if(!startPt) return;
-
-    const weight = cs.fontWeight || '400';
-    const style = cs.fontStyle || 'normal';
-    const family = cs.fontFamily || 'sans-serif';
-
-    let sizePt = startPt;
-
-    function widthFor(pt){
-      const px = pt * (96 / 72);
-      const css = style + ' ' + weight + ' ' + px + 'px ' + family;
-
-      return measureTextWidthPx(el.textContent || '', css);
-    }
-
-    while(sizePt > minPt && widthFor(sizePt) > maxWidth){
-      sizePt -= AUTOFIT_STEP_PT;
-    }
-
-    if(sizePt < startPt){
-      el.style.fontSize = sizePt.toFixed(1) + 'pt';
-    }
+    return probe.getBoundingClientRect().width;
   }
 
-  function autofitOptionsAndAnswer(sheetEl){
-    if(!sheetEl) return;
+  function findFitPx(probe, text, startPx, minPt, maxWidthPx, style, weight, family){
+    const minPx = minPt * (96 / 72);
 
-    const optionEls = sheetEl.querySelectorAll('.options .option');
-
-    for(let i = 0; i < optionEls.length; i++){
-      const opt = optionEls[i];
-      const span = opt.querySelector('span');
-      const label = opt.querySelector('.option-label');
-
-      if(!span) continue;
-
-      const optWidth = opt.clientWidth;
-      const labelWidth = label ? label.getBoundingClientRect().width : 0;
-      const gapPx = 1.5 * (96 / 25.4);
-      const available = Math.max(1, optWidth - labelWidth - gapPx);
-
-      shrinkToFit(span, available, AUTOFIT_MIN_PT);
+    if(measureWithProbe(probe, text, buildFontCss(style, weight, startPx, family)) <= maxWidthPx){
+      return startPx;
     }
 
-    const answerEls = sheetEl.querySelectorAll('.answer');
+    if(measureWithProbe(probe, text, buildFontCss(style, weight, minPx, family)) > maxWidthPx){
+      return minPx;
+    }
 
-    for(let j = 0; j < answerEls.length; j++){
-      const ans = answerEls[j];
-      const card = ans.parentElement;
+    let lo = minPx;
+    let hi = startPx;
+    let best = minPx;
 
-      shrinkToFit(ans, card ? card.clientWidth : 0, AUTOFIT_MIN_PT);
+    for(let i = 0; i < 18 && (hi - lo) > 0.25; i++){
+      const mid = (lo + hi) / 2;
+
+      if(measureWithProbe(probe, text, buildFontCss(style, weight, mid, family)) <= maxWidthPx){
+        best = mid;
+        lo = mid;
+      }else{
+        hi = mid;
+      }
+    }
+
+    return best;
+  }
+
+  function autofitSheet(sheetEl){
+    if(!sheetEl) return;
+
+    const doc = sheetEl.ownerDocument;
+    const win = doc.defaultView || window;
+    const probe = createProbe(doc);
+
+    try{
+      const optionEls = sheetEl.querySelectorAll('.options .option');
+
+      for(let i = 0; i < optionEls.length; i++){
+        const opt = optionEls[i];
+        const span = opt.querySelector('span');
+        const label = opt.querySelector('.option-label');
+
+        if(!span) continue;
+
+        const optRect = opt.getBoundingClientRect();
+        const labelRect = label ? label.getBoundingClientRect() : { width: 0 };
+        const gapPx = 1.5 * (96 / 25.4);
+        const available = Math.max(1, optRect.width - labelRect.width - gapPx);
+
+        span.style.fontSize = '';
+
+        const cs = win.getComputedStyle(span);
+        const startPx = parseFloat(cs.fontSize) || 16;
+
+        const bestPx = findFitPx(
+          probe,
+          span.textContent || '',
+          startPx,
+          AUTOFIT_MIN_PT,
+          available,
+          cs.fontStyle,
+          cs.fontWeight,
+          cs.fontFamily
+        );
+
+        if(bestPx < startPx - 0.5){
+          span.style.fontSize = (bestPx * (72 / 96)).toFixed(2) + 'pt';
+        }
+      }
+
+      const answerEls = sheetEl.querySelectorAll('.answer');
+
+      for(let j = 0; j < answerEls.length; j++){
+        const ans = answerEls[j];
+        const card = ans.parentElement;
+
+        if(!card) continue;
+
+        const cardRect = card.getBoundingClientRect();
+        const cardCs = win.getComputedStyle(card);
+        const padL = parseFloat(cardCs.paddingLeft) || 0;
+        const padR = parseFloat(cardCs.paddingRight) || 0;
+        const available = Math.max(1, cardRect.width - padL - padR);
+
+        ans.style.fontSize = '';
+
+        const cs = win.getComputedStyle(ans);
+        const startPx = parseFloat(cs.fontSize) || 12;
+
+        const bestPx = findFitPx(
+          probe,
+          ans.textContent || '',
+          startPx,
+          AUTOFIT_MIN_PT,
+          available,
+          cs.fontStyle,
+          cs.fontWeight,
+          cs.fontFamily
+        );
+
+        if(bestPx < startPx - 0.5){
+          ans.style.fontSize = (bestPx * (72 / 96)).toFixed(2) + 'pt';
+        }
+      }
+    }finally{
+      if(probe.parentNode){
+        probe.parentNode.removeChild(probe);
+      }
     }
   }
 
@@ -1079,7 +1118,23 @@
     const sheets = rootEl.querySelectorAll('.sheet');
 
     for(let i = 0; i < sheets.length; i++){
-      autofitOptionsAndAnswer(sheets[i]);
+      autofitSheet(sheets[i]);
+    }
+  }
+
+  function scheduleAutofit(rootEl){
+    if(!rootEl) return;
+
+    const doc = rootEl.ownerDocument;
+
+    if(doc && doc.fonts && doc.fonts.ready && typeof doc.fonts.ready.then === 'function'){
+      doc.fonts.ready.then(function(){
+        autofitAllSheets(rootEl);
+      }).catch(function(){
+        autofitAllSheets(rootEl);
+      });
+    }else{
+      autofitAllSheets(rootEl);
     }
   }
 
@@ -1090,6 +1145,13 @@
     return subtopic
       ? subject + ' | ' + subtopic
       : subject;
+  }
+
+  function getUploadedFontFaceCss(){
+    return uploadedFonts.map(function(f){
+      return '@font-face{font-family:"' + f.family + '";' +
+        'src:url("' + f.dataUrl + '");font-display:swap;}';
+    }).join('');
   }
 
   function getQRUrl(){
@@ -1414,6 +1476,7 @@
       '<style>' +
         '@page { size: A4 portrait; margin: 0; }' +
         'html, body { margin: 0; padding: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+        getUploadedFontFaceCss() +
         PDF_CSS +
         '.pk-pdf-root { position: static !important; left: auto !important; top: auto !important; z-index: auto !important; pointer-events: auto !important; }' +
         '.pk-pdf-root .sheet { page-break-after: always; break-after: page; box-shadow: none; }' +
@@ -1439,7 +1502,10 @@
 
     await waitForFonts(idoc.fonts);
 
-    /* Autofit must run AFTER fonts load so measured widths are accurate */
+    try{
+      await idoc.fonts.ready;
+    }catch(e){}
+
     for(let rf = 0; rf < pkRootsInIframe.length; rf++){
       autofitAllSheets(pkRootsInIframe[rf]);
     }
@@ -1553,7 +1619,8 @@
       await waitForFonts();
       await waitForImages(root);
 
-      autofitAllSheets(root);
+      scheduleAutofit(root);
+      await new Promise(function(resolve){ setTimeout(resolve, 60); });
 
       await new Promise(function(resolve){
         setTimeout(resolve, 80);
@@ -1725,7 +1792,7 @@
           const previewRoot = document.getElementById('paper-preview-root');
 
           if(previewRoot){
-            autofitAllSheets(previewRoot);
+            scheduleAutofit(previewRoot);
           }
         });
       });
@@ -2112,7 +2179,7 @@
       );
 
       applyFontSizesToRoot(root);
-      autofitAllSheets(root);
+      scheduleAutofit(root);
 
       if(status){
         status.textContent =
@@ -2162,7 +2229,7 @@
           const previewRoot = document.getElementById('paper-preview-root');
 
           if(previewRoot){
-            autofitAllSheets(previewRoot);
+            scheduleAutofit(previewRoot);
           }
         }, 150);
       });
