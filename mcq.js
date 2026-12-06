@@ -158,14 +158,14 @@
      FONT SIZE SETTINGS
      ================================================================ */
 
-  const FONT_STORAGE_KEY = 'pk.pdfFontSizes.v2';
+  const FONT_STORAGE_KEY = 'pk.pdfFontSizes.v3';
 
   const FONT_DEFAULTS = {
-    question: 20,
-    option: 20,
-    answer: 20,
-    header: 20,
-    footer: 20
+    question: 12,
+    option: 11,
+    answer: 11,
+    header: 10,
+    footer: 10
   };
 
   const FONT_LIMITS = {
@@ -267,12 +267,12 @@
      TEXT COLOUR SETTINGS
      ================================================================ */
 
-  const COLOR_STORAGE_KEY = 'pk.pdfTextColors';
+  const COLOR_STORAGE_KEY = 'pk.pdfTextColors.v2';
 
   const COLOR_DEFAULTS = {
     question: '#111111',
     option: '#111111',
-    answer: '#111111',
+    answer: '#FF8C00',
     header: '#111111',
     footer: '#666666',
     qnumber: '#111111',
