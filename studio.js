@@ -1,6 +1,6 @@
 /* ================================================================
    PREPAREKORA STUDIO
-   Subject & Subtopic Manager
+   Subject & Subtopic Manager + Workspace Settings
    Cloudflare Worker API Integration
 
    Features:
@@ -15,19 +15,19 @@
 
    API ROUTES REQUIRED:
 
-   GET  /api/catalog
-   POST /api/auth/login
+   GET    /api/catalog
+   POST   /api/auth/login
 
-   GET  /api/settings
-   POST /api/settings/qr-url
-   POST /api/settings/workspace-pin
+   GET    /api/settings
+   POST   /api/settings/qr-url
+   POST   /api/settings/workspace-pin
 
-   POST /api/subjects
-   PATCH /api/subjects/:id
+   POST   /api/subjects
+   PATCH  /api/subjects/:id
    DELETE /api/subjects/:id
 
-   POST /api/subjects/:id/subtopics
-   PATCH /api/subjects/:id/subtopics/:id
+   POST   /api/subjects/:id/subtopics
+   PATCH  /api/subjects/:id/subtopics/:id
    DELETE /api/subjects/:id/subtopics/:id
 
    No Firebase credentials or PIN values are stored here.
@@ -37,20 +37,22 @@
   'use strict';
 
 
-  /* ================= CONFIGURATION ================= */
+  /* ================================================================
+     CONFIGURATION
+     ================================================================ */
 
   const API_BASE =
     'https://preparekora-studio-api.yadavsubba2003.workers.dev';
 
 
-  /* ================= APPLICATION STATE ================= */
+  /* ================================================================
+     APPLICATION STATE
+     ================================================================ */
 
   let sessionToken = null;
   let sessionTimer = null;
 
-  let catalog = {
-    subjects: {}
-  };
+  let catalog = { subjects: {} };
 
   let selectedSubjectId = null;
 
@@ -60,7 +62,9 @@
   let savedQrUrl = '';
 
 
-  /* ================= DOM REFERENCES ================= */
+  /* ================================================================
+     DOM REFERENCES
+     ================================================================ */
 
   const el = {
     /* Authentication */
@@ -144,11 +148,7 @@
     if(!element) return;
 
     element.textContent = message || '';
-
-    element.classList.toggle(
-      'success',
-      Boolean(success)
-    );
+    element.classList.toggle('success', Boolean(success));
   }
 
 
@@ -161,7 +161,6 @@
     if(!button) return;
 
     if(loading){
-
       if(!button.dataset.originalText){
         button.dataset.originalText = button.textContent;
       }
@@ -173,7 +172,6 @@
       }
 
     }else{
-
       button.disabled = false;
 
       if(button.dataset.originalText){
@@ -193,7 +191,6 @@
         url.protocol === 'https:' ||
         url.protocol === 'http:'
       );
-
     }catch(error){
       return false;
     }
@@ -230,9 +227,10 @@
 
 
   function findSubjectByName(name){
+    const target = String(name || '').toLowerCase();
+
     return subjectEntries().find(function(subject){
-      return subject.name.toLowerCase() ===
-        String(name).toLowerCase();
+      return subject.name.toLowerCase() === target;
     }) || null;
   }
 
@@ -257,15 +255,13 @@
 
 
   /* ================================================================
-     CLOUDflare WORKER REQUEST
+     CLOUDFLARE WORKER REQUEST
      ================================================================ */
 
   async function apiRequest(path, options){
     options = options || {};
 
-    const headers = new Headers(
-      options.headers || {}
-    );
+    const headers = new Headers(options.headers || {});
 
     headers.set('Accept', 'application/json');
 
@@ -274,10 +270,7 @@
     }
 
     if(sessionToken){
-      headers.set(
-        'Authorization',
-        'Bearer ' + sessionToken
-      );
+      headers.set('Authorization', 'Bearer ' + sessionToken);
     }
 
     const response = await fetch(
@@ -285,11 +278,9 @@
       {
         method: options.method || 'GET',
         headers: headers,
-
         body: options.body === undefined
           ? undefined
           : JSON.stringify(options.body),
-
         credentials: 'omit',
         cache: 'no-store'
       }
@@ -299,15 +290,11 @@
 
     try{
       result = await response.json();
-
     }catch(error){
-      throw new Error(
-        'Server returned an invalid response.'
-      );
+      throw new Error('Server returned an invalid response.');
     }
 
     if(!response.ok || result.ok === false){
-
       if(response.status === 401 && sessionToken){
         lockSettings();
       }
@@ -334,10 +321,7 @@
       subjects: result.subjects || {}
     };
 
-    if(
-      selectedSubjectId &&
-      !findSubject(selectedSubjectId)
-    ){
+    if(selectedSubjectId && !findSubject(selectedSubjectId)){
       selectedSubjectId = null;
     }
 
@@ -383,9 +367,7 @@
       return option.value === previous;
     });
 
-    el.subjectSelect.value = stillAvailable
-      ? previous
-      : '';
+    el.subjectSelect.value = stillAvailable ? previous : '';
 
     updatePaperSubtopics();
   }
@@ -409,9 +391,7 @@
     el.subtopicSelect.appendChild(placeholder);
 
     const custom = subjectName === 'Custom';
-
     const subject = findSubjectByName(subjectName);
-
     const topics = subtopicEntries(subject);
 
     topics.forEach(function(topic){
@@ -427,12 +407,9 @@
       custom || topics.length === 0;
 
     if(custom){
-
       el.subtopicSelect.options[0].textContent =
         '— Not available for custom subject —';
-
     }else if(!topics.length){
-
       el.subtopicSelect.options[0].textContent =
         '— No subtopics available —';
     }
@@ -441,9 +418,7 @@
       return topic.name === previous;
     });
 
-    el.subtopicSelect.value = previousAvailable
-      ? previous
-      : '';
+    el.subtopicSelect.value = previousAvailable ? previous : '';
   }
 
 
@@ -519,23 +494,16 @@
       return;
     }
 
-    setFormLoading(
-      el.qrUrlSave,
-      true,
-      'Saving...'
-    );
+    setFormLoading(el.qrUrlSave, true, 'Saving...');
 
     clearMessage(el.qrUrlMessage);
 
     try{
-
       const result = await apiRequest(
         '/api/settings/qr-url',
         {
           method: 'POST',
-          body: {
-            url: url
-          }
+          body: { url: url }
         }
       );
 
@@ -556,31 +524,18 @@
       );
 
     }catch(error){
-
-      showMessage(
-        el.qrUrlMessage,
-        error.message,
-        false
-      );
-
+      showMessage(el.qrUrlMessage, error.message, false);
     }finally{
-
-      setFormLoading(
-        el.qrUrlSave,
-        false
-      );
+      setFormLoading(el.qrUrlSave, false);
     }
   }
 
 
   if(el.qrUrlForm){
-    el.qrUrlForm.addEventListener(
-      'submit',
-      function(event){
-        event.preventDefault();
-        saveQrUrl();
-      }
-    );
+    el.qrUrlForm.addEventListener('submit', function(event){
+      event.preventDefault();
+      saveQrUrl();
+    });
   }
 
 
@@ -616,27 +571,22 @@
       return;
     }
 
-    setFormLoading(
-      el.workspacePinSave,
-      true,
-      'Updating...'
-    );
+    setFormLoading(el.workspacePinSave, true, 'Updating...');
 
     clearMessage(el.workspacePinMessage);
 
     try{
-
       await apiRequest(
         '/api/settings/workspace-pin',
         {
           method: 'POST',
-          body: {
-            pin: pin
-          }
+          body: { pin: pin }
         }
       );
 
-      el.workspacePinForm.reset();
+      if(el.workspacePinForm){
+        el.workspacePinForm.reset();
+      }
 
       showMessage(
         el.workspacePinMessage,
@@ -645,36 +595,23 @@
       );
 
     }catch(error){
-
-      showMessage(
-        el.workspacePinMessage,
-        error.message,
-        false
-      );
-
+      showMessage(el.workspacePinMessage, error.message, false);
     }finally{
-
-      setFormLoading(
-        el.workspacePinSave,
-        false
-      );
+      setFormLoading(el.workspacePinSave, false);
     }
   }
 
 
   if(el.workspacePinForm){
-    el.workspacePinForm.addEventListener(
-      'submit',
-      function(event){
-        event.preventDefault();
-        saveWorkspacePin();
-      }
-    );
+    el.workspacePinForm.addEventListener('submit', function(event){
+      event.preventDefault();
+      saveWorkspacePin();
+    });
   }
 
 
   /* ================================================================
-     SUBJECT MANAGER RENDER
+     RENDER HELPERS
      ================================================================ */
 
   function makeEmpty(message){
@@ -687,12 +624,7 @@
   }
 
 
-  function makeActionButton(
-    label,
-    action,
-    id,
-    className
-  ){
+  function makeActionButton(label, action, id, className){
     const button = document.createElement('button');
 
     button.type = 'button';
@@ -708,6 +640,10 @@
   }
 
 
+  /* ================================================================
+     SUBJECT MANAGER RENDER
+     ================================================================ */
+
   function renderSubjectList(){
     if(!el.subjectList) return;
 
@@ -721,25 +657,18 @@
 
     if(!subjects.length){
       el.subjectList.appendChild(
-        makeEmpty(
-          'No subjects found. Add your first subject.'
-        )
+        makeEmpty('No subjects found. Add your first subject.')
       );
 
       return;
     }
 
     subjects.forEach(function(subject){
-
       const item = document.createElement('div');
 
       item.className =
         'manager-item' +
-        (
-          selectedSubjectId === subject.id
-            ? ' selected'
-            : ''
-        );
+        (selectedSubjectId === subject.id ? ' selected' : '');
 
       const main = document.createElement('div');
 
@@ -757,11 +686,7 @@
       actions.className = 'manager-item-actions';
 
       actions.appendChild(
-        makeActionButton(
-          'Edit',
-          'edit-subject',
-          subject.id
-        )
+        makeActionButton('Edit', 'edit-subject', subject.id)
       );
 
       actions.appendChild(
@@ -790,15 +715,11 @@
   function selectManagerSubject(id){
     const subject = findSubject(id);
 
-    selectedSubjectId = subject
-      ? id
-      : null;
+    selectedSubjectId = subject ? id : null;
 
     if(el.selectedSubjectName){
       el.selectedSubjectName.textContent =
-        subject
-          ? subject.name
-          : 'No subject selected';
+        subject ? subject.name : 'No subject selected';
     }
 
     const enabled = Boolean(subject);
@@ -828,7 +749,6 @@
     if(!el.subtopicList) return;
 
     const subject = findSubject(selectedSubjectId);
-
     const topics = subtopicEntries(subject);
 
     el.subtopicList.replaceChildren();
@@ -838,29 +758,22 @@
     }
 
     if(!subject){
-
       el.subtopicList.appendChild(
-        makeEmpty(
-          'Select a subject to view its subtopics.'
-        )
+        makeEmpty('Select a subject to view its subtopics.')
       );
 
       return;
     }
 
     if(!topics.length){
-
       el.subtopicList.appendChild(
-        makeEmpty(
-          'No subtopics added for this subject.'
-        )
+        makeEmpty('No subtopics added for this subject.')
       );
 
       return;
     }
 
     topics.forEach(function(topic){
-
       const item = document.createElement('div');
 
       item.className = 'manager-item';
@@ -879,11 +792,7 @@
       actions.className = 'manager-item-actions';
 
       actions.appendChild(
-        makeActionButton(
-          'Edit',
-          'edit-subtopic',
-          topic.id
-        )
+        makeActionButton('Edit', 'edit-subtopic', topic.id)
       );
 
       actions.appendChild(
@@ -910,112 +819,92 @@
      ================================================================ */
 
   if(el.subjectList){
+    el.subjectList.addEventListener('click', async function(event){
+      const button = event.target.closest('button[data-action]');
 
-    el.subjectList.addEventListener(
-      'click',
-      async function(event){
+      if(!button) return;
 
-        const button = event.target.closest(
-          'button[data-action]'
+      const id = button.dataset.id;
+      const action = button.dataset.action;
+
+
+      /* SELECT SUBJECT */
+
+      if(action === 'select-subject'){
+        selectManagerSubject(id);
+
+        clearMessage(el.dataMessage);
+
+        return;
+      }
+
+
+      /* EDIT SUBJECT */
+
+      if(action === 'edit-subject'){
+        const subject = findSubject(id);
+
+        if(!subject) return;
+
+        editingSubjectId = id;
+
+        el.subjectInput.value = subject.name;
+
+        el.subjectSave.textContent = 'Save Changes';
+        el.subjectCancel.hidden = false;
+
+        el.subjectInput.focus();
+
+        return;
+      }
+
+
+      /* DELETE SUBJECT */
+
+      if(action === 'delete-subject'){
+        const subject = findSubject(id);
+
+        if(!subject) return;
+
+        const confirmed = global.confirm(
+          'Delete "' +
+          subject.name +
+          '" and all its subtopics? This cannot be undone.'
         );
 
-        if(!button) return;
+        if(!confirmed) return;
 
-        const id = button.dataset.id;
-        const action = button.dataset.action;
+        button.disabled = true;
 
-
-        /* SELECT SUBJECT */
-
-        if(action === 'select-subject'){
-
-          selectManagerSubject(id);
-
-          clearMessage(el.dataMessage);
-
-          return;
-        }
-
-
-        /* EDIT SUBJECT */
-
-        if(action === 'edit-subject'){
-
-          const subject = findSubject(id);
-
-          if(!subject) return;
-
-          editingSubjectId = id;
-
-          el.subjectInput.value = subject.name;
-
-          el.subjectSave.textContent = 'Save Changes';
-
-          el.subjectCancel.hidden = false;
-
-          el.subjectInput.focus();
-
-          return;
-        }
-
-
-        /* DELETE SUBJECT */
-
-        if(action === 'delete-subject'){
-
-          const subject = findSubject(id);
-
-          if(!subject) return;
-
-          const confirmed = global.confirm(
-            'Delete "' +
-            subject.name +
-            '" and all its subtopics? This cannot be undone.'
+        try{
+          await apiRequest(
+            '/api/subjects/' + escapeId(id),
+            { method: 'DELETE' }
           );
 
-          if(!confirmed) return;
-
-          button.disabled = true;
-
-          try{
-
-            await apiRequest(
-              '/api/subjects/' + escapeId(id),
-              {
-                method: 'DELETE'
-              }
-            );
-
-            if(selectedSubjectId === id){
-              selectedSubjectId = null;
-            }
-
-            cancelSubjectEdit();
-
-            await fetchCatalog();
-
-            selectManagerSubject(selectedSubjectId);
-
-            showMessage(
-              el.dataMessage,
-              'Subject deleted successfully.',
-              true
-            );
-
-          }catch(error){
-
-            showMessage(
-              el.dataMessage,
-              error.message,
-              false
-            );
-
-            button.disabled = false;
+          if(selectedSubjectId === id){
+            selectedSubjectId = null;
           }
-        }
 
+          cancelSubjectEdit();
+
+          await fetchCatalog();
+
+          selectManagerSubject(selectedSubjectId);
+
+          showMessage(
+            el.dataMessage,
+            'Subject deleted successfully.',
+            true
+          );
+
+        }catch(error){
+          showMessage(el.dataMessage, error.message, false);
+
+          button.disabled = false;
+        }
       }
-    );
+    });
   }
 
 
@@ -1024,112 +913,78 @@
      ================================================================ */
 
   if(el.subjectForm){
+    el.subjectForm.addEventListener('submit', async function(event){
+      event.preventDefault();
 
-    el.subjectForm.addEventListener(
-      'submit',
-      async function(event){
+      const name = el.subjectInput.value.trim();
 
-        event.preventDefault();
+      if(!name){
+        showMessage(el.dataMessage, 'Enter a subject name.', false);
 
-        const name = el.subjectInput.value.trim();
-
-        if(!name){
-
-          showMessage(
-            el.dataMessage,
-            'Enter a subject name.',
-            false
-          );
-
-          return;
-        }
-
-        setFormLoading(
-          el.subjectSave,
-          true,
-          editingSubjectId
-            ? 'Saving...'
-            : 'Adding...'
-        );
-
-        try{
-
-          if(editingSubjectId){
-
-            const id = editingSubjectId;
-
-            await apiRequest(
-              '/api/subjects/' + escapeId(id),
-              {
-                method: 'PATCH',
-
-                body: {
-                  name: name
-                }
-              }
-            );
-
-            cancelSubjectEdit();
-
-            await fetchCatalog();
-
-            selectManagerSubject(id);
-
-            showMessage(
-              el.dataMessage,
-              'Subject updated successfully.',
-              true
-            );
-
-          }else{
-
-            await apiRequest(
-              '/api/subjects',
-              {
-                method: 'POST',
-
-                body: {
-                  name: name
-                }
-              }
-            );
-
-            el.subjectInput.value = '';
-
-            await fetchCatalog();
-
-            showMessage(
-              el.dataMessage,
-              'Subject added successfully.',
-              true
-            );
-          }
-
-        }catch(error){
-
-          showMessage(
-            el.dataMessage,
-            error.message,
-            false
-          );
-
-        }finally{
-
-          setFormLoading(
-            el.subjectSave,
-            false
-          );
-
-          if(el.subjectSave){
-            el.subjectSave.textContent =
-              editingSubjectId
-                ? 'Save Changes'
-                : 'Add Subject';
-          }
-        }
-
+        return;
       }
-    );
+
+      setFormLoading(
+        el.subjectSave,
+        true,
+        editingSubjectId ? 'Saving...' : 'Adding...'
+      );
+
+      try{
+        if(editingSubjectId){
+          const id = editingSubjectId;
+
+          await apiRequest(
+            '/api/subjects/' + escapeId(id),
+            {
+              method: 'PATCH',
+              body: { name: name }
+            }
+          );
+
+          cancelSubjectEdit();
+
+          await fetchCatalog();
+
+          selectManagerSubject(id);
+
+          showMessage(
+            el.dataMessage,
+            'Subject updated successfully.',
+            true
+          );
+
+        }else{
+          await apiRequest(
+            '/api/subjects',
+            {
+              method: 'POST',
+              body: { name: name }
+            }
+          );
+
+          el.subjectInput.value = '';
+
+          await fetchCatalog();
+
+          showMessage(
+            el.dataMessage,
+            'Subject added successfully.',
+            true
+          );
+        }
+
+      }catch(error){
+        showMessage(el.dataMessage, error.message, false);
+      }finally{
+        setFormLoading(el.subjectSave, false);
+
+        if(el.subjectSave){
+          el.subjectSave.textContent =
+            editingSubjectId ? 'Save Changes' : 'Add Subject';
+        }
+      }
+    });
   }
 
 
@@ -1151,10 +1006,7 @@
 
 
   if(el.subjectCancel){
-    el.subjectCancel.addEventListener(
-      'click',
-      cancelSubjectEdit
-    );
+    el.subjectCancel.addEventListener('click', cancelSubjectEdit);
   }
 
 
@@ -1163,105 +1015,82 @@
      ================================================================ */
 
   if(el.subtopicList){
+    el.subtopicList.addEventListener('click', async function(event){
+      const button = event.target.closest('button[data-action]');
 
-    el.subtopicList.addEventListener(
-      'click',
-      async function(event){
+      if(!button) return;
 
-        const button = event.target.closest(
-          'button[data-action]'
+      const id = button.dataset.id;
+      const action = button.dataset.action;
+
+      const subject = findSubject(selectedSubjectId);
+
+      if(!subject) return;
+
+      const topic = subtopicEntries(subject).find(function(item){
+        return item.id === id;
+      });
+
+      if(!topic) return;
+
+
+      /* EDIT SUBTOPIC */
+
+      if(action === 'edit-subtopic'){
+        editingSubtopicId = id;
+
+        el.subtopicInput.value = topic.name;
+
+        el.subtopicSave.textContent = 'Save Changes';
+        el.subtopicCancel.hidden = false;
+
+        el.subtopicInput.focus();
+
+        return;
+      }
+
+
+      /* DELETE SUBTOPIC */
+
+      if(action === 'delete-subtopic'){
+        const confirmed = global.confirm(
+          'Delete subtopic "' + topic.name + '"?'
         );
 
-        if(!button) return;
+        if(!confirmed) return;
 
-        const id = button.dataset.id;
-        const action = button.dataset.action;
+        button.disabled = true;
 
-        const subject = findSubject(selectedSubjectId);
+        const subjectId = selectedSubjectId;
 
-        if(!subject) return;
-
-        const topic = subtopicEntries(subject).find(
-          function(item){
-            return item.id === id;
-          }
-        );
-
-        if(!topic) return;
-
-
-        /* EDIT SUBTOPIC */
-
-        if(action === 'edit-subtopic'){
-
-          editingSubtopicId = id;
-
-          el.subtopicInput.value = topic.name;
-
-          el.subtopicSave.textContent = 'Save Changes';
-
-          el.subtopicCancel.hidden = false;
-
-          el.subtopicInput.focus();
-
-          return;
-        }
-
-
-        /* DELETE SUBTOPIC */
-
-        if(action === 'delete-subtopic'){
-
-          const confirmed = global.confirm(
-            'Delete subtopic "' +
-            topic.name +
-            '"?'
+        try{
+          await apiRequest(
+            '/api/subjects/' +
+            escapeId(subjectId) +
+            '/subtopics/' +
+            escapeId(id),
+            { method: 'DELETE' }
           );
 
-          if(!confirmed) return;
+          cancelSubtopicEdit();
 
-          button.disabled = true;
+          await fetchCatalog();
 
-          const subjectId = selectedSubjectId;
+          selectManagerSubject(subjectId);
 
-          try{
+          showMessage(
+            el.dataMessage,
+            'Subtopic deleted successfully.',
+            true
+          );
 
-            await apiRequest(
-              '/api/subjects/' +
-              escapeId(subjectId) +
-              '/subtopics/' +
-              escapeId(id),
-              {
-                method: 'DELETE'
-              }
-            );
+        }catch(error){
+          showMessage(el.dataMessage, error.message, false);
 
-            cancelSubtopicEdit();
-
-            await fetchCatalog();
-
-            selectManagerSubject(subjectId);
-
-            showMessage(
-              el.dataMessage,
-              'Subtopic deleted successfully.',
-              true
-            );
-
-          }catch(error){
-
-            showMessage(
-              el.dataMessage,
-              error.message,
-              false
-            );
-
-            button.disabled = false;
-          }
+          button.disabled = false;
         }
-
       }
-    );
+    });
   }
 
 
@@ -1270,132 +1099,93 @@
      ================================================================ */
 
   if(el.subtopicForm){
+    el.subtopicForm.addEventListener('submit', async function(event){
+      event.preventDefault();
 
-    el.subtopicForm.addEventListener(
-      'submit',
-      async function(event){
+      if(!selectedSubjectId){
+        showMessage(el.dataMessage, 'Select a subject first.', false);
 
-        event.preventDefault();
-
-        if(!selectedSubjectId){
-
-          showMessage(
-            el.dataMessage,
-            'Select a subject first.',
-            false
-          );
-
-          return;
-        }
-
-        const name = el.subtopicInput.value.trim();
-
-        if(!name){
-
-          showMessage(
-            el.dataMessage,
-            'Enter a subtopic name.',
-            false
-          );
-
-          return;
-        }
-
-        const subjectId = selectedSubjectId;
-
-        setFormLoading(
-          el.subtopicSave,
-          true,
-          editingSubtopicId
-            ? 'Saving...'
-            : 'Adding...'
-        );
-
-        try{
-
-          if(editingSubtopicId){
-
-            const id = editingSubtopicId;
-
-            await apiRequest(
-              '/api/subjects/' +
-              escapeId(subjectId) +
-              '/subtopics/' +
-              escapeId(id),
-              {
-                method: 'PATCH',
-
-                body: {
-                  name: name
-                }
-              }
-            );
-
-            cancelSubtopicEdit();
-
-            await fetchCatalog();
-
-            selectManagerSubject(subjectId);
-
-            showMessage(
-              el.dataMessage,
-              'Subtopic updated successfully.',
-              true
-            );
-
-          }else{
-
-            await apiRequest(
-              '/api/subjects/' +
-              escapeId(subjectId) +
-              '/subtopics',
-              {
-                method: 'POST',
-
-                body: {
-                  name: name
-                }
-              }
-            );
-
-            el.subtopicInput.value = '';
-
-            await fetchCatalog();
-
-            selectManagerSubject(subjectId);
-
-            showMessage(
-              el.dataMessage,
-              'Subtopic added successfully.',
-              true
-            );
-          }
-
-        }catch(error){
-
-          showMessage(
-            el.dataMessage,
-            error.message,
-            false
-          );
-
-        }finally{
-
-          setFormLoading(
-            el.subtopicSave,
-            false
-          );
-
-          if(el.subtopicSave){
-            el.subtopicSave.textContent =
-              editingSubtopicId
-                ? 'Save Changes'
-                : 'Add Subtopic';
-          }
-        }
-
+        return;
       }
-    );
+
+      const name = el.subtopicInput.value.trim();
+
+      if(!name){
+        showMessage(el.dataMessage, 'Enter a subtopic name.', false);
+
+        return;
+      }
+
+      const subjectId = selectedSubjectId;
+
+      setFormLoading(
+        el.subtopicSave,
+        true,
+        editingSubtopicId ? 'Saving...' : 'Adding...'
+      );
+
+      try{
+        if(editingSubtopicId){
+          const id = editingSubtopicId;
+
+          await apiRequest(
+            '/api/subjects/' +
+            escapeId(subjectId) +
+            '/subtopics/' +
+            escapeId(id),
+            {
+              method: 'PATCH',
+              body: { name: name }
+            }
+          );
+
+          cancelSubtopicEdit();
+
+          await fetchCatalog();
+
+          selectManagerSubject(subjectId);
+
+          showMessage(
+            el.dataMessage,
+            'Subtopic updated successfully.',
+            true
+          );
+
+        }else{
+          await apiRequest(
+            '/api/subjects/' +
+            escapeId(subjectId) +
+            '/subtopics',
+            {
+              method: 'POST',
+              body: { name: name }
+            }
+          );
+
+          el.subtopicInput.value = '';
+
+          await fetchCatalog();
+
+          selectManagerSubject(subjectId);
+
+          showMessage(
+            el.dataMessage,
+            'Subtopic added successfully.',
+            true
+          );
+        }
+
+      }catch(error){
+        showMessage(el.dataMessage, error.message, false);
+      }finally{
+        setFormLoading(el.subtopicSave, false);
+
+        if(el.subtopicSave){
+          el.subtopicSave.textContent =
+            editingSubtopicId ? 'Save Changes' : 'Add Subtopic';
+        }
+      }
+    });
   }
 
 
@@ -1417,10 +1207,7 @@
 
 
   if(el.subtopicCancel){
-    el.subtopicCancel.addEventListener(
-      'click',
-      cancelSubtopicEdit
-    );
+    el.subtopicCancel.addEventListener('click', cancelSubtopicEdit);
   }
 
 
@@ -1429,39 +1216,27 @@
      ================================================================ */
 
   async function unlock(email, password){
-
     clearMessage(el.authMessage);
 
     if(!email || !password){
-
-      throw new Error(
-        'Enter your admin email and password.'
-      );
+      throw new Error('Enter your admin email and password.');
     }
 
     const result = await apiRequest(
       '/api/auth/login',
       {
         method: 'POST',
-
-        body: {
-          email: email,
-          password: password
-        }
+        body: { email: email, password: password }
       }
     );
 
     if(!result.sessionToken){
-
-      throw new Error(
-        'The server did not return a valid session.'
-      );
+      throw new Error('The server did not return a valid session.');
     }
 
     sessionToken = result.sessionToken;
 
     try{
-
       /*
        * Both catalog and settings must load
        * before the dashboard is opened.
@@ -1473,7 +1248,6 @@
       ]);
 
     }catch(error){
-
       sessionToken = null;
 
       applyQrUrl('');
@@ -1485,32 +1259,24 @@
     /* SESSION EXPIRATION */
 
     if(sessionTimer){
-      clearTimeout(sessionTimer);
+      global.clearTimeout(sessionTimer);
       sessionTimer = null;
     }
 
     const expiresIn = Math.max(
       1,
-      Math.min(
-        Number(result.expiresIn || 3600),
-        3600
-      )
+      Math.min(Number(result.expiresIn || 3600), 3600)
     );
 
-    sessionTimer = global.setTimeout(
-      function(){
+    sessionTimer = global.setTimeout(function(){
+      lockSettings();
 
-        lockSettings();
-
-        showMessage(
-          el.authMessage,
-          'Session expired. Please sign in again.',
-          false
-        );
-
-      },
-      expiresIn * 1000
-    );
+      showMessage(
+        el.authMessage,
+        'Session expired. Please sign in again.',
+        false
+      );
+    }, expiresIn * 1000);
 
 
     /* OPEN DASHBOARD */
@@ -1540,7 +1306,6 @@
      ================================================================ */
 
   function lockSettings(){
-
     sessionToken = null;
 
     if(sessionTimer){
@@ -1588,7 +1353,6 @@
      ================================================================ */
 
   global.PKSettings = Object.freeze({
-
     unlock: unlock,
 
     lock: lockSettings,
@@ -1604,7 +1368,6 @@
     isUnlocked: function(){
       return Boolean(sessionToken);
     }
-
   });
 
 
