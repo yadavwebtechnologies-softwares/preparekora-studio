@@ -15,7 +15,9 @@
 
 <body>
 
-  <!-- HEADER -->
+  <!-- ============================================================
+       HEADER
+       ============================================================ -->
 
   <header class="app-header" id="header">
     <div class="header-inner">
@@ -59,13 +61,14 @@
         >
           Settings
         </button>
-<button
-  class="tab"
-  id="nav-logout-btn"
-  type="button"
->
-  Logout
-</button>
+
+        <button
+          class="tab"
+          id="nav-logout-btn"
+          type="button"
+        >
+          Logout
+        </button>
 
       </nav>
 
@@ -73,11 +76,15 @@
   </header>
 
 
-  <!-- MAIN CONTENT -->
+  <!-- ============================================================
+       MAIN CONTENT
+       ============================================================ -->
 
   <main class="main-content">
 
-    <!-- HOME PAGE -->
+    <!-- ==========================================================
+         HOME PAGE
+         ========================================================== -->
 
     <section id="home-page" class="page-view active">
 
@@ -133,7 +140,9 @@
     </section>
 
 
-    <!-- WORKSPACE ACCESS PAGE -->
+    <!-- ==========================================================
+         WORKSPACE ACCESS PAGE
+         ========================================================== -->
 
     <section id="workspace-page" class="page-view" hidden>
 
@@ -353,12 +362,16 @@
     </section>
 
 
-    <!-- STUDIO DASHBOARD -->
+    <!-- ==========================================================
+         STUDIO DASHBOARD
+         ========================================================== -->
 
     <section id="studio-dashboard" class="page-view" hidden>
 
 
-      <!-- CREATE FILE -->
+      <!-- ========================================================
+           CREATE FILE
+           ======================================================== -->
 
       <section id="tool-paper" class="tool-section active">
 
@@ -552,6 +565,7 @@
 
           </div>
 
+
           <!-- GENERATED PDF SUMMARY -->
 
           <div
@@ -614,7 +628,9 @@
       </section>
 
 
-      <!-- SETTINGS -->
+      <!-- ========================================================
+           SETTINGS
+           ======================================================== -->
 
       <section id="tool-settings" class="tool-section">
 
@@ -1121,7 +1137,9 @@
   </main>
 
 
-  <!-- FOOTER -->
+  <!-- ============================================================
+       FOOTER
+       ============================================================ -->
 
   <footer class="app-footer">
 
@@ -1133,7 +1151,10 @@
   </footer>
 
 
-  <!-- SCRIPTS -->
+  <!-- ============================================================
+       SCRIPTS — load order matters:
+       state → mcq (needs PKState) → app (needs PKState) → studio (needs PKApp)
+       ============================================================ -->
 
   <script src="state.js"></script>
   <script src="mcq.js"></script>
