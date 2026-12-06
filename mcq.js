@@ -494,6 +494,87 @@
   const FONTFAM_STORAGE_KEY = 'pk.pdfFontFamilies';
   const FONTFILES_STORAGE_KEY = 'pk.pdfUploadedFonts';
 
+  /* ---- IndexedDB for font files (unlimited-ish quota) ---- */
+
+  const FONT_DB_NAME = 'pk_font_db_v1';
+  const FONT_DB_STORE = 'fonts';
+
+  let fontDBPromise = null;
+
+  function getFontDB(){
+    if(fontDBPromise) return fontDBPromise;
+
+    fontDBPromise = new Promise(function(resolve, reject){
+      if(!window.indexedDB){
+        fontDBPromise = null;
+        return reject(new Error('IndexedDB unavailable'));
+      }
+
+      const req = indexedDB.open(FONT_DB_NAME, 1);
+
+      req.onupgradeneeded = function(e){
+        const db = e.target.result;
+
+        if(!db.objectStoreNames.contains(FONT_DB_STORE)){
+          db.createObjectStore(FONT_DB_STORE, { keyPath: 'id' });
+        }
+      };
+
+      req.onsuccess = function(e){ resolve(e.target.result); };
+
+      req.onerror = function(e){
+        fontDBPromise = null;
+        reject(e.target.error || new Error('IndexedDB open failed'));
+      };
+    });
+
+    return fontDBPromise;
+  }
+
+  async function dbGetAllFonts(){
+    try{
+      const db = await getFontDB();
+
+      return await new Promise(function(resolve, reject){
+        const tx = db.transaction(FONT_DB_STORE, 'readonly');
+        const req = tx.objectStore(FONT_DB_STORE).getAll();
+
+        req.onsuccess = function(){ resolve(req.result || []); };
+        req.onerror = function(){ reject(req.error); };
+      });
+    }catch(e){
+      return [];
+    }
+  }
+
+  async function dbPutFont(record){
+    const db = await getFontDB();
+
+    return await new Promise(function(resolve, reject){
+      const tx = db.transaction(FONT_DB_STORE, 'readwrite');
+
+      tx.objectStore(FONT_DB_STORE).put(record);
+
+      tx.oncomplete = function(){ resolve(); };
+      tx.onerror = function(){ reject(tx.error); };
+    });
+  }
+
+  async function dbDeleteFont(id){
+    try{
+      const db = await getFontDB();
+
+      await new Promise(function(resolve, reject){
+        const tx = db.transaction(FONT_DB_STORE, 'readwrite');
+
+        tx.objectStore(FONT_DB_STORE).delete(id);
+
+        tx.oncomplete = function(){ resolve(); };
+        tx.onerror = function(){ reject(tx.error); };
+      });
+    }catch(e){}
+  }
+
   const FONTFAM_DEFAULTS = {
     question: 'times',
     option: 'times',
@@ -522,28 +603,12 @@
   let fontFamilies = Object.assign({}, FONTFAM_DEFAULTS);
   const loadedGoogleFonts = {};
 
-  function loadUploadedFontsFromStorage(){
-    uploadedFonts = [];
-
-    try{
-      const raw = localStorage.getItem(FONTFILES_STORAGE_KEY);
-
-      if(raw){
-        const arr = JSON.parse(raw);
-
-        if(Array.isArray(arr)){
-          uploadedFonts = arr.filter(function(f){
-            return f && f.id && f.dataUrl && f.family;
-          });
-        }
-      }
-    }catch(e){}
-
-    uploadedFonts.forEach(registerUploadedFontFace);
-  }
-
   function registerUploadedFontFace(font){
-    if(!font || !font.family || !font.dataUrl) return;
+    if(!font || !font.family) return;
+
+    const url = font.url || font.dataUrl;
+
+    if(!url) return;
 
     const styleId = 'pk-uploaded-font-' + font.id;
 
@@ -553,7 +618,7 @@
     style.id = styleId;
     style.textContent =
       '@font-face{font-family:"' + font.family + '";' +
-      'src:url("' + font.dataUrl + '");' +
+      'src:url("' + url + '");' +
       'font-display:swap;}';
 
     document.head.appendChild(style);
@@ -563,6 +628,107 @@
         document.fonts.load('12px "' + font.family + '"').catch(function(){});
       }
     }catch(e){}
+  }
+
+  async function migrateOldFontStorage(){
+    let raw = null;
+
+    try{
+      raw = localStorage.getItem(FONTFILES_STORAGE_KEY);
+    }catch(e){
+      return;
+    }
+
+    if(!raw) return;
+
+    let arr = null;
+
+    try{
+      arr = JSON.parse(raw);
+    }catch(e){
+      try{ localStorage.removeItem(FONTFILES_STORAGE_KEY); }catch(e2){}
+      return;
+    }
+
+    if(!Array.isArray(arr) || !arr.length){
+      try{ localStorage.removeItem(FONTFILES_STORAGE_KEY); }catch(e){}
+      return;
+    }
+
+    const existing = await dbGetAllFonts();
+    const existingIds = {};
+
+    existing.forEach(function(e){ existingIds[e.id] = true; });
+
+    for(let i = 0; i < arr.length; i++){
+      const f = arr[i];
+
+      if(!f || !f.id || !f.family || !f.dataUrl) continue;
+      if(existingIds[f.id]) continue;
+
+      try{
+        const resp = await fetch(f.dataUrl);
+
+        if(!resp.ok) continue;
+
+        const blob = await resp.blob();
+
+        await dbPutFont({
+          id: f.id,
+          family: f.family,
+          label: f.label || f.family,
+          blob: blob,
+          createdAt: Date.now()
+        });
+      }catch(e){}
+    }
+
+    try{ localStorage.removeItem(FONTFILES_STORAGE_KEY); }catch(e){}
+  }
+
+  async function loadUploadedFontsFromStorage(){
+    uploadedFonts = [];
+
+    await migrateOldFontStorage();
+
+    const records = await dbGetAllFonts();
+
+    for(let i = 0; i < records.length; i++){
+      const rec = records[i];
+
+      if(!rec || !rec.id || !rec.family || !rec.blob) continue;
+
+      let url;
+
+      try{
+        url = URL.createObjectURL(rec.blob);
+      }catch(e){
+        continue;
+      }
+
+      const entry = {
+        id: rec.id,
+        family: rec.family,
+        label: rec.label || rec.family,
+        url: url,
+        blob: rec.blob
+      };
+
+      uploadedFonts.push(entry);
+      registerUploadedFontFace(entry);
+    }
+  }
+
+  const objectUrlMap = {};
+
+  function revokeFontObjectUrl(id){
+    const entry = uploadedFonts.find(function(f){ return f.id === id; });
+
+    const url = entry && entry.url;
+
+    if(url && url.indexOf('blob:') === 0){
+      try{ URL.revokeObjectURL(url); }catch(e){}
+    }
   }
 
   function loadGoogleFont(fontId){
@@ -677,18 +843,7 @@
   }
 
   function saveUploadedFontsToStorage(){
-    try{
-      const serialized = uploadedFonts.map(function(f){
-        return {
-          id: f.id,
-          family: f.family,
-          label: f.label,
-          dataUrl: f.dataUrl
-        };
-      });
-
-      localStorage.setItem(FONTFILES_STORAGE_KEY, JSON.stringify(serialized));
-    }catch(e){}
+    /* No-op — font files are persisted in IndexedDB. Kept for API compatibility. */
   }
 
   async function addUploadedFont(file){
@@ -700,17 +855,14 @@
       throw new Error('Unsupported file type. Use TTF, OTF, WOFF or WOFF2.');
     }
 
-    const dataUrl = await new Promise(function(resolve, reject){
-      const reader = new FileReader();
+    if(file.size > 20 * 1024 * 1024){
+      throw new Error('Font file too large (max 20 MB).');
+    }
 
-      reader.onload = function(){ resolve(String(reader.result || '')); };
-      reader.onerror = function(){ reject(new Error('Could not read font file.')); };
+    const buffer = await file.arrayBuffer();
 
-      reader.readAsDataURL(file);
-    });
-
-    if(!dataUrl || dataUrl.indexOf('data:') !== 0){
-      throw new Error('Invalid font file.');
+    if(!buffer || !buffer.byteLength){
+      throw new Error('Could not read font file.');
     }
 
     const baseName = file.name
@@ -723,17 +875,42 @@
 
     const family = 'PKCustom_' + id;
 
+    const blob = new Blob([buffer], {
+      type: file.type || 'font/ttf'
+    });
+
+    try{
+      await dbPutFont({
+        id: id,
+        family: family,
+        label: baseName,
+        blob: blob,
+        createdAt: Date.now()
+      });
+    }catch(e){
+      throw new Error(
+        'Could not save font: ' + (e && e.message ? e.message : 'storage error')
+      );
+    }
+
+    let url;
+
+    try{
+      url = URL.createObjectURL(blob);
+    }catch(e){
+      throw new Error('Could not create font URL.');
+    }
+
     const entry = {
       id: id,
       family: family,
       label: baseName,
-      dataUrl: dataUrl
+      url: url,
+      blob: blob
     };
 
     uploadedFonts.push(entry);
-
     registerUploadedFontFace(entry);
-    saveUploadedFontsToStorage();
 
     try{
       if(document.fonts && typeof document.fonts.load === 'function'){
@@ -745,17 +922,19 @@
   }
 
   function removeUploadedFont(id){
+    revokeFontObjectUrl(id);
+
     uploadedFonts = uploadedFonts.filter(function(f){
       return f.id !== id;
     });
-
-    saveUploadedFontsToStorage();
 
     const styleEl = document.getElementById('pk-uploaded-font-' + id);
 
     if(styleEl && styleEl.parentNode){
       styleEl.parentNode.removeChild(styleEl);
     }
+
+    dbDeleteFont(id).catch(function(){});
   }
 
 
@@ -1812,8 +1991,6 @@
     /* ================= FONT FAMILY SETTINGS ================= */
 
     function initFontFamilySettings(){
-      loadUploadedFontsFromStorage();
-
       const selectMap = {
         question: 'pdf-font-question',
         option: 'pdf-font-option',
@@ -1823,7 +2000,19 @@
       };
 
       function rebuildSelects(){
-        const options = getAllFontOptions();
+        let options = [];
+
+        try{
+          options = getAllFontOptions();
+        }catch(e){
+          console.warn('[PKMCQ] Could not list fonts:', e);
+        }
+
+        if(!options || !options.length){
+          options = BUILTIN_FONTS.map(function(f){
+            return { id: f.id, label: f.label, custom: false };
+          });
+        }
 
         Object.keys(selectMap).forEach(function(k){
           const sel = document.getElementById(selectMap[k]);
@@ -1896,6 +2085,7 @@
         });
       }
 
+      /* Populate immediately from built-ins so the UI is never empty */
       rebuildSelects();
 
       const fam = getFontFamilies();
@@ -1907,6 +2097,21 @@
       });
 
       renderUploadedList();
+
+      /* Then async-load uploaded fonts from IndexedDB */
+      loadUploadedFontsFromStorage().then(function(){
+        rebuildSelects();
+
+        Object.keys(selectMap).forEach(function(k){
+          const sel = document.getElementById(selectMap[k]);
+
+          if(sel) sel.value = getFontFamilies()[k];
+        });
+
+        renderUploadedList();
+      }).catch(function(err){
+        console.warn('[PKMCQ] Font load failed:', err);
+      });
 
       Object.keys(selectMap).forEach(function(k){
         const sel = document.getElementById(selectMap[k]);
