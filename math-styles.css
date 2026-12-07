@@ -101,6 +101,11 @@
   margin-bottom: -80mm;
   box-shadow: 0 4px 18px rgba(0,0,0,.14);
   flex-shrink: 0;
+  background: #fff;
+}
+
+.math-preview-canvas .math-q-cell.empty-cell {
+  border: none;
 }
 
 @media (max-width: 760px) {
