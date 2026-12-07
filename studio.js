@@ -91,6 +91,17 @@
       return false;
     }
     sessionToken = s.token;
+
+    /* Reload catalog + settings so subject dropdown is populated on refresh */
+    Promise.all([
+      fetchCatalog().catch(function(e){
+        console.warn('[PK] catalog restore failed:', e && e.message ? e.message : e);
+      }),
+      fetchSettings().catch(function(e){
+        console.warn('[PK] settings restore failed:', e && e.message ? e.message : e);
+      })
+    ]);
+
     return true;
   }
 
@@ -102,6 +113,8 @@
   let editingSubtopicId = null;
 
   let savedQrUrl = '';
+
+     const CATALOG_CACHE_KEY = 'pk.catalogCache.v1';
 
 
   /* ================================================================
@@ -357,11 +370,37 @@
      ================================================================ */
 
   async function fetchCatalog(){
-    const result = await apiRequest('/api/catalog');
+    try{
+      const result = await apiRequest('/api/catalog');
 
-    catalog = {
-      subjects: result.subjects || {}
-    };
+      catalog = {
+        subjects: result.subjects || {}
+      };
+
+      try{
+        localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(catalog));
+      }catch(e){}
+
+    }catch(error){
+      let usedCache = false;
+
+      try{
+        const cached = localStorage.getItem(CATALOG_CACHE_KEY);
+        if(cached){
+          const parsed = JSON.parse(cached);
+          if(parsed && parsed.subjects){
+            catalog = parsed;
+            usedCache = true;
+          }
+        }
+      }catch(e){}
+
+      console.warn(
+        '[PK] Catalog fetch failed' +
+        (usedCache ? ' — using cache' : ''),
+        error && error.message ? error.message : error
+      );
+    }
 
     if(selectedSubjectId && !findSubject(selectedSubjectId)){
       selectedSubjectId = null;
