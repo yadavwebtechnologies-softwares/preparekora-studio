@@ -1282,6 +1282,53 @@
             </div>
 
 
+            <!-- PDF MATH TEXT SIZES -->
+
+            <div class="panel manager-card">
+
+              <div class="panel-heading">
+                <div>
+                  <h2>Math Text Sizes</h2>
+                  <p>Question cell math only. Options &amp; answer unaffected.</p>
+                </div>
+              </div>
+
+
+              <form id="pdf-mathsize-form">
+
+                <label class="form-field">
+                  <span>Math Formula (pt)</span>
+                  <input id="pdf-ms-math" type="number" min="6" max="24" step="0.5" value="12">
+                </label>
+
+                <label class="form-field">
+                  <span>Supporting Text (pt)</span>
+                  <input id="pdf-ms-text" type="number" min="6" max="24" step="0.5" value="11">
+                </label>
+
+                <label class="form-field">
+                  <span>Exponents (pt)</span>
+                  <input id="pdf-ms-exp" type="number" min="4" max="20" step="0.5" value="11">
+                </label>
+
+                <label class="form-field">
+                  <span>Subscripts (pt)</span>
+                  <input id="pdf-ms-sub" type="number" min="4" max="20" step="0.5" value="10">
+                </label>
+
+                <div class="form-actions">
+                  <button id="pdf-ms-reset" class="btn btn-secondary" type="button">
+                    Reset Math Sizes
+                  </button>
+                </div>
+
+                <p id="pdf-ms-message" class="message" role="status" aria-live="polite"></p>
+
+              </form>
+
+            </div>
+
+
             <!-- PDF MATH LAYOUT -->
 
             <div class="panel manager-card">
