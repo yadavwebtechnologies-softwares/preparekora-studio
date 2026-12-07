@@ -1282,6 +1282,36 @@
             </div>
 
 
+            <!-- PDF MATH LAYOUT -->
+
+            <div class="panel manager-card">
+
+              <div class="panel-heading">
+                <div>
+                  <h2>Math PDF Layout</h2>
+                  <p>Columns and questions per A4 page.</p>
+                </div>
+              </div>
+
+
+              <form id="pdf-layout-form">
+
+                <label class="form-field">
+                  <span>Layout</span>
+
+                  <select id="pdf-columns">
+                    <option value="2">2 Columns — 8 per page</option>
+                    <option value="1">1 Column — 5 per page</option>
+                  </select>
+                </label>
+
+                <p id="pdf-layout-message" class="message" role="status" aria-live="polite"></p>
+
+              </form>
+
+            </div>
+
+
             <p
               id="settings-data-message"
               class="message settings-data-message"
