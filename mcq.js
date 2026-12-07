@@ -16,7 +16,6 @@
       as = s.slice(i + 1).trim();
     } else {
       const m = en.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
-
       if(m){
         en = m[1].trim();
         as = m[2].trim();
@@ -28,10 +27,8 @@
 
   function emptyOptions(){
     return [
-      { en: '', as: '' },
-      { en: '', as: '' },
-      { en: '', as: '' },
-      { en: '', as: '' }
+      { en: '', as: '' }, { en: '', as: '' },
+      { en: '', as: '' }, { en: '', as: '' }
     ];
   }
 
@@ -43,41 +40,27 @@
 
     function parseLine(raw){
       if(isBi) return splitBi(raw);
-
       const s = String(raw == null ? '' : raw).trim();
-
-      return isEn
-        ? { en: s, as: '' }
-        : { en: '', as: s };
+      return isEn ? { en: s, as: '' } : { en: '', as: s };
     }
 
-    function hasAnyText(opt){
-      return !!(opt && (opt.en || opt.as));
-    }
+    function hasAnyText(opt){ return !!(opt && (opt.en || opt.as)); }
 
     const lines = String(text || '').split(/\r?\n/);
     const questions = [];
-
     let title = '';
     let cur = null;
 
     function flush(){
       if(!cur) return;
-
       const filled = cur.options.filter(hasAnyText).length;
-
-      if((cur.qEn || cur.qAs) && filled >= 2){
-        questions.push(cur);
-      }
-
+      if((cur.qEn || cur.qAs) && filled >= 2) questions.push(cur);
       cur = null;
     }
 
     for(let li = 0; li < lines.length; li++){
       const line = String(lines[li]).trim();
-
       if(!line) continue;
-
       let m;
 
       if((m = line.match(/^title\s*[:\-|]\s*(.+)$/i))){
@@ -89,63 +72,40 @@
       }
 
       if((m = line.match(/^q\s*\(\s*as\s*\)\s*[:\-|]\s*(.+)$/i))){
-        if(cur){
-          cur.qAs = String(m[1]).trim();
-        }
+        if(cur) cur.qAs = String(m[1]).trim();
         continue;
       }
 
       if((m = line.match(/^(?:q|question)\s*[:\-|]\s*(.+)$/i))){
         flush();
-
         const b = parseLine(m[1]);
-
-        cur = {
-          qEn: b.en,
-          qAs: b.as,
-          options: emptyOptions(),
-          answer: null
-        };
-
+        cur = { qEn: b.en, qAs: b.as, options: emptyOptions(), answer: null };
         continue;
       }
 
       if((m = line.match(/^(?:ans|answer|correct)\s*[:\-|]?\s*([A-Da-d])\b/i))){
-        if(cur){
-          cur.answer = m[1].toUpperCase();
-        }
+        if(cur) cur.answer = m[1].toUpperCase();
         continue;
       }
 
       if((m = line.match(/^([A-Da-d])\s*[)\.:]\s*(.+)$/))){
         if(!cur) continue;
-
         const idx = 'ABCD'.indexOf(m[1].toUpperCase());
-
         if(idx >= 0){
           const b = parseLine(m[2]);
-
-          cur.options[idx] = {
-            en: b.en,
-            as: b.as
-          };
+          cur.options[idx] = { en: b.en, as: b.as };
         }
-
         continue;
       }
     }
 
     flush();
-
-    return {
-      title: title,
-      questions: questions
-    };
+    return { title: title, questions: questions };
   }
 
 
   /* ================================================================
-     JYOTIRUPA FONT
+     FONTS
      ================================================================ */
 
   const JYOTIRUPA_FONT_URL = new URL(
@@ -169,29 +129,20 @@
   };
 
   const FONT_LIMITS = {
-    question: [6, 20],
-    option: [6, 20],
-    answer: [6, 20],
-    header: [6, 20],
-    footer: [6, 20]
+    question: [6, 20], option: [6, 20], answer: [6, 20],
+    header: [6, 20], footer: [6, 20]
   };
 
-  function clampNum(v, min, max){
-    return Math.min(Math.max(v, min), max);
-  }
+  function clampNum(v, min, max){ return Math.min(Math.max(v, min), max); }
 
   function getFontSizes(){
     const out = Object.assign({}, FONT_DEFAULTS);
-
     try{
       const raw = localStorage.getItem(FONT_STORAGE_KEY);
-
       if(raw){
         const parsed = JSON.parse(raw);
-
         Object.keys(FONT_DEFAULTS).forEach(function(k){
           const v = Number(parsed && parsed[k]);
-
           if(Number.isFinite(v)){
             const lim = FONT_LIMITS[k];
             out[k] = clampNum(v, lim[0], lim[1]);
@@ -199,15 +150,12 @@
         });
       }
     }catch(e){}
-
     return out;
   }
 
   function applyFontSizesToRoot(rootEl){
     if(!rootEl || !rootEl.style) return;
-
     const s = getFontSizes();
-
     rootEl.style.setProperty('--pk-fs-question', s.question + 'pt');
     rootEl.style.setProperty('--pk-fs-option', s.option + 'pt');
     rootEl.style.setProperty('--pk-fs-answer', s.answer + 'pt');
@@ -217,10 +165,7 @@
 
   function applyFontSizesToAllPdfRoots(){
     const roots = document.querySelectorAll('.pk-pdf-root');
-
-    for(let i = 0; i < roots.length; i++){
-      applyFontSizesToRoot(roots[i]);
-    }
+    for(let i = 0; i < roots.length; i++) applyFontSizesToRoot(roots[i]);
   }
 
   function applyFontSizesToDocument(){
@@ -229,34 +174,23 @@
 
   function setFontSizes(partial){
     const merged = getFontSizes();
-
     Object.keys(FONT_DEFAULTS).forEach(function(k){
       if(partial && partial[k] !== undefined){
         const v = Number(partial[k]);
-
         if(Number.isFinite(v)){
           const lim = FONT_LIMITS[k];
           merged[k] = clampNum(v, lim[0], lim[1]);
         }
       }
     });
-
-    try{
-      localStorage.setItem(FONT_STORAGE_KEY, JSON.stringify(merged));
-    }catch(e){}
-
+    try{ localStorage.setItem(FONT_STORAGE_KEY, JSON.stringify(merged)); }catch(e){}
     applyFontSizesToDocument();
-
     return merged;
   }
 
   function resetFontSizes(){
-    try{
-      localStorage.removeItem(FONT_STORAGE_KEY);
-    }catch(e){}
-
+    try{ localStorage.removeItem(FONT_STORAGE_KEY); }catch(e){}
     applyFontSizesToDocument();
-
     return Object.assign({}, FONT_DEFAULTS);
   }
 
@@ -289,40 +223,31 @@
 
   function normalizeHex(v){
     const s = String(v == null ? '' : v).trim();
-
     if(/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
     if(/^#[0-9a-fA-F]{3}$/.test(s)){
       return ('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toLowerCase();
     }
-
     return null;
   }
 
   function getTextColors(){
     const out = Object.assign({}, COLOR_DEFAULTS);
-
     try{
       const raw = localStorage.getItem(COLOR_STORAGE_KEY);
-
       if(raw){
         const parsed = JSON.parse(raw);
-
         Object.keys(COLOR_DEFAULTS).forEach(function(k){
           const hex = normalizeHex(parsed && parsed[k]);
-
           if(hex) out[k] = hex;
         });
       }
     }catch(e){}
-
     return out;
   }
 
   function applyColorsToRoot(rootEl){
     if(!rootEl || !rootEl.style) return;
-
     const c = getTextColors();
-
     Object.keys(c).forEach(function(k){
       rootEl.style.setProperty(COLOR_VAR_MAP[k], c[k]);
     });
@@ -334,49 +259,34 @@
 
   function setTextColors(partial){
     const merged = getTextColors();
-
     Object.keys(COLOR_DEFAULTS).forEach(function(k){
       if(partial && partial[k] !== undefined){
         const hex = normalizeHex(partial[k]);
-
         if(hex) merged[k] = hex;
       }
     });
-
-    try{
-      localStorage.setItem(COLOR_STORAGE_KEY, JSON.stringify(merged));
-    }catch(e){}
-
+    try{ localStorage.setItem(COLOR_STORAGE_KEY, JSON.stringify(merged)); }catch(e){}
     applyColorsToDocument();
-
     return merged;
   }
 
   function resetTextColors(){
-    try{
-      localStorage.removeItem(COLOR_STORAGE_KEY);
-    }catch(e){}
-
+    try{ localStorage.removeItem(COLOR_STORAGE_KEY); }catch(e){}
     applyColorsToDocument();
-
     return Object.assign({}, COLOR_DEFAULTS);
   }
 
 
   /* ================================================================
-     FONT FAMILY / MANAGEMENT
+     FONT FAMILY SETTINGS
      ================================================================ */
 
   const FONTFAM_STORAGE_KEY = 'pk.pdfFontFamilies';
   const FONTFILES_STORAGE_KEY = 'pk.pdfUploadedFonts';
-  const LAYOUT_STORAGE_KEY = 'pk.pdfColumns';
 
   const FONTFAM_DEFAULTS = {
-    question: 'times',
-    option: 'times',
-    answer: 'times',
-    header: 'arial',
-    footer: 'arial'
+    question: 'times', option: 'times', answer: 'times',
+    header: 'arial', footer: 'arial'
   };
 
   const BUILTIN_FONTS = [
@@ -396,18 +306,14 @@
   };
 
   let uploadedFonts = [];
-  let fontFamilies = Object.assign({}, FONTFAM_DEFAULTS);
   const loadedGoogleFonts = {};
 
   function loadUploadedFontsFromStorage(){
     uploadedFonts = [];
-
     try{
       const raw = localStorage.getItem(FONTFILES_STORAGE_KEY);
-
       if(raw){
         const arr = JSON.parse(raw);
-
         if(Array.isArray(arr)){
           uploadedFonts = arr.filter(function(f){
             return f && f.id && f.dataUrl && f.family;
@@ -415,26 +321,18 @@
         }
       }
     }catch(e){}
-
     uploadedFonts.forEach(registerUploadedFontFace);
   }
 
   function registerUploadedFontFace(font){
     if(!font || !font.family || !font.dataUrl) return;
-
     const styleId = 'pk-uploaded-font-' + font.id;
-
     if(document.getElementById(styleId)) return;
-
     const style = document.createElement('style');
     style.id = styleId;
-    style.textContent =
-      '@font-face{font-family:"' + font.family + '";' +
-      'src:url("' + font.dataUrl + '");' +
-      'font-display:swap;}';
-
+    style.textContent = '@font-face{font-family:"' + font.family + '";' +
+      'src:url("' + font.dataUrl + '");font-display:swap;}';
     document.head.appendChild(style);
-
     try{
       if(document.fonts && typeof document.fonts.load === 'function'){
         document.fonts.load('12px "' + font.family + '"').catch(function(){});
@@ -444,36 +342,26 @@
 
   function loadGoogleFont(fontId){
     if(loadedGoogleFonts[fontId]) return;
-
     const def = BUILTIN_FONTS.find(function(f){ return f.id === fontId; });
-
     if(!def || !def.google) return;
-
     loadedGoogleFonts[fontId] = true;
-
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = 'https://fonts.googleapis.com/css2?family=' +
       encodeURIComponent(def.label.split(' ')[0]) +
       ':wght@400;600;700&display=swap';
-
     document.head.appendChild(link);
   }
 
   function getFontFamilyStack(id){
     if(!id) return BUILTIN_FONTS[1].stack;
-
     const built = BUILTIN_FONTS.find(function(f){ return f.id === id; });
-
     if(built){
       if(built.google) loadGoogleFont(built.id);
       return built.stack;
     }
-
     const up = uploadedFonts.find(function(f){ return f.id === id; });
-
     if(up) return '"' + up.family + '", "Jyotirupa", sans-serif';
-
     return BUILTIN_FONTS[1].stack;
   }
 
@@ -481,39 +369,30 @@
     const out = BUILTIN_FONTS.map(function(f){
       return { id: f.id, label: f.label, custom: false };
     });
-
     uploadedFonts.forEach(function(f){
       out.push({ id: f.id, label: f.label + ' (Custom)', custom: true });
     });
-
     return out;
   }
 
   function getFontFamilies(){
     const out = Object.assign({}, FONTFAM_DEFAULTS);
-
     try{
       const raw = localStorage.getItem(FONTFAM_STORAGE_KEY);
-
       if(raw){
         const parsed = JSON.parse(raw);
-
         Object.keys(FONTFAM_DEFAULTS).forEach(function(k){
           const id = parsed && parsed[k];
-
           if(typeof id === 'string' && id) out[k] = id;
         });
       }
     }catch(e){}
-
     return out;
   }
 
   function applyFontFamiliesToRoot(rootEl){
     if(!rootEl || !rootEl.style) return;
-
     const f = getFontFamilies();
-
     Object.keys(f).forEach(function(k){
       rootEl.style.setProperty(FONTFAM_VAR_MAP[k], getFontFamilyStack(f[k]));
     });
@@ -525,147 +404,157 @@
 
   function setFontFamilies(partial){
     const merged = getFontFamilies();
-
     Object.keys(FONTFAM_DEFAULTS).forEach(function(k){
       if(partial && partial[k] !== undefined){
         const id = String(partial[k] || '');
-
         if(id) merged[k] = id;
       }
     });
-
-    try{
-      localStorage.setItem(FONTFAM_STORAGE_KEY, JSON.stringify(merged));
-    }catch(e){}
-
+    try{ localStorage.setItem(FONTFAM_STORAGE_KEY, JSON.stringify(merged)); }catch(e){}
     applyFontFamiliesToDocument();
-
     return merged;
   }
 
   function resetFontFamilies(){
-    try{
-      localStorage.removeItem(FONTFAM_STORAGE_KEY);
-    }catch(e){}
-
+    try{ localStorage.removeItem(FONTFAM_STORAGE_KEY); }catch(e){}
     applyFontFamiliesToDocument();
-
     return Object.assign({}, FONTFAM_DEFAULTS);
-  }
-
-
-  /* ================================================================
-     PDF LAYOUT (1-col / 2-col for Math module)
-     ================================================================ */
-
-  function getPdfColumns(){
-    try{
-      const v = parseInt(localStorage.getItem(LAYOUT_STORAGE_KEY), 10);
-      if(v === 1 || v === 2) return v;
-    }catch(e){}
-
-    return 2;
-  }
-
-  function setPdfColumns(n){
-    const v = (Number(n) === 1) ? 1 : 2;
-
-    try{ localStorage.setItem(LAYOUT_STORAGE_KEY, String(v)); }catch(e){}
-
-    try{
-      global.dispatchEvent(
-        new CustomEvent('pk:layoutchanged', { detail: { columns: v } })
-      );
-    }catch(e){}
-
-    return v;
   }
 
   function saveUploadedFontsToStorage(){
     try{
       const serialized = uploadedFonts.map(function(f){
-        return {
-          id: f.id,
-          family: f.family,
-          label: f.label,
-          dataUrl: f.dataUrl
-        };
+        return { id: f.id, family: f.family, label: f.label, dataUrl: f.dataUrl };
       });
-
       localStorage.setItem(FONTFILES_STORAGE_KEY, JSON.stringify(serialized));
     }catch(e){}
   }
 
   async function addUploadedFont(file){
     if(!file) throw new Error('No file selected.');
-
     const name = String(file.name || '').toLowerCase();
-
-    if(!/\.(ttf|otf|woff2?|TTF|OTF|WOFF2?)$/i.test(name)){
+    if(!/\.(ttf|otf|woff2?)$/i.test(name)){
       throw new Error('Unsupported file type. Use TTF, OTF, WOFF or WOFF2.');
     }
-
     const dataUrl = await new Promise(function(resolve, reject){
       const reader = new FileReader();
-
       reader.onload = function(){ resolve(String(reader.result || '')); };
       reader.onerror = function(){ reject(new Error('Could not read font file.')); };
-
       reader.readAsDataURL(file);
     });
-
-    if(!dataUrl || dataUrl.indexOf('data:') !== 0){
-      throw new Error('Invalid font file.');
-    }
-
-    const baseName = file.name
-      .replace(/\.[^.]+$/, '')
-      .replace(/[^A-Za-z0-9 _-]+/g, '')
-      .trim() || 'CustomFont';
-
-    const id = 'custom_' + Date.now().toString(36) +
-      '_' + Math.random().toString(36).slice(2, 7);
-
+    if(!dataUrl || dataUrl.indexOf('data:') !== 0) throw new Error('Invalid font file.');
+    const baseName = file.name.replace(/\.[^.]+$/, '')
+      .replace(/[^A-Za-z0-9 _-]+/g, '').trim() || 'CustomFont';
+    const id = 'custom_' + Date.now().toString(36) + '_' +
+      Math.random().toString(36).slice(2, 7);
     const family = 'PKCustom_' + id;
-
-    const entry = {
-      id: id,
-      family: family,
-      label: baseName,
-      dataUrl: dataUrl
-    };
-
+    const entry = { id: id, family: family, label: baseName, dataUrl: dataUrl };
     uploadedFonts.push(entry);
-
     registerUploadedFontFace(entry);
     saveUploadedFontsToStorage();
-
     try{
       if(document.fonts && typeof document.fonts.load === 'function'){
         await document.fonts.load('12px "' + family + '"');
       }
     }catch(e){}
-
     return entry;
   }
 
   function removeUploadedFont(id){
-    uploadedFonts = uploadedFonts.filter(function(f){
-      return f.id !== id;
-    });
-
+    uploadedFonts = uploadedFonts.filter(function(f){ return f.id !== id; });
     saveUploadedFontsToStorage();
-
     const styleEl = document.getElementById('pk-uploaded-font-' + id);
-
-    if(styleEl && styleEl.parentNode){
-      styleEl.parentNode.removeChild(styleEl);
-    }
+    if(styleEl && styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
   }
 
 
   /* ================================================================
-     PDF CSS — SIZE-OPTIMIZED, LAYOUT PRESERVED
+     LAYOUT SETTING (1-col / 2-col for Math module)
+     ================================================================ */
+
+  const LAYOUT_STORAGE_KEY = 'pk.pdfColumns';
+
+  function getPdfColumns(){
+    try{
+      const v = parseInt(localStorage.getItem(LAYOUT_STORAGE_KEY), 10);
+      if(v === 1 || v === 2) return v;
+    }catch(e){}
+    return 2;
+  }
+
+  function setPdfColumns(n){
+    const v = (Number(n) === 1) ? 1 : 2;
+    try{ localStorage.setItem(LAYOUT_STORAGE_KEY, String(v)); }catch(e){}
+    try{
+      global.dispatchEvent(
+        new CustomEvent('pk:layoutchanged', { detail: { columns: v } })
+      );
+    }catch(e){}
+    return v;
+  }
+
+
+  /* ================================================================
+     MATH TEXT SIZES
+     ================================================================ */
+
+  const MATH_FS_KEY = 'pk.pdfMathSizes.v1';
+
+  const MATH_FS_DEFAULTS = {
+    math: 12,
+    text: 11,
+    exp: 11,
+    sub: 10
+  };
+
+  const MATH_FS_LIMITS = {
+    math: [6, 24],
+    text: [6, 24],
+    exp: [4, 20],
+    sub: [4, 20]
+  };
+
+  function getMathSizes(){
+    const out = Object.assign({}, MATH_FS_DEFAULTS);
+    try{
+      const raw = localStorage.getItem(MATH_FS_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        Object.keys(MATH_FS_DEFAULTS).forEach(function(k){
+          const v = Number(parsed && parsed[k]);
+          if(Number.isFinite(v)){
+            const lim = MATH_FS_LIMITS[k];
+            out[k] = clampNum(v, lim[0], lim[1]);
+          }
+        });
+      }
+    }catch(e){}
+    return out;
+  }
+
+  function setMathSizes(partial){
+    const merged = getMathSizes();
+    Object.keys(MATH_FS_DEFAULTS).forEach(function(k){
+      if(partial && partial[k] !== undefined){
+        const v = Number(partial[k]);
+        if(Number.isFinite(v)){
+          const lim = MATH_FS_LIMITS[k];
+          merged[k] = clampNum(v, lim[0], lim[1]);
+        }
+      }
+    });
+    try{ localStorage.setItem(MATH_FS_KEY, JSON.stringify(merged)); }catch(e){}
+    return merged;
+  }
+
+  function resetMathSizes(){
+    try{ localStorage.removeItem(MATH_FS_KEY); }catch(e){}
+    return Object.assign({}, MATH_FS_DEFAULTS);
+  }
+
+
+  /* ================================================================
+     PDF CSS
      ================================================================ */
 
   const PDF_CSS = `
@@ -678,11 +567,11 @@
   }
 
   .pk-pdf-root {
-    --pk-fs-question: 11pt;
-    --pk-fs-option: 9.5pt;
-    --pk-fs-answer: 9pt;
-    --pk-fs-header: 8pt;
-    --pk-fs-footer: 7pt;
+    --pk-fs-question: 12pt;
+    --pk-fs-option: 11pt;
+    --pk-fs-answer: 11pt;
+    --pk-fs-header: 10pt;
+    --pk-fs-footer: 10pt;
     --pk-color-question: #111111;
     --pk-color-option: #111111;
     --pk-color-answer: #FF8C00;
@@ -702,10 +591,7 @@
     pointer-events: none;
   }
   .pk-pdf-root, .pk-pdf-root * { box-sizing: border-box; }
-
-  /* ---- SIZE HARDENING: neutralize expensive effects inside PDF roots only ---- */
-  .pk-pdf-root,
-  .pk-pdf-root * {
+  .pk-pdf-root, .pk-pdf-root * {
     will-change: auto !important;
     filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -725,7 +611,6 @@
     flex-direction: column;
     overflow: hidden;
     margin: 0;
-    box-shadow: none;
     font-family: Arial, sans-serif;
     color: #111;
   }
@@ -749,11 +634,7 @@
     letter-spacing: -0.2px;
     line-height: 1;
   }
-
-  .pk-pdf-root .header-brand .in {
-    color: #999;
-  }
-
+  .pk-pdf-root .header-brand .in { color: #999; }
   .pk-pdf-root .header-subject {
     font-size: var(--pk-fs-header);
     font-family: var(--pk-ff-header);
@@ -766,7 +647,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-
   .pk-pdf-root .header-id {
     font-size: var(--pk-fs-header);
     font-family: var(--pk-ff-header);
@@ -776,7 +656,6 @@
     border-left: 0.2mm solid #d5d5d5;
     line-height: 1;
   }
-
   .pk-pdf-root .header-qr {
     width: 10mm;
     height: 10mm;
@@ -791,7 +670,6 @@
     display: grid;
     grid-template-rows: repeat(5, minmax(0, 1fr));
   }
-
   .pk-pdf-root .question-pair {
     min-height: 0;
     display: grid;
@@ -799,11 +677,7 @@
     border-bottom: 0.25mm solid #d0d0d0;
     break-inside: avoid;
   }
-
-  .pk-pdf-root .question-pair:last-child {
-    border-bottom: none;
-  }
-
+  .pk-pdf-root .question-pair:last-child { border-bottom: none; }
   .pk-pdf-root .language-card {
     min-width: 0;
     min-height: 0;
@@ -812,25 +686,15 @@
     flex-direction: column;
     overflow: hidden;
   }
-
   .pk-pdf-root .language-card.english {
     border-right: 0.3mm solid #bcbcbc;
     font-family: var(--pk-ff-question);
   }
-
-  .pk-pdf-root .question-pair.single-lang .language-card {
-    border-right: none;
-  }
-
+  .pk-pdf-root .question-pair.single-lang .language-card { border-right: none; }
   .pk-pdf-root .question-pair.single-lang .language-card:first-child {
     border-right: 0.3mm solid #bcbcbc;
   }
-
-  .pk-pdf-root .header-id.empty {
-    padding-left: 0;
-    border-left: 0;
-  }
-
+  .pk-pdf-root .header-id.empty { padding-left: 0; border-left: 0; }
   .pk-pdf-root .language-card.assamese {
     font-family: "Jyotirupa", sans-serif;
     font-synthesis: weight;
@@ -847,13 +711,10 @@
     overflow-wrap: break-word;
     word-break: normal;
   }
-
   .pk-pdf-root .language-card.assamese .question {
-    font-size: var(--pk-fs-question);
+    font-size: calc(var(--pk-fs-question) - 0.5pt);
     font-weight: 600;
   }
-
-  /* Assamese cards always use Jyotirupa — overrides any custom font */
   .pk-pdf-root .language-card.assamese,
   .pk-pdf-root .language-card.assamese .question,
   .pk-pdf-root .language-card.assamese .options,
@@ -862,25 +723,14 @@
   .pk-pdf-root .language-card.assamese .answer {
     font-family: "Jyotirupa", sans-serif !important;
   }
-
-  .pk-pdf-root .language-card.assamese .option {
-    font-weight: 500;
-  }
-
-  .pk-pdf-root .language-card.assamese .option-label {
-    font-weight: 600;
-  }
-
-  .pk-pdf-root .language-card.assamese .answer {
-    font-weight: 600;
-  }
-
+  .pk-pdf-root .language-card.assamese .option { font-weight: 500; }
+  .pk-pdf-root .language-card.assamese .option-label { font-weight: 600; }
+  .pk-pdf-root .language-card.assamese .answer { font-weight: 600; }
   .pk-pdf-root .question-number {
     font-weight: 700;
     color: var(--pk-color-qnumber);
     white-space: nowrap;
   }
-
   .pk-pdf-root .options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -891,20 +741,17 @@
     color: var(--pk-color-option);
     line-height: 1.3;
   }
-
   .pk-pdf-root .option {
     min-width: 0;
     display: flex;
     align-items: flex-start;
     gap: 1.5mm;
   }
-
   .pk-pdf-root .option-label {
     flex-shrink: 0;
     font-weight: 700;
     color: var(--pk-color-optlabel);
   }
-
   .pk-pdf-root .answer {
     margin-top: 1.5mm;
     padding-top: 1.5mm;
@@ -915,7 +762,6 @@
     color: var(--pk-color-answer);
     line-height: 1.3;
   }
-
   .pk-pdf-root .page-footer {
     flex: 0 0 8mm;
     display: grid;
@@ -929,24 +775,9 @@
     color: var(--pk-color-footer);
     letter-spacing: 0.25px;
   }
-
-  .pk-pdf-root .footer-brand {
-    color: #222;
-    text-align: left;
-  }
-
-  .pk-pdf-root .footer-subject {
-    text-align: center;
-  }
-
-  .pk-pdf-root .footer-page {
-    text-align: right;
-  }
-
-  .pk-pdf-root .sheet {
-    outline: none;
-    border: none;
-  }
+  .pk-pdf-root .footer-brand { color: #222; text-align: left; }
+  .pk-pdf-root .footer-subject { text-align: center; }
+  .pk-pdf-root .footer-page { text-align: right; }
   `;
 
 
@@ -956,63 +787,41 @@
 
   function ensurePdfStyles(){
     if(document.getElementById('pk-pdf-styles')) return;
-
     const style = document.createElement('style');
-
     style.id = 'pk-pdf-styles';
     style.textContent = PDF_CSS;
-
     document.head.appendChild(style);
   }
 
   function escHtml(s){
     return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
-      return {
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-      }[c];
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
   function assameseNumber(n){
-    return String(n).replace(/[0-9]/g, function(d){
-      return '০১২৩৪৫৬৭৮৯'[Number(d)];
-    });
+    return String(n).replace(/[0-9]/g, function(d){ return '০১২৩৪৫৬৭৮৯'[Number(d)]; });
   }
 
   function getSubjectDisplay(testData){
     const subject = String(testData.subject || '').trim();
     const subtopic = String(testData.subtopic || '').trim();
-
-    return subtopic
-      ? subject + ' | ' + subtopic
-      : subject;
+    return subtopic ? subject + ' | ' + subtopic : subject;
   }
 
   function getQRUrl(){
     const paperInput = document.getElementById('paper-qr-url');
-
-    if(paperInput && paperInput.value.trim()){
-      return paperInput.value.trim();
-    }
-
+    if(paperInput && paperInput.value.trim()) return paperInput.value.trim();
     try{
       const stored = localStorage.getItem('pk.qrDefault');
-
-      if(stored && stored.trim()){
-        return stored.trim();
-      }
+      if(stored && stored.trim()) return stored.trim();
     }catch(e){}
-
     return 'https://chat.whatsapp.com/DLrcA98MrlYKOeZ5DMeN5Z?s=cl&p=a&iam=2';
   }
 
 
   /* ================================================================
-     QR CODE CACHING — CRITICAL FOR FILE SIZE
+     QR CACHE
      ================================================================ */
 
   let qrDataUrlCache = { url: '', dataUrl: '' };
@@ -1023,49 +832,33 @@
   }
 
   function getQRImageSrcSync(qrUrl){
-    if(qrDataUrlCache.url === qrUrl && qrDataUrlCache.dataUrl){
-      return qrDataUrlCache.dataUrl;
-    }
-
+    if(qrDataUrlCache.url === qrUrl && qrDataUrlCache.dataUrl) return qrDataUrlCache.dataUrl;
     return buildQrRemoteUrl(qrUrl);
   }
 
   async function prefetchQR(qrUrl){
     if(!qrUrl) return;
     if(qrDataUrlCache.url === qrUrl && qrDataUrlCache.dataUrl) return;
-
     const remote = buildQrRemoteUrl(qrUrl);
-
     try{
       const controller = new AbortController();
       const timeoutId = setTimeout(function(){ controller.abort(); }, 5000);
-
-      const response = await fetch(remote, {
-        cache: 'force-cache',
-        signal: controller.signal
-      });
-
+      const response = await fetch(remote, { cache: 'force-cache', signal: controller.signal });
       clearTimeout(timeoutId);
-
       if(!response.ok) return;
-
       const blob = await response.blob();
-
-      if(!blob || blob.size === 0) return;
-      if(blob.size > 30 * 1024) return;
-
+      if(!blob || blob.size === 0 || blob.size > 30000) return;
       const dataUrl = await new Promise(function(resolve){
         const reader = new FileReader();
         reader.onload = function(){ resolve(String(reader.result || '')); };
         reader.onerror = function(){ resolve(''); };
         reader.readAsDataURL(blob);
       });
-
       if(!dataUrl || dataUrl.indexOf('data:') !== 0) return;
-
       qrDataUrlCache = { url: qrUrl, dataUrl: dataUrl };
     }catch(e){}
   }
+
 
   /* ================================================================
      BUILD PDF CONTENT
@@ -1073,148 +866,94 @@
 
   function buildLanguageCard(q, number, lang){
     const isEn = lang === 'en';
-
     const card = document.createElement('div');
+    card.className = 'language-card ' + (isEn ? 'english' : 'assamese');
 
-    card.className = 'language-card ' +
-      (isEn ? 'english' : 'assamese');
-
-    const qText = isEn
-      ? (q.qEn || '')
-      : (q.qAs || '');
-
-    const numText = isEn
-      ? 'Q' + number + '.'
-      : 'প্ৰশ্ন ' + assameseNumber(number) + '.';
+    const qText = isEn ? (q.qEn || '') : (q.qAs || '');
+    const numText = isEn ? 'Q' + number + '.' : 'প্ৰশ্ন ' + assameseNumber(number) + '.';
 
     const optsHtml = q.options.map(function(opt, i){
       const letter = 'ABCD'[i];
-
-      const text = isEn
-        ? ((opt && opt.en) || '')
-        : ((opt && opt.as) || '');
-
-      return '<div class="option"><b class="option-label">' +
-        letter + '.</b><span>' +
-        escHtml(text) +
-        '</span></div>';
+      const text = isEn ? ((opt && opt.en) || '') : ((opt && opt.as) || '');
+      return '<div class="option"><b class="option-label">' + letter + '.</b><span>' +
+        escHtml(text) + '</span></div>';
     }).join('');
 
     let answerHtml = '';
-
     if(q.answer && 'ABCD'.indexOf(q.answer) >= 0){
       const idx = 'ABCD'.indexOf(q.answer);
-
-      const opt = q.options[idx] || {
-        en: '',
-        as: ''
-      };
-
-      const ansText = isEn
-        ? (opt.en || '')
-        : (opt.as || '');
-
+      const opt = q.options[idx] || { en: '', as: '' };
+      const ansText = isEn ? (opt.en || '') : (opt.as || '');
       answerHtml = isEn
         ? 'Correct: ' + q.answer + '. ' + escHtml(ansText)
         : 'শুদ্ধ উত্তৰ: ' + q.answer + '. ' + escHtml(ansText);
     }
 
     card.innerHTML =
-      '<div class="question"><span class="question-number">' +
-        numText +
-      '</span> ' +
-        escHtml(qText) +
-      '</div>' +
-      '<div class="options">' +
-        optsHtml +
-      '</div>' +
-      (answerHtml
-        ? '<div class="answer">' + answerHtml + '</div>'
-        : '');
+      '<div class="question"><span class="question-number">' + numText + '</span> ' +
+        escHtml(qText) + '</div>' +
+      '<div class="options">' + optsHtml + '</div>' +
+      (answerHtml ? '<div class="answer">' + answerHtml + '</div>' : '');
 
     return card;
   }
 
   function buildQuestionPair(q, number){
     const pair = document.createElement('div');
-
     pair.className = 'question-pair';
-
     pair.appendChild(buildLanguageCard(q, number, 'en'));
     pair.appendChild(buildLanguageCard(q, number, 'as'));
-
     return pair;
   }
 
   function buildSingleRow(leftQ, leftNum, rightQ, rightNum, lang){
     const pair = document.createElement('div');
-
     pair.className = 'question-pair single-lang';
-
     pair.appendChild(buildLanguageCard(leftQ, leftNum, lang));
-
     if(rightQ){
       pair.appendChild(buildLanguageCard(rightQ, rightNum, lang));
-    }else{
+    } else {
       const empty = document.createElement('div');
-
-      empty.className = 'language-card ' +
-        (lang === 'en' ? 'english' : 'assamese');
-
+      empty.className = 'language-card ' + (lang === 'en' ? 'english' : 'assamese');
       pair.appendChild(empty);
     }
-
     return pair;
   }
+
   function buildSheet(testData, questions, startIndex, pageNum, totalPages, qrImageSrc, mode){
     mode = (mode === 'en' || mode === 'as') ? mode : 'bi';
-
     const isBi = mode === 'bi';
     const lang = mode === 'en' ? 'en' : 'as';
 
     const sheet = document.createElement('section');
-
     sheet.className = 'sheet';
 
     const subjectDisplay = getSubjectDisplay(testData);
-
     const header = document.createElement('header');
-
     header.className = 'page-header';
 
     const headerIdHtml = isBi
-      ? '<span class="header-id">MT ID: ' +
-          escHtml(testData.mtId) +
-        '</span>'
+      ? '<span class="header-id">MT ID: ' + escHtml(testData.mtId) + '</span>'
       : '<span class="header-id empty"></span>';
 
     header.innerHTML =
       '<span class="header-brand">Preparekora<span class="in">.in</span></span>' +
-      '<span class="header-subject">' +
-        escHtml(subjectDisplay) +
-      '</span>' +
+      '<span class="header-subject">' + escHtml(subjectDisplay) + '</span>' +
       headerIdHtml +
-      '<img class="header-qr" alt="QR" loading="eager" decoding="sync" />';
+      '<img class="header-qr" alt="QR" />';
 
     const qrImg = header.querySelector('.header-qr');
-
-    if(qrImg){
-      qrImg.src = qrImageSrc;
-    }
-
+    if(qrImg) qrImg.src = qrImageSrc;
     sheet.appendChild(header);
 
     const grid = document.createElement('main');
-
     grid.className = 'question-grid';
 
     if(isBi){
       questions.forEach(function(q, i){
-        grid.appendChild(
-          buildQuestionPair(q, startIndex + i + 1)
-        );
+        grid.appendChild(buildQuestionPair(q, startIndex + i + 1));
       });
-    }else{
+    } else {
       for(let i = 0; i < questions.length; i += 2){
         grid.appendChild(
           buildSingleRow(
@@ -1231,18 +970,14 @@
     sheet.appendChild(grid);
 
     const footer = document.createElement('footer');
-
     footer.className = 'page-footer';
-
     footer.innerHTML =
       '<span class="footer-brand">PREPAREKORA.IN</span>' +
       '<span class="footer-subject"></span>' +
       '<span class="footer-page">' +
-        String(pageNum).padStart(2, '0') +
-        ' / ' +
+        String(pageNum).padStart(2, '0') + ' / ' +
         String(totalPages).padStart(2, '0') +
       '</span>';
-
     sheet.appendChild(footer);
 
     return sheet;
@@ -1250,56 +985,32 @@
 
 
   /* ================================================================
-     JYOTIRUPA FONT LOADING
+     FONT LOADING
      ================================================================ */
 
   async function waitForFonts(fontSet){
     const fonts = fontSet || document.fonts;
-
     if(!fonts || typeof fonts.load !== 'function'){
       throw new Error('Custom font loading is not supported.');
     }
-
     const sample = 'অসমীয়া ভাষাৰ আখৰ ৰ ৱ';
-
-    const loadedFaces = await fonts.load(
-      '400 12px "Jyotirupa"',
-      sample
-    );
-
+    const loadedFaces = await fonts.load('400 12px "Jyotirupa"', sample);
     await fonts.ready;
-
     const found = loadedFaces.some(function(face){
       return String(face.family).replace(/["']/g, '') === 'Jyotirupa';
     });
-
     if(!found || !fonts.check('400 12px "Jyotirupa"', sample)){
-      throw new Error(
-        'Jyotirupa font failed to load. Check fonts/Jyotirupa.ttf.'
-      );
+      throw new Error('Jyotirupa font failed to load. Check fonts/Jyotirupa.ttf.');
     }
   }
 
   function waitForImages(root){
-    const imgs = Array.prototype.slice.call(
-      root.querySelectorAll('img')
-    );
-
+    const imgs = Array.prototype.slice.call(root.querySelectorAll('img'));
     return Promise.all(imgs.map(function(img){
       return new Promise(function(resolve){
-        if(img.complete && img.naturalWidth > 0){
-          return resolve();
-        }
-
-        img.onload = function(){
-          resolve();
-        };
-
-        img.onerror = function(){
-          img.style.visibility = 'hidden';
-          resolve();
-        };
-
+        if(img.complete && img.naturalWidth > 0) return resolve();
+        img.onload = function(){ resolve(); };
+        img.onerror = function(){ img.style.visibility = 'hidden'; resolve(); };
         setTimeout(resolve, 8000);
       });
     }));
@@ -1307,7 +1018,7 @@
 
 
   /* ================================================================
-     NORMAL PRINT PDF — VECTOR, LIGHTEST
+     PRINT PDF (vector)
      ================================================================ */
 
   async function generatePDF(testData, onProgress){
@@ -1315,84 +1026,44 @@
 
     const mode = testData.mode || 'bi';
     const isBi = mode === 'bi';
-
     const perPage = isBi ? 5 : 10;
     const total = testData.questions.length;
     const totalPages = Math.ceil(total / perPage);
 
-    if(totalPages === 0){
-      throw new Error('No pages to generate. Check your questions.');
-    }
+    if(totalPages === 0) throw new Error('No pages to generate. Check your questions.');
 
     const qrUrl = getQRUrl();
-
     if(qrDataUrlCache.url !== qrUrl || !qrDataUrlCache.dataUrl){
       await prefetchQR(qrUrl);
     }
-
     const qrImageSrc = getQRImageSrcSync(qrUrl);
 
-    console.log(
-      '[PK] QR mode:',
-      qrImageSrc.indexOf('data:') === 0 ? 'PNG data URL (cached)' : 'remote PNG',
-      '— bytes:', qrImageSrc.length
-    );
-
     const sheetsHtml = [];
-
     for(let p = 0; p < totalPages; p++){
-      const slice = testData.questions.slice(
-        p * perPage,
-        (p + 1) * perPage
-      );
-
-      const sheet = buildSheet(
-        testData,
-        slice,
-        p * perPage,
-        p + 1,
-        totalPages,
-        qrImageSrc,
-        mode
-      );
-
+      const slice = testData.questions.slice(p * perPage, (p + 1) * perPage);
+      const sheet = buildSheet(testData, slice, p * perPage, p + 1, totalPages, qrImageSrc, mode);
       sheetsHtml.push(sheet.outerHTML);
     }
 
-    console.log('[PK] HTML bytes:', sheetsHtml.join('').length);
-
-    if(typeof onProgress === 'function'){
-      onProgress('preparing');
-    }
+    if(typeof onProgress === 'function') onProgress('preparing');
 
     const iframe = document.createElement('iframe');
-
     iframe.setAttribute('aria-hidden', 'true');
-
     iframe.style.cssText =
       'position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;pointer-events:none;';
-
     document.body.appendChild(iframe);
 
-    const idoc =
-      iframe.contentDocument ||
-      iframe.contentWindow.document;
-
+    const idoc = iframe.contentDocument || iframe.contentWindow.document;
     const totalHtml = sheetsHtml.join('');
 
     if(totalHtml.length > 20 * 1024 * 1024){
-      throw new Error(
-        'PDF content is too large. Reduce the number of questions per paper.'
-      );
+      throw new Error('PDF content is too large. Reduce the number of questions per paper.');
     }
 
     idoc.open();
-
     idoc.write(
       '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
-      '<title>' +
-        escHtml(testData.title || 'MCQ Paper') +
-      '</title>' +
+      '<title>' + escHtml(testData.title || 'MCQ Paper') + '</title>' +
       '<style>' +
         '@page { size: A4 portrait; margin: 0; }' +
         'html, body { margin: 0; padding: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
@@ -1404,7 +1075,6 @@
         totalHtml +
       '</div></body></html>'
     );
-
     idoc.close();
 
     applyFontSizesToRoot(idoc.documentElement);
@@ -1412,7 +1082,6 @@
     applyFontFamiliesToRoot(idoc.documentElement);
 
     const pkRootsInIframe = idoc.querySelectorAll('.pk-pdf-root');
-
     for(let ri = 0; ri < pkRootsInIframe.length; ri++){
       applyFontSizesToRoot(pkRootsInIframe[ri]);
       applyColorsToRoot(pkRootsInIframe[ri]);
@@ -1420,129 +1089,62 @@
     }
 
     await waitForFonts(idoc.fonts);
+    try{ await idoc.fonts.ready; }catch(e){}
 
-    try{
-      await idoc.fonts.ready;
-    }catch(e){}
-
-    const imgs = Array.prototype.slice.call(
-      idoc.querySelectorAll('img')
-    );
-
+    const imgs = Array.prototype.slice.call(idoc.querySelectorAll('img'));
     await Promise.all(imgs.map(function(img){
       return new Promise(function(resolve){
-        if(img.complete && img.naturalWidth > 0){
-          return resolve();
-        }
-
+        if(img.complete && img.naturalWidth > 0) return resolve();
         img.onload = resolve;
-
-        img.onerror = function(){
-          img.style.visibility = 'hidden';
-          resolve();
-        };
-
-        setTimeout(resolve, 4000);
+        img.onerror = function(){ img.style.visibility = 'hidden'; resolve(); };
+        setTimeout(resolve, 6000);
       });
     }));
 
-    /* Extra settle: ensure all QR images have decoded pixels */
-    await new Promise(function(resolve){
-      if(idoc.readyState === 'complete') return resolve();
+    await new Promise(function(resolve){ setTimeout(resolve, 250); });
 
-      idoc.addEventListener('load', resolve, { once: true });
-      setTimeout(resolve, 3000);
-    });
+    if(typeof onProgress === 'function') onProgress('printing');
 
-    await new Promise(function(resolve){
-      setTimeout(resolve, 250);
-    });
-
-    if(typeof onProgress === 'function'){
-      onProgress('printing');
-    }
-
-    try{
-      iframe.contentWindow.focus();
-    }catch(e){}
-
+    try{ iframe.contentWindow.focus(); }catch(e){}
     iframe.contentWindow.print();
 
     const cleanup = function(){
-      if(iframe.parentNode){
-        iframe.parentNode.removeChild(iframe);
-      }
+      if(iframe.parentNode) iframe.parentNode.removeChild(iframe);
     };
-
-    try{
-      iframe.contentWindow.addEventListener('afterprint', cleanup);
-    }catch(e){}
-
+    try{ iframe.contentWindow.addEventListener('afterprint', cleanup); }catch(e){}
     setTimeout(cleanup, 90000);
   }
 
 
   /* ================================================================
-     RASTER PDF — UNCHANGED (kept for compatibility)
+     RASTER PDF (kept — not used by default)
      ================================================================ */
 
   async function generateRasterPDF(testData, onProgress){
-    if(typeof global.html2canvas !== 'function'){
-      throw new Error(
-        'Rendering library not loaded. Refresh page.'
-      );
-    }
-
-    if(!global.jspdf || !global.jspdf.jsPDF){
-      throw new Error(
-        'PDF library not loaded. Refresh page.'
-      );
-    }
+    if(typeof global.html2canvas !== 'function') throw new Error('Rendering library not loaded. Refresh page.');
+    if(!global.jspdf || !global.jspdf.jsPDF) throw new Error('PDF library not loaded. Refresh page.');
 
     ensurePdfStyles();
 
     const mode = testData.mode || 'bi';
     const isBi = mode === 'bi';
-
     const perPage = isBi ? 5 : 10;
     const total = testData.questions.length;
     const totalPages = Math.ceil(total / perPage);
-
-    if(totalPages === 0){
-      throw new Error('No pages to generate. Check your questions.');
-    }
+    if(totalPages === 0) throw new Error('No pages to generate.');
 
     const qrUrl = getQRUrl();
-
     if(qrDataUrlCache.url !== qrUrl || !qrDataUrlCache.dataUrl){
       await prefetchQR(qrUrl);
     }
-
     const qrImageSrc = getQRImageSrcSync(qrUrl);
 
     const root = document.createElement('div');
-
     root.className = 'pk-pdf-root';
-
     for(let p = 0; p < totalPages; p++){
-      const slice = testData.questions.slice(
-        p * perPage,
-        (p + 1) * perPage
-      );
-
-      root.appendChild(
-        buildSheet(
-          testData,
-          slice,
-          p * perPage,
-          p + 1,
-          totalPages,
-          qrImageSrc,
-          mode
-        )
-      );
+      const slice = testData.questions.slice(p * perPage, (p + 1) * perPage);
+      root.appendChild(buildSheet(testData, slice, p * perPage, p + 1, totalPages, qrImageSrc, mode));
     }
-
     document.body.appendChild(root);
 
     applyFontSizesToRoot(root);
@@ -1552,18 +1154,9 @@
     try{
       await waitForFonts();
       await waitForImages(root);
+      await new Promise(function(resolve){ setTimeout(resolve, 80); });
 
-      await new Promise(function(resolve){
-        setTimeout(resolve, 80);
-      });
-
-      const doc = new global.jspdf.jsPDF({
-        unit: 'mm',
-        format: 'a4',
-        orientation: 'portrait',
-        compress: true
-      });
-
+      const doc = new global.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
       doc.setProperties({
         title: testData.title || 'MCQ Paper',
         subject: getSubjectDisplay(testData),
@@ -1572,37 +1165,19 @@
       });
 
       const sheets = root.querySelectorAll('.sheet');
-
       for(let i = 0; i < sheets.length; i++){
-        if(typeof onProgress === 'function'){
-          onProgress(i + 1, sheets.length);
-        }
-
+        if(typeof onProgress === 'function') onProgress(i + 1, sheets.length);
         const canvas = await global.html2canvas(sheets[i], {
-          scale: 1.5,
-          backgroundColor: '#ffffff',
-          useCORS: true,
-          allowTaint: false,
-          logging: false,
-          windowWidth: sheets[i].offsetWidth,
-          windowHeight: sheets[i].offsetHeight
+          scale: 1.5, backgroundColor: '#ffffff', useCORS: true, allowTaint: false,
+          logging: false, windowWidth: sheets[i].offsetWidth, windowHeight: sheets[i].offsetHeight
         });
-
         const imgData = canvas.toDataURL('image/jpeg', 0.82);
-
-        if(i > 0){
-          doc.addPage();
-        }
-
+        if(i > 0) doc.addPage();
         doc.addImage(imgData, 'JPEG', 0, 0, 210, 297);
       }
-
       return doc.output('blob');
-
     } finally {
-      if(root.parentNode){
-        root.parentNode.removeChild(root);
-      }
+      if(root.parentNode) root.parentNode.removeChild(root);
     }
   }
 
@@ -1612,34 +1187,23 @@
      ================================================================ */
 
   function slugify(s){
-    return String(s == null ? '' : s)
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 40) || 'paper';
+    return String(s == null ? '' : s).toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'paper';
   }
 
   function filenameFor(testData){
-    const id = String(testData.mtId || 'MT')
-      .replace(/[^a-z0-9]+/gi, '-');
-
-    return 'PrepareKora_' + id + '_' +
-      slugify(testData.title) + '.pdf';
+    const id = String(testData.mtId || 'MT').replace(/[^a-z0-9]+/gi, '-');
+    return 'PrepareKora_' + id + '_' + slugify(testData.title) + '.pdf';
   }
 
   function downloadBlob(blob, filename){
     const a = document.createElement('a');
-
     a.href = URL.createObjectURL(blob);
     a.download = filename;
-
     document.body.appendChild(a);
     a.click();
     a.remove();
-
-    setTimeout(function(){
-      URL.revokeObjectURL(a.href);
-    }, 2000);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
   }
 
 
@@ -1650,41 +1214,32 @@
   function wire(){
     const subjectSel = document.getElementById('paper-subject');
     const subtopicSel = document.getElementById('paper-subtopic');
-
     const customWrap = document.getElementById('paper-custom-wrap');
     const customInput = document.getElementById('paper-custom-subject');
-
     const titleInput = document.getElementById('paper-title');
     const examTypeInput = document.getElementById('paper-exam-type');
     const examNameInput = document.getElementById('paper-exam-name');
-
     const inputEl = document.getElementById('paper-input');
     const moduleSel = document.getElementById('paper-module');
     const inputHint = document.getElementById('paper-input-hint');
-
     const createBtn = document.getElementById('paper-create');
     const msgEl = document.getElementById('paper-msg');
     const summaryEl = document.getElementById('paper-summary');
-
     const openPdfBtn = document.getElementById('paper-open-pdf');
     const rasterBtn = document.getElementById('paper-download-raster');
-
     const sumMtId = document.getElementById('sum-mtid');
     const sumSubject = document.getElementById('sum-subject');
     const sumTitle = document.getElementById('sum-title');
     const sumCount = document.getElementById('sum-count');
-
     const previewEl = document.getElementById('paper-id-preview');
     const nextIdEl = document.getElementById('paper-next-id');
     const issuedEl = document.getElementById('paper-issued-count');
-
     const qrInput = document.getElementById('paper-qr-url');
 
     if(!createBtn) return;
 
 
-    /* ================= FONT SIZE SETTINGS ================= */
-
+    /* ---- Font size settings ---- */
     function initFontSettings(){
       const inputs = {
         question: document.getElementById('pdf-fs-question'),
@@ -1693,163 +1248,110 @@
         header: document.getElementById('pdf-fs-header'),
         footer: document.getElementById('pdf-fs-footer')
       };
-
       const resetBtn = document.getElementById('pdf-fs-reset');
       const msg = document.getElementById('pdf-fs-message');
-
       const current = getFontSizes();
 
       Object.keys(inputs).forEach(function(k){
-        if(inputs[k]){
-          inputs[k].value = current[k];
-        }
+        if(inputs[k]) inputs[k].value = current[k];
       });
-
       Object.keys(inputs).forEach(function(k){
         const input = inputs[k];
-
         if(!input) return;
-
         input.addEventListener('input', function(){
           const v = Number(input.value);
-
           if(!Number.isFinite(v) || v <= 0) return;
-
-          const partial = {};
-          partial[k] = v;
-
+          const partial = {}; partial[k] = v;
           setFontSizes(partial);
           applyFontSizesToAllPdfRoots();
         });
       });
-
       if(resetBtn){
         resetBtn.addEventListener('click', function(){
           const d = resetFontSizes();
-
           Object.keys(inputs).forEach(function(k){
-            if(inputs[k]){
-              inputs[k].value = d[k];
-            }
+            if(inputs[k]) inputs[k].value = d[k];
           });
-
           applyFontSizesToAllPdfRoots();
-
           if(msg){
             msg.textContent = 'Reset to defaults.';
             msg.classList.add('success');
-
             setTimeout(function(){
-              msg.textContent = '';
-              msg.classList.remove('success');
+              msg.textContent = ''; msg.classList.remove('success');
             }, 2000);
           }
         });
       }
     }
-
     initFontSettings();
 
 
-    /* ================= COLOUR SETTINGS ================= */
-
+    /* ---- Colour settings ---- */
     function initColorSettings(){
       const map = {
-        question: 'pdf-color-question',
-        option: 'pdf-color-option',
-        answer: 'pdf-color-answer',
-        header: 'pdf-color-header',
-        footer: 'pdf-color-footer',
-        qnumber: 'pdf-color-qnumber',
-        optlabel: 'pdf-color-optlabel'
+        question: 'pdf-color-question', option: 'pdf-color-option', answer: 'pdf-color-answer',
+        header: 'pdf-color-header', footer: 'pdf-color-footer',
+        qnumber: 'pdf-color-qnumber', optlabel: 'pdf-color-optlabel'
       };
-
       const resetBtn = document.getElementById('pdf-color-reset');
       const msg = document.getElementById('pdf-color-message');
-
       const current = getTextColors();
 
       Object.keys(map).forEach(function(k){
         const input = document.getElementById(map[k]);
-
         if(input) input.value = current[k];
       });
-
       Object.keys(map).forEach(function(k){
         const input = document.getElementById(map[k]);
-
         if(!input) return;
-
         input.addEventListener('input', function(){
-          const partial = {};
-          partial[k] = input.value;
-
+          const partial = {}; partial[k] = input.value;
           setTextColors(partial);
         });
       });
-
       if(resetBtn){
         resetBtn.addEventListener('click', function(){
           const d = resetTextColors();
-
           Object.keys(map).forEach(function(k){
             const input = document.getElementById(map[k]);
-
             if(input) input.value = d[k];
           });
-
           if(msg){
             msg.textContent = 'Colours reset to defaults.';
             msg.classList.add('success');
-
             setTimeout(function(){
-              msg.textContent = '';
-              msg.classList.remove('success');
+              msg.textContent = ''; msg.classList.remove('success');
             }, 2000);
           }
         });
       }
     }
-
     initColorSettings();
 
 
-    /* ================= FONT FAMILY SETTINGS ================= */
-
+    /* ---- Font family settings ---- */
     function initFontFamilySettings(){
       loadUploadedFontsFromStorage();
-
       const selectMap = {
-        question: 'pdf-font-question',
-        option: 'pdf-font-option',
-        answer: 'pdf-font-answer',
-        header: 'pdf-font-header',
-        footer: 'pdf-font-footer'
+        question: 'pdf-font-question', option: 'pdf-font-option', answer: 'pdf-font-answer',
+        header: 'pdf-font-header', footer: 'pdf-font-footer'
       };
 
       function rebuildSelects(){
         const options = getAllFontOptions();
-
         Object.keys(selectMap).forEach(function(k){
           const sel = document.getElementById(selectMap[k]);
-
           if(!sel) return;
-
           const previous = sel.value || getFontFamilies()[k];
-
           sel.replaceChildren();
-
           options.forEach(function(opt){
             const o = document.createElement('option');
             o.value = opt.id;
             o.textContent = opt.label;
             sel.appendChild(o);
           });
-
           const keep = options.some(function(o){ return o.id === previous; })
-            ? previous
-            : FONTFAM_DEFAULTS[k];
-
+            ? previous : FONTFAM_DEFAULTS[k];
           sel.value = keep;
         });
       }
@@ -1857,13 +1359,9 @@
       function renderUploadedList(){
         const list = document.getElementById('pdf-uploaded-list');
         const count = document.getElementById('pdf-uploaded-count');
-
         if(count) count.textContent = String(uploadedFonts.length);
-
         if(!list) return;
-
         list.replaceChildren();
-
         if(!uploadedFonts.length){
           const p = document.createElement('p');
           p.className = 'empty-state';
@@ -1871,28 +1369,22 @@
           list.appendChild(p);
           return;
         }
-
         uploadedFonts.forEach(function(font){
           const item = document.createElement('div');
           item.className = 'manager-item';
-
           const main = document.createElement('div');
           main.className = 'manager-item-main';
-
           const name = document.createElement('span');
           name.className = 'manager-item-name';
           name.textContent = font.label;
           name.style.fontFamily = '"' + font.family + '", sans-serif';
-
           const actions = document.createElement('div');
           actions.className = 'manager-item-actions';
-
           const del = document.createElement('button');
           del.type = 'button';
           del.className = 'delete-action';
           del.textContent = 'Delete';
           del.dataset.fontId = font.id;
-
           actions.appendChild(del);
           main.appendChild(name);
           main.appendChild(actions);
@@ -1902,52 +1394,37 @@
       }
 
       rebuildSelects();
-
       const fam = getFontFamilies();
-
       Object.keys(selectMap).forEach(function(k){
         const sel = document.getElementById(selectMap[k]);
-
         if(sel) sel.value = fam[k];
       });
-
       renderUploadedList();
 
       Object.keys(selectMap).forEach(function(k){
         const sel = document.getElementById(selectMap[k]);
-
         if(!sel) return;
-
         sel.addEventListener('change', function(){
-          const partial = {};
-          partial[k] = sel.value;
-
+          const partial = {}; partial[k] = sel.value;
           setFontFamilies(partial);
         });
       });
 
       const resetBtn = document.getElementById('pdf-fontfamily-reset');
       const msg = document.getElementById('pdf-fontfamily-message');
-
       if(resetBtn){
         resetBtn.addEventListener('click', function(){
           resetFontFamilies();
-
           const d = getFontFamilies();
-
           Object.keys(selectMap).forEach(function(k){
             const sel = document.getElementById(selectMap[k]);
-
             if(sel) sel.value = d[k];
           });
-
           if(msg){
             msg.textContent = 'Fonts reset to defaults.';
             msg.classList.add('success');
-
             setTimeout(function(){
-              msg.textContent = '';
-              msg.classList.remove('success');
+              msg.textContent = ''; msg.classList.remove('success');
             }, 2000);
           }
         });
@@ -1955,31 +1432,20 @@
 
       const uploadBtn = document.getElementById('pdf-font-upload-btn');
       const uploadInput = document.getElementById('pdf-font-upload-input');
-
       if(uploadBtn && uploadInput){
-        uploadBtn.addEventListener('click', function(){
-          uploadInput.click();
-        });
-
+        uploadBtn.addEventListener('click', function(){ uploadInput.click(); });
         uploadInput.addEventListener('change', async function(){
           const file = uploadInput.files && uploadInput.files[0];
-
           if(!file) return;
-
           uploadInput.value = '';
-
           try{
             const entry = await addUploadedFont(file);
-
             rebuildSelects();
             renderUploadedList();
-
             Object.keys(selectMap).forEach(function(k){
               const sel = document.getElementById(selectMap[k]);
-
               if(sel) sel.value = getFontFamilies()[k];
             });
-
             if(msg){
               msg.textContent = 'Font "' + entry.label + '" added.';
               msg.classList.add('success');
@@ -1994,18 +1460,13 @@
       }
 
       const list = document.getElementById('pdf-uploaded-list');
-
       if(list){
         list.addEventListener('click', function(event){
           const btn = event.target.closest('button[data-font-id]');
-
           if(!btn) return;
-
           removeUploadedFont(btn.dataset.fontId);
-
           rebuildSelects();
           renderUploadedList();
-
           if(msg){
             msg.textContent = 'Font removed.';
             msg.classList.add('success');
@@ -2013,46 +1474,83 @@
         });
       }
     }
-
     initFontFamilySettings();
 
 
-    /* ================= LAYOUT SETTINGS ================= */
-
+    /* ---- Layout settings ---- */
     function initLayoutSettings(){
       const sel = document.getElementById('pdf-columns');
       const msg = document.getElementById('pdf-layout-message');
-
       if(!sel) return;
-
       sel.value = String(getPdfColumns());
-
       sel.addEventListener('change', function(){
         const n = parseInt(sel.value, 10) === 1 ? 1 : 2;
-
         setPdfColumns(n);
-
         if(msg){
           msg.textContent = 'Layout set to ' + n + ' column' + (n > 1 ? 's' : '') + '.';
           msg.classList.add('success');
-
           setTimeout(function(){
-            msg.textContent = '';
-            msg.classList.remove('success');
+            msg.textContent = ''; msg.classList.remove('success');
           }, 2000);
         }
       });
     }
-
     initLayoutSettings();
 
 
-    /* ================= QR PREFETCH ================= */
+    /* ---- Math size settings ---- */
+    function initMathSizeSettings(){
+      const inputs = {
+        math: document.getElementById('pdf-ms-math'),
+        text: document.getElementById('pdf-ms-text'),
+        exp: document.getElementById('pdf-ms-exp'),
+        sub: document.getElementById('pdf-ms-sub')
+      };
+      const resetBtn = document.getElementById('pdf-ms-reset');
+      const msg = document.getElementById('pdf-ms-message');
+      const current = getMathSizes();
 
-        prefetchQR(getQRUrl());
+      Object.keys(inputs).forEach(function(k){
+        if(inputs[k]) inputs[k].value = current[k];
+      });
+      Object.keys(inputs).forEach(function(k){
+        const input = inputs[k];
+        if(!input) return;
+        input.addEventListener('input', function(){
+          const v = Number(input.value);
+          if(!Number.isFinite(v) || v <= 0) return;
+          const partial = {}; partial[k] = v;
+          setMathSizes(partial);
+          try{
+            global.dispatchEvent(new CustomEvent('pk:mathsizeschanged'));
+          }catch(e){}
+        });
+      });
+      if(resetBtn){
+        resetBtn.addEventListener('click', function(){
+          const d = resetMathSizes();
+          Object.keys(inputs).forEach(function(k){
+            if(inputs[k]) inputs[k].value = d[k];
+          });
+          try{
+            global.dispatchEvent(new CustomEvent('pk:mathsizeschanged'));
+          }catch(e){}
+          if(msg){
+            msg.textContent = 'Reset to defaults.';
+            msg.classList.add('success');
+            setTimeout(function(){
+              msg.textContent = ''; msg.classList.remove('success');
+            }, 2000);
+          }
+        });
+      }
+    }
+    initMathSizeSettings();
 
+
+    /* ---- QR prefetch ---- */
+    prefetchQR(getQRUrl());
     const qrUrlInput = document.getElementById('paper-qr-url');
-
     if(qrUrlInput){
       qrUrlInput.addEventListener('input', function(){
         prefetchQR(qrUrlInput.value.trim() || getQRUrl());
@@ -2060,276 +1558,144 @@
     }
 
 
-    /* ================= MODULE SELECTOR ================= */
-
-    const MODULE_HINTS = {
-      bi: 'English + Assamese',
-      en: 'English',
-      as: 'Assamese'
-    };
-
+    /* ---- Module selector ---- */
+    const MODULE_HINTS = { bi: 'English + Assamese', en: 'English', as: 'Assamese' };
     const MODULE_PLACEHOLDERS = {
       bi: 'Paste your bilingual MCQ questions here...',
       en: 'Paste your English-only MCQ questions here...',
       as: 'Paste your Assamese-only MCQ questions here...'
     };
 
-    function getModuleMode(){
-      return moduleSel ? moduleSel.value : 'bi';
-    }
+    function getModuleMode(){ return moduleSel ? moduleSel.value : 'bi'; }
 
     function updateModuleUI(){
       const mode = getModuleMode();
-
-      if(inputHint){
-        inputHint.textContent = MODULE_HINTS[mode] || MODULE_HINTS.bi;
-      }
-
-      if(inputEl){
-        inputEl.placeholder = MODULE_PLACEHOLDERS[mode] ||
-          MODULE_PLACEHOLDERS.bi;
-      }
+      if(inputHint) inputHint.textContent = MODULE_HINTS[mode] || MODULE_HINTS.bi;
+      if(inputEl) inputEl.placeholder = MODULE_PLACEHOLDERS[mode] || MODULE_PLACEHOLDERS.bi;
     }
 
-    if(moduleSel){
-      moduleSel.addEventListener('change', updateModuleUI);
-    }
-
+    if(moduleSel) moduleSel.addEventListener('change', updateModuleUI);
     updateModuleUI();
 
 
-    /* ================= QR URL ================= */
-
+    /* ---- QR URL ---- */
     if(qrInput){
       try{
         const storedQR = localStorage.getItem('pk.qrDefault');
-
-        if(storedQR){
-          qrInput.value = storedQR;
-        }
+        if(storedQR) qrInput.value = storedQR;
       }catch(e){}
-
       qrInput.addEventListener('input', function(){
-        try{
-          localStorage.setItem('pk.qrDefault', qrInput.value);
-        }catch(e){}
+        try{ localStorage.setItem('pk.qrDefault', qrInput.value); }catch(e){}
       });
     }
 
 
-    /* ================= MT ID PREVIEW ================= */
-
+    /* ---- MT ID preview ---- */
     function updateIdPreview(){
       if(!previewEl) return;
-
       let subject = subjectSel.value;
-
-      if(subject === 'Custom'){
-        subject = customInput.value.trim();
-      }
-
-      if(!subject){
-        previewEl.hidden = true;
-        return;
-      }
-
+      if(subject === 'Custom') subject = customInput.value.trim();
+      if(!subject){ previewEl.hidden = true; return; }
       previewEl.hidden = false;
-
       nextIdEl.textContent = PKState.peekMTId(subject);
-
       const issued = PKState.getSerial(subject);
-
       issuedEl.textContent = issued + ' issued';
     }
 
-
-    /* ================= SUBJECT CHANGE ================= */
-
     function updateCustomSubjectVisibility(){
       const isCustom = subjectSel.value === 'Custom';
-
       customWrap.hidden = !isCustom;
       customInput.required = isCustom;
-
       if(isCustom){
         customInput.focus();
-
-        if(subtopicSel){
-          subtopicSel.value = '';
-          subtopicSel.disabled = true;
-        }
+        if(subtopicSel){ subtopicSel.value = ''; subtopicSel.disabled = true; }
       }
-
       updateIdPreview();
     }
 
-    subjectSel.addEventListener(
-      'change',
-      updateCustomSubjectVisibility
-    );
-
-    customInput.addEventListener(
-      'input',
-      updateIdPreview
-    );
-
+    subjectSel.addEventListener('change', updateCustomSubjectVisibility);
+    customInput.addEventListener('input', updateIdPreview);
     updateCustomSubjectVisibility();
 
 
-    /* ================= STATUS MESSAGE ================= */
-
+    /* ---- Status + summary ---- */
     function setMsg(text, ok){
       msgEl.className = 'message' + (ok ? ' success' : '');
       msgEl.textContent = text || '';
     }
 
-
-    /* ================= SUMMARY ================= */
-
     function renderSummary(data){
       const issued = PKState.getSerial(data.subject);
-
-      sumMtId.textContent =
-        data.mtId + (issued > 0 ? ' · ' + issued + ' issued' : '');
-
+      sumMtId.textContent = data.mtId + (issued > 0 ? ' · ' + issued + ' issued' : '');
       sumSubject.textContent = getSubjectDisplay(data);
-
       sumTitle.textContent = data.title;
-
-      sumCount.textContent =
-        data.totalQuestions +
+      sumCount.textContent = data.totalQuestions +
         (data.totalQuestions === 1 ? ' question' : ' questions');
-
       summaryEl.hidden = false;
     }
 
-
-    /* ================= LOAD SAVED TEST ================= */
-
     const saved = PKState.get();
-
-    if(saved && saved.questions && saved.questions.length){
-      renderSummary(saved);
-    }
+    if(saved && saved.questions && saved.questions.length) renderSummary(saved);
 
 
-    /* ============================================================
-       CREATE PDF
-       ============================================================ */
-
+    /* ---- Create PDF ---- */
     createBtn.addEventListener('click', async function(){
       setMsg('');
-
       let subject = subjectSel.value;
-
       if(subject === 'Custom'){
         subject = customInput.value.trim();
-
-        if(!subject){
-          setMsg('Enter a custom subject name.');
-          customInput.focus();
-          return;
-        }
+        if(!subject){ setMsg('Enter a custom subject name.'); customInput.focus(); return; }
       }
+      if(!subject){ setMsg('Please select a subject.'); subjectSel.focus(); return; }
 
-      if(!subject){
-        setMsg('Please select a subject.');
-        subjectSel.focus();
-        return;
-      }
-
-      const subtopic = subtopicSel
-        ? subtopicSel.value.trim()
-        : '';
-
+      const subtopic = subtopicSel ? subtopicSel.value.trim() : '';
       const mode = getModuleMode();
       const parsed = parseMCQs(inputEl.value, mode);
 
       if(parsed.questions.length === 0){
-        setMsg(
-          'No valid questions found. Each question must start with "Q:" and have at least 2 options.'
-        );
+        setMsg('No valid questions found. Each question must start with "Q:" and have at least 2 options.');
         return;
       }
-
       for(let i = 0; i < parsed.questions.length; i++){
         const filled = parsed.questions[i].options.filter(function(o){
           return o && (o.en || o.as);
         }).length;
-
-        if(filled < 2){
-          setMsg(
-            'Question ' + (i + 1) + ' needs at least 2 options.'
-          );
-          return;
-        }
+        if(filled < 2){ setMsg('Question ' + (i + 1) + ' needs at least 2 options.'); return; }
       }
 
       createBtn.disabled = true;
-
       const label = createBtn.textContent;
-
       createBtn.textContent = 'Preparing…';
 
       try{
         const peekedId = PKState.peekMTId(subject);
-
         const draft = PKState.buildTestData({
-          mtId: peekedId,
-          subject: subject,
-          subtopic: subtopic,
+          mtId: peekedId, subject: subject, subtopic: subtopic,
           title: titleInput.value.trim() || parsed.title || '',
           examType: examTypeInput ? examTypeInput.value.trim() : '',
           examName: examNameInput ? examNameInput.value.trim() : '',
-          qrUrl: getQRUrl(),
-          mode: mode,
-          questions: parsed.questions
+          qrUrl: getQRUrl(), mode: mode, questions: parsed.questions
         });
-
         const consumedId = PKState.consumeMTId(subject);
-
         draft.mtId = consumedId;
-
         PKState.save(draft);
-
         renderSummary(draft);
         updateIdPreview();
 
         await generatePDF(draft, function(stage){
-          if(stage === 'preparing'){
-            createBtn.textContent = 'Preparing…';
-          } else if(stage === 'printing'){
-            createBtn.textContent = 'Opening print dialog…';
-          }
+          if(stage === 'preparing') createBtn.textContent = 'Preparing…';
+          else if(stage === 'printing') createBtn.textContent = 'Opening print dialog…';
         });
 
-        setMsg(
-          'Choose "Save as PDF" in the print dialog · ' +
-          draft.mtId + ' · ' +
-          draft.totalQuestions + ' questions',
-          true
-        );
+        setMsg('Choose "Save as PDF" in the print dialog · ' +
+          draft.mtId + ' · ' + draft.totalQuestions + ' questions', true);
 
-        summaryEl.scrollIntoView({
-          behavior: 'smooth',
-          block: 'nearest'
-        });
+        summaryEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-        global.dispatchEvent(
-          new CustomEvent('pk:papercreated', {
-            detail: draft
-          })
-        );
-
+        global.dispatchEvent(new CustomEvent('pk:papercreated', { detail: draft }));
       }catch(err){
         console.error(err);
-
-        setMsg(
-          'PDF generation failed: ' +
-          (err && err.message ? err.message : err),
-          false
-        );
-
+        setMsg('PDF generation failed: ' + (err && err.message ? err.message : err), false);
       }finally{
         createBtn.disabled = false;
         createBtn.textContent = label;
@@ -2337,43 +1703,23 @@
     });
 
 
-    /* ============================================================
-       OPEN NORMAL PDF
-       ============================================================ */
-
+    /* ---- Open PDF ---- */
     openPdfBtn.addEventListener('click', async function(){
       setMsg('');
-
       const data = PKState.get();
-
       if(!data || !data.questions || !data.questions.length){
         setMsg('No test data available. Click Create PDF first.');
         return;
       }
-
       openPdfBtn.disabled = true;
-
       const label = openPdfBtn.textContent;
-
       openPdfBtn.textContent = 'Opening…';
-
       try{
         await generatePDF(data);
-
-        setMsg(
-          'Print dialog opened — choose "Save as PDF".',
-          true
-        );
-
+        setMsg('Print dialog opened — choose "Save as PDF".', true);
       }catch(err){
         console.error(err);
-
-        setMsg(
-          'Could not open PDF: ' +
-          (err && err.message ? err.message : err),
-          false
-        );
-
+        setMsg('Could not open PDF: ' + (err && err.message ? err.message : err), false);
       }finally{
         openPdfBtn.disabled = false;
         openPdfBtn.textContent = label;
@@ -2381,62 +1727,37 @@
     });
 
 
-    /* ============================================================
-       QUICK RASTER PDF
-       ============================================================ */
-
+    /* ---- Quick PDF ---- */
     if(rasterBtn){
       rasterBtn.addEventListener('click', async function(){
         setMsg('');
-
         const data = PKState.get();
-
         if(!data || !data.questions || !data.questions.length){
           setMsg('No test data available. Click Create PDF first.');
           return;
         }
-
         rasterBtn.disabled = true;
-
         const label = rasterBtn.textContent;
-
         try{
-          const blob = await generateRasterPDF(
-            data,
-            function(page, total){
-              rasterBtn.textContent =
-                'Rendering ' + page + '/' + total + '…';
-            }
-          );
-
+          const blob = await generateRasterPDF(data, function(page, total){
+            rasterBtn.textContent = 'Rendering ' + page + '/' + total + '…';
+          });
           downloadBlob(blob, filenameFor(data));
-
-          setMsg(
-            'Raster PDF downloaded (image-based, not selectable).',
-            true
-          );
-
+          setMsg('Raster PDF downloaded (image-based, not selectable).', true);
         }catch(err){
           console.error(err);
-
-          setMsg(
-            'Raster PDF failed: ' +
-            (err && err.message ? err.message : err),
-            false
-          );
-
+          setMsg('Raster PDF failed: ' + (err && err.message ? err.message : err), false);
         }finally{
           rasterBtn.disabled = false;
           rasterBtn.textContent = label;
         }
       });
     }
-
   }
 
 
   /* ================================================================
-     INITIALIZATION
+     INIT
      ================================================================ */
 
   applyFontSizesToDocument();
@@ -2471,7 +1792,10 @@
     addUploadedFont: addUploadedFont,
     removeUploadedFont: removeUploadedFont,
     getPdfColumns: getPdfColumns,
-    setPdfColumns: setPdfColumns
+    setPdfColumns: setPdfColumns,
+    getMathSizes: getMathSizes,
+    setMathSizes: setMathSizes,
+    resetMathSizes: resetMathSizes
   };
 
 })(window);
