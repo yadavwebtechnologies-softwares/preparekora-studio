@@ -3,7 +3,6 @@
 
   /* ================= CONFIG ================= */
   const PER_PAGE_UNITS = 5;
-  const MT_SERIAL_KEY = 'pk.mathMTSerial';
   const QR_PREFETCH_TIMEOUT = 5000;
 
   /* ================= STATE ================= */
@@ -141,20 +140,6 @@
   }
 
   /* ================= MT ID ================= */
-  function getMathSerial(){
-    try{
-      const v = parseInt(localStorage.getItem(MT_SERIAL_KEY), 10);
-      return Number.isFinite(v) && v >= 0 ? v : 0;
-    }catch(e){ return 0; }
-  }
-  function peekMathMTId(){
-    return 'MT-MATH-' + String(getMathSerial() + 1).padStart(3, '0');
-  }
-  function consumeMathMTId(){
-    const n = getMathSerial() + 1;
-    try{ localStorage.setItem(MT_SERIAL_KEY, String(n)); }catch(e){}
-    return 'MT-MATH-' + String(n).padStart(3, '0');
-  }
 
   /* ================= QR ================= */
   function buildQrRemoteUrl(url){
@@ -257,16 +242,26 @@
   }
 
   /* ================= BUILD SHEET ================= */
+  function getAnsColor(){
+    if(global.PKMCQ && typeof global.PKMCQ.getTextColors === 'function'){
+      try{
+        const c = global.PKMCQ.getTextColors();
+        if(c && c.answer) return c.answer;
+      }catch(e){}
+    }
+    return '#FF8C00';
+  }
+
   function buildSheet(pageQuestions, pageIdx, totalPages, meta, qrSrc, startNum){
     const sheet = document.createElement('section');
     sheet.className = 'math-sheet';
+    sheet.style.setProperty('--pk-ans-color', getAnsColor());
 
     const header = document.createElement('header');
     header.className = 'math-page-header';
     header.innerHTML =
       '<span class="math-header-brand">Preparekora<span class="in">.in</span></span>' +
       '<span class="math-header-subject">' + escHtml(meta.subjectDisplay) + '</span>' +
-      '<span class="math-header-id">MT ID: ' + escHtml(meta.mtId) + '</span>' +
       '<img class="math-header-qr" alt="QR" />';
 
     const qrImg = header.querySelector('.math-header-qr');
@@ -307,28 +302,28 @@
   const MATH_PDF_CSS = `
 .math-sheet{width:210mm;height:297mm;padding:10mm 9mm 8mm;background:#fff;display:flex;flex-direction:column;overflow:hidden;font-family:"Times New Roman",Times,serif;color:#111;margin:0 auto;box-sizing:border-box}
 .math-sheet,.math-sheet *{box-sizing:border-box}
-.math-page-header{flex:0 0 14mm;display:grid;grid-template-columns:max-content minmax(0,1fr) max-content 10mm;align-items:center;gap:3mm;border-bottom:0.3mm solid #777;padding-bottom:3mm;white-space:nowrap;font-family:Arial,sans-serif;font-size:8pt}
+.math-page-header{flex:0 0 14mm;display:grid;grid-template-columns:max-content minmax(0,1fr) 10mm;align-items:center;gap:3mm;border-bottom:0.3mm solid #777;padding-bottom:3mm;white-space:nowrap;font-family:Arial,sans-serif;font-size:10pt}
 .math-header-brand{font-weight:700;color:#111;letter-spacing:-.2px;line-height:1}
 .math-header-brand .in{color:#999}
 .math-header-subject{font-weight:600;color:#111;padding-left:4mm;border-left:0.2mm solid #d5d5d5;text-align:center;line-height:1;overflow:hidden;text-overflow:ellipsis}
-.math-header-id{font-weight:600;color:#111;padding-left:4mm;border-left:0.2mm solid #d5d5d5;line-height:1}
+/*-----*/
 .math-header-qr{width:10mm;height:10mm;display:block;object-fit:contain;flex-shrink:0}
 .math-question-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,1fr));border-top:0.25mm solid #d0d0d0}
 .math-q-cell{min-width:0;min-height:0;padding:3mm 4mm 2.5mm;border-bottom:0.25mm solid #d0d0d0;display:flex;flex-direction:column;overflow:hidden;font-family:"Times New Roman",Times,serif;font-size:10pt;color:#111}
 .math-q-cell:last-child{border-bottom:none}
-.math-q-text{font-size:11pt;font-weight:700;line-height:1.35;margin:0 0 1.8mm;color:#111;flex-shrink:0}
+.math-q-text{font-size:12pt;font-weight:700;line-height:1.35;margin:0 0 1.8mm;color:#111;flex-shrink:0}
 .math-q-num{white-space:nowrap;margin-right:1.5mm}
 .math-q-content{flex:1;display:flex;gap:4mm;min-height:0;margin-bottom:1.5mm}
 .math-q-options-wrap{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
-.math-q-options{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;column-gap:3mm;row-gap:1.5mm;font-size:9.5pt;line-height:1.35;color:#111;flex:1}
+.math-q-options{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;column-gap:3mm;row-gap:1.5mm;font-size:11pt;line-height:1.35;color:#111;flex:1}
 .math-q-option{display:flex;align-items:center;gap:1.2mm;min-width:0;overflow-wrap:break-word}
 .math-opt-label{flex-shrink:0;font-weight:700;color:#111}
 .math-q-figure{flex:0 0 32%;display:flex;justify-content:center;align-items:center;max-height:32mm;overflow:hidden}
 .math-q-figure svg,.math-q-figure img{max-height:32mm;max-width:55mm;width:auto;height:auto}
 .math-q-answer-block{flex-shrink:0;padding-top:1mm;border-top:0.2mm solid #e1e1e1}
-.math-q-answer{font-size:9pt;font-weight:700;color:#FF8C00;line-height:1.35}
+.math-q-answer{font-size:11pt;font-weight:700;color:var(--pk-ans-color,#FF8C00);line-height:1.35}
 .math-q-explanation{font-size:8.5pt;font-weight:400;color:#333;line-height:1.4;margin-top:0.6mm;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.math-page-footer{flex:0 0 8mm;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;border-top:0.25mm solid #bdbdbd;padding-top:2mm;font-family:Arial,sans-serif;font-size:7pt;font-weight:600;color:#666;letter-spacing:.25px}
+.math-page-footer{flex:0 0 8mm;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;border-top:0.25mm solid #bdbdbd;padding-top:2mm;font-family:Arial,sans-serif;font-size:10pt;font-weight:600;color:#666;letter-spacing:.25px}
 .math-footer-brand{color:#222;text-align:left}
 .math-footer-subject{text-align:center}
 .math-footer-page{text-align:right}
@@ -373,8 +368,7 @@
     const subName = subtopic ? subtopic.value.trim() : '';
 
     const meta = {
-      subjectDisplay: subName ? subjName + ' | ' + subName : subjName,
-      mtId: peekMathMTId()
+      subjectDisplay: subName ? subjName + ' | ' + subName : subjName
     };
 
     const qrSrc = getQrSrcSync(getQrUrl());
@@ -497,12 +491,10 @@
       const subtopic = document.getElementById('math-subtopic');
       const subjName = subject ? (subject.value.trim() || 'Mathematics') : 'Mathematics';
       const subName = subtopic ? subtopic.value.trim() : '';
-      const mtId = consumeMathMTId();
 
       const meta = {
         subjectDisplay: subName ? subjName + ' | ' + subName : subjName,
-        mtId: mtId,
-        title: subjName + ' — MCQ ' + mtId
+        title: subjName + ' — MCQ Paper'
       };
 
       createBtn.disabled = true;
