@@ -487,7 +487,8 @@
 
     try{
       if(idoc.fonts && typeof idoc.fonts.load === 'function'){
-        await idoc.fonts.load('12px "Jyotirupa"');
+        const sample = 'অসমীয়া ভাষাৰ আখৰ ৰ ৱ';
+        await idoc.fonts.load('400 12px "Jyotirupa"', sample);
       }
     }catch(e){}
 
