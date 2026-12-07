@@ -233,11 +233,27 @@
       inactivityTimer = null;
     }
 
-    inactivityDeadline = Date.now() + INACTIVITY_TIMEOUT;
+    let last = Date.now();
+
+    try{
+      if(global.PKSettings && typeof global.PKSettings.getLastActivity === 'function'){
+        const la = global.PKSettings.getLastActivity();
+        if(la > 0) last = la;
+      }
+    }catch(e){}
+
+    inactivityDeadline = last + INACTIVITY_TIMEOUT;
+
+    const remaining = inactivityDeadline - Date.now();
+
+    if(remaining <= 0){
+      automaticLogout();
+      return;
+    }
 
     inactivityTimer = global.setTimeout(
       checkInactivityTimeout,
-      INACTIVITY_TIMEOUT
+      remaining
     );
   }
 
@@ -264,11 +280,18 @@
 
 
   function registerActivity(){
-    if(!workspaceUnlocked) return;
+    if(!workspaceUnlocked){
+      return;
+    }
+
+    try{
+      if(global.PKSettings && typeof global.PKSettings.touch === 'function'){
+        global.PKSettings.touch();
+      }
+    }catch(e){}
 
     scheduleInactivityLogout();
   }
-
 
   async function automaticLogout(){
     if(!workspaceUnlocked || logoutInProgress) return;
@@ -1023,6 +1046,21 @@
       exitWorkspace('manual');
     });
   }
+
+
+  /* ================================================================
+     SESSION RESTORE (survives page refresh)
+     ================================================================ */
+
+  global.addEventListener('pk:sessionrestored', function(){
+    try{
+      if(global.PKSettings && typeof global.PKSettings.touch === 'function'){
+        global.PKSettings.touch();
+      }
+    }catch(e){}
+
+    setSettingsUnlocked(true);
+  });
 
 
   /* ================================================================
