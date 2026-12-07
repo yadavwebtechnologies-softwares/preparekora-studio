@@ -498,20 +498,20 @@
      MATH TEXT SIZES
      ================================================================ */
 
-  const MATH_FS_KEY = 'pk.pdfMathSizes.v1';
+  const MATH_FS_KEY = 'pk.pdfMathSizes.v2';
 
   const MATH_FS_DEFAULTS = {
-    math: 12,
-    text: 11,
-    exp: 11,
-    sub: 10
+    question: 12,
+    option: 11,
+    answer: 11,
+    explanation: 11
   };
 
   const MATH_FS_LIMITS = {
-    math: [6, 24],
-    text: [6, 24],
-    exp: [4, 20],
-    sub: [4, 20]
+    question: [6, 24],
+    option: [6, 24],
+    answer: [6, 24],
+    explanation: [6, 24]
   };
 
   function getMathSizes(){
@@ -1504,10 +1504,10 @@
     /* ---- Math size settings ---- */
     function initMathSizeSettings(){
       const inputs = {
-        math: document.getElementById('pdf-ms-math'),
-        text: document.getElementById('pdf-ms-text'),
-        exp: document.getElementById('pdf-ms-exp'),
-        sub: document.getElementById('pdf-ms-sub')
+        question: document.getElementById('pdf-ms-question'),
+        option: document.getElementById('pdf-ms-option'),
+        answer: document.getElementById('pdf-ms-answer'),
+        explanation: document.getElementById('pdf-ms-explanation')
       };
       const resetBtn = document.getElementById('pdf-ms-reset');
       const msg = document.getElementById('pdf-ms-message');
