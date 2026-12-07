@@ -336,7 +336,7 @@
 .math-sheet.cols-2 .math-question-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr))}
 
 /* ---------- CELL BASE ---------- */
-.math-q-cell{min-width:0;min-height:0;padding:3mm 4mm 2.5mm;border-bottom:0.25mm solid #d0d0d0;display:flex;flex-direction:column;overflow:hidden;font-family:"Times New Roman",Times,serif;font-size:10pt;color:#111}
+.math-q-cell{min-width:0;min-height:0;padding:3mm 4mm 2.5mm;border-bottom:0.25mm solid #d0d0d0;display:flex;flex-direction:column;overflow:hidden;font-family:"Times New Roman",Times,"Jyotirupa",serif;font-synthesis:weight;font-size:10pt;color:#111}
 .math-sheet.cols-1 .math-q-cell:last-child{border-bottom:none}
 .math-sheet.cols-2 .math-q-cell{border-right:0.25mm solid #d0d0d0;padding:3mm 3mm 2mm}
 .math-sheet.cols-2 .math-q-cell:nth-child(2n){border-right:none}
