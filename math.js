@@ -545,8 +545,6 @@
     });
 
     createBtn.addEventListener('click', async function(){
-
-    createBtn.addEventListener('click', async function(){
       setMsg('');
       const parsed = parseMath(input ? input.value : '');
       if(!parsed.questions.length){
