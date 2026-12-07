@@ -8,9 +8,14 @@
   <title>PrepareKora Studio</title>
 
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="math-styles.css">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 </head>
 
 <body>
@@ -52,6 +57,22 @@
           aria-current="page"
         >
           Create File
+        </button>
+
+        <button
+          class="tab"
+          type="button"
+          data-tool="paper"
+        >
+          Create File
+        </button>
+
+        <button
+          class="tab"
+          type="button"
+          data-tool="math"
+        >
+          Math &amp; Reasoning
         </button>
 
         <button
@@ -629,8 +650,128 @@
 
 
       <!-- ========================================================
-           SETTINGS
+           MATH & REASONING
            ======================================================== -->
+
+      <section id="tool-math" class="tool-section">
+
+        <div class="workspace">
+
+          <div class="page-heading">
+            <div>
+              <span class="section-eyebrow">PREPAREKORA STUDIO</span>
+              <h1>Create Math &amp; Reasoning Paper</h1>
+              <p>LaTeX equations, SVG diagrams, auto-numbered A4 PDF.</p>
+            </div>
+            <span class="page-tag">MATH BUILDER</span>
+          </div>
+
+
+          <div class="panel math-paper-form">
+
+            <div class="panel-heading">
+              <div>
+                <h2>Paper Details</h2>
+                <p>Paste questions in the format below.</p>
+              </div>
+            </div>
+
+
+            <div class="math-subject-row">
+
+              <label class="form-field">
+                <span>Subject <span class="required">*</span></span>
+                <input
+                  id="math-subject"
+                  type="text"
+                  placeholder="e.g. Mathematics"
+                  value="Mathematics"
+                  autocomplete="off"
+                >
+              </label>
+
+              <label class="form-field">
+                <span>Subtopic (optional)</span>
+                <input
+                  id="math-subtopic"
+                  type="text"
+                  placeholder="e.g. Algebra"
+                  autocomplete="off"
+                >
+              </label>
+
+            </div>
+
+
+            <div class="math-input-heading">
+              <span>Question Input</span>
+              <span>LaTeX in \( \) or $ $ · SVG in [figure]...[/figure]</span>
+            </div>
+
+            <textarea
+              id="math-input"
+              spellcheck="false"
+              placeholder="Q: Solve \(x^2 + 5x + 6 = 0\)&#10;A) \(x = -2, -3\)&#10;B) \(x = 2, 3\)&#10;C) \(x = -1, -6\)&#10;D) \(x = 1, 6\)&#10;Ans: A&#10;Exp: Factorize: \((x+2)(x+3) = 0\)"
+            ></textarea>
+
+
+            <div class="math-format-help">
+              <strong>Format:</strong>
+              <code>Q:</code> question ·
+              <code>A)</code> <code>B)</code> <code>C)</code> <code>D)</code> options ·
+              <code>Ans: A</code> ·
+              <code>Exp:</code> explanation (optional)
+              <br>
+              <strong>Math:</strong>
+              <code>\( ... \)</code> or <code>$ ... $</code> inline ·
+              <code>\[ ... \]</code> or <code>$$ ... $$</code> block
+              <br>
+              <strong>Diagram:</strong>
+              <code>[figure]</code> ... inline SVG ... <code>[/figure]</code>
+              <br>
+              <strong>Auto:</strong> Question numbers (Q1, Q2 …) generated automatically
+            </div>
+
+
+            <div class="form-actions">
+              <button id="math-create" class="btn btn-primary" type="button">
+                Create PDF
+              </button>
+              <button id="math-preview-btn" class="btn btn-secondary" type="button">
+                Refresh Preview
+              </button>
+              <span id="math-msg" class="message" role="status" aria-live="polite"></span>
+            </div>
+
+          </div>
+
+
+          <div class="panel math-preview-panel">
+
+            <div class="panel-heading">
+              <div>
+                <h2>Preview</h2>
+                <p>Same as exported PDF.</p>
+              </div>
+              <span class="status-label" id="math-preview-status">No questions</span>
+            </div>
+
+            <p class="empty-state" id="math-preview-hint">
+              Paste math questions above to see a preview.
+            </p>
+
+            <div class="math-preview-frame">
+              <div class="math-preview-canvas" id="math-preview-root"></div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- SETTINGS -->
 
       <section id="tool-settings" class="tool-section">
 
@@ -1155,9 +1296,9 @@
        SCRIPTS — load order matters:
        state → mcq (needs PKState) → app (needs PKState) → studio (needs PKApp)
        ============================================================ -->
-
   <script src="state.js"></script>
   <script src="mcq.js"></script>
+  <script src="math.js"></script>
   <script src="app.js"></script>
   <script src="studio.js"></script>
 
