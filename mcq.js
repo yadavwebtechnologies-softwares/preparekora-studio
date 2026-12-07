@@ -369,6 +369,7 @@
 
   const FONTFAM_STORAGE_KEY = 'pk.pdfFontFamilies';
   const FONTFILES_STORAGE_KEY = 'pk.pdfUploadedFonts';
+  const LAYOUT_STORAGE_KEY = 'pk.pdfColumns';
 
   const FONTFAM_DEFAULTS = {
     question: 'times',
@@ -550,6 +551,34 @@
     applyFontFamiliesToDocument();
 
     return Object.assign({}, FONTFAM_DEFAULTS);
+  }
+
+
+  /* ================================================================
+     PDF LAYOUT (1-col / 2-col for Math module)
+     ================================================================ */
+
+  function getPdfColumns(){
+    try{
+      const v = parseInt(localStorage.getItem(LAYOUT_STORAGE_KEY), 10);
+      if(v === 1 || v === 2) return v;
+    }catch(e){}
+
+    return 2;
+  }
+
+  function setPdfColumns(n){
+    const v = (Number(n) === 1) ? 1 : 2;
+
+    try{ localStorage.setItem(LAYOUT_STORAGE_KEY, String(v)); }catch(e){}
+
+    try{
+      global.dispatchEvent(
+        new CustomEvent('pk:layoutchanged', { detail: { columns: v } })
+      );
+    }catch(e){}
+
+    return v;
   }
 
   function saveUploadedFontsToStorage(){
@@ -1988,6 +2017,36 @@
     initFontFamilySettings();
 
 
+    /* ================= LAYOUT SETTINGS ================= */
+
+    function initLayoutSettings(){
+      const sel = document.getElementById('pdf-columns');
+      const msg = document.getElementById('pdf-layout-message');
+
+      if(!sel) return;
+
+      sel.value = String(getPdfColumns());
+
+      sel.addEventListener('change', function(){
+        const n = parseInt(sel.value, 10) === 1 ? 1 : 2;
+
+        setPdfColumns(n);
+
+        if(msg){
+          msg.textContent = 'Layout set to ' + n + ' column' + (n > 1 ? 's' : '') + '.';
+          msg.classList.add('success');
+
+          setTimeout(function(){
+            msg.textContent = '';
+            msg.classList.remove('success');
+          }, 2000);
+        }
+      });
+    }
+
+    initLayoutSettings();
+
+
     /* ================= QR PREFETCH ================= */
 
         prefetchQR(getQRUrl());
@@ -2410,7 +2469,9 @@
       });
     },
     addUploadedFont: addUploadedFont,
-    removeUploadedFont: removeUploadedFont
+    removeUploadedFont: removeUploadedFont,
+    getPdfColumns: getPdfColumns,
+    setPdfColumns: setPdfColumns
   };
 
 })(window);
