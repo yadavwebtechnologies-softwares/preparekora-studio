@@ -1,0 +1,116 @@
+/* ================================================================
+   PrepareKora Math & Reasoning — Form + Preview UI
+   Sheet styles live in math.js (MATH_PDF_CSS) — applied both to
+   preview via injected <style> and to print iframe inline.
+   ================================================================ */
+
+.math-paper-form { padding: 23px; }
+
+.math-subject-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+  margin-bottom: 20px;
+}
+
+.math-input-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.math-input-heading span:last-child {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+#math-input {
+  width: 100%;
+  min-height: 260px;
+  padding: 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--text);
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.65;
+  font-weight: 400;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+#math-input:hover { border-color: #aeb4bd; }
+#math-input:focus { border-color: var(--text-secondary); box-shadow: var(--ring); }
+
+.math-format-help {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.75;
+}
+
+.math-format-help strong { color: var(--text); font-weight: 700; }
+
+.math-format-help code {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #fff;
+  border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.math-preview-panel {
+  padding: 23px;
+  margin-top: 18px;
+}
+
+.math-preview-frame {
+  position: relative;
+  width: 100%;
+  overflow: auto;
+  background: #e8ebef;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 16px;
+  max-height: 900px;
+}
+
+.math-preview-canvas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.math-preview-canvas .math-sheet {
+  transform: scale(0.72);
+  transform-origin: top center;
+  margin-bottom: -80mm;
+  box-shadow: 0 4px 18px rgba(0,0,0,.14);
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .math-paper-form { padding: 18px; }
+  .math-preview-panel { padding: 18px; }
+  .math-subject-row { grid-template-columns: 1fr; }
+  .math-preview-canvas .math-sheet { transform: scale(0.5); margin-bottom: -140mm; }
+}
+
+@media (max-width: 560px) {
+  #math-input { font-size: 11.5px; min-height: 200px; }
+  .math-preview-canvas .math-sheet { transform: scale(0.38); margin-bottom: -180mm; }
+}
