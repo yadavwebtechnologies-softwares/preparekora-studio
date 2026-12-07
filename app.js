@@ -6,7 +6,7 @@
   const API_BASE =
     'https://preparekora-studio-api.yadavsubba2003.workers.dev';
 
-  const TABS = ['paper', 'settings'];
+  const TABS = ['paper', 'math', 'settings'];
   const DEFAULT_TAB = 'paper';
 
   const INACTIVITY_TIMEOUT = 6 * 60 * 1000;
@@ -23,6 +23,7 @@
 
   const sections = {
     paper: document.getElementById('tool-paper'),
+    math: document.getElementById('tool-math'),
     settings: document.getElementById('tool-settings')
   };
 
