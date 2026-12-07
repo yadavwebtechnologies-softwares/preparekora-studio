@@ -159,7 +159,7 @@
     if(global.PKMCQ && typeof global.PKMCQ.getMathSizes === 'function'){
       try{ return global.PKMCQ.getMathSizes(); }catch(e){}
     }
-    return { math: 12, text: 11, exp: 11, sub: 10 };
+    return { question: 12, option: 11, answer: 11, explanation: 11 };
   }
 
   /* ================= ANSWER COLOUR ================= */
@@ -280,10 +280,10 @@
     const sheet = document.createElement('section');
     sheet.className = 'math-sheet cols-' + cols;
     sheet.style.setProperty('--pk-ans-color', getAnsColor());
-    sheet.style.setProperty('--pk-math-size', sizes.math + 'pt');
-    sheet.style.setProperty('--pk-math-text', sizes.text + 'pt');
-    sheet.style.setProperty('--pk-math-exp', sizes.exp + 'pt');
-    sheet.style.setProperty('--pk-math-sub', sizes.sub + 'pt');
+    sheet.style.setProperty('--pk-ms-question', sizes.question + 'pt');
+    sheet.style.setProperty('--pk-ms-option', sizes.option + 'pt');
+    sheet.style.setProperty('--pk-ms-answer', sizes.answer + 'pt');
+    sheet.style.setProperty('--pk-ms-explanation', sizes.explanation + 'pt');
 
     const header = document.createElement('header');
     header.className = 'math-page-header';
@@ -355,16 +355,15 @@
 .math-sheet.cols-2 .math-q-cell.empty-cell:nth-child(2n){border-right:none}
 .math-sheet.cols-2 .math-q-cell.empty-cell:nth-last-child(-n+2){border-bottom:none}
 
-/* QUESTION TEXT — sizes use CSS variables */
-.math-q-text{font-weight:700;line-height:1.35;margin:0 0 1.8mm;color:#111;flex-shrink:0;font-size:var(--pk-math-text,11pt)}
+/* QUESTION TEXT */
+.math-q-text{font-weight:700;line-height:1.35;margin:0 0 1.8mm;color:#111;flex-shrink:0;font-size:var(--pk-ms-question,11pt)}
 .math-q-num{white-space:nowrap;margin-right:1.5mm}
 
 /* CONTENT */
 .math-q-content{flex:1;display:flex;min-height:0;margin-bottom:1.5mm}
 .math-q-options-wrap{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
-.math-q-options{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;column-gap:3mm;row-gap:1.5mm;line-height:1.35;color:#111;flex:1}
-.math-sheet.cols-1 .math-q-options{font-size:11pt}
-.math-sheet.cols-2 .math-q-options{font-size:9.5pt;column-gap:2mm;row-gap:1mm}
+.math-q-options{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;column-gap:3mm;row-gap:1.5mm;line-height:1.35;color:#111;flex:1;font-size:var(--pk-ms-option,10pt)}
+.math-sheet.cols-2 .math-q-options{column-gap:2mm;row-gap:1mm}
 .math-q-option{display:flex;align-items:center;gap:1.2mm;min-width:0;overflow-wrap:break-word}
 .math-opt-label{flex-shrink:0;font-weight:700;color:#111}
 
@@ -382,12 +381,8 @@
 
 /* ANSWER / EXP */
 .math-q-answer-block{flex-shrink:0;padding-top:1mm;border-top:0.2mm solid #e1e1e1}
-.math-q-answer{font-weight:700;color:var(--pk-ans-color,#FF8C00);line-height:1.35}
-.math-sheet.cols-1 .math-q-answer{font-size:11pt}
-.math-sheet.cols-2 .math-q-answer{font-size:9.5pt}
-.math-q-explanation{font-size:8.5pt;font-weight:400;color:#333;line-height:1.4;margin-top:0.6mm;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical}
-.math-sheet.cols-1 .math-q-explanation{-webkit-line-clamp:2}
-.math-sheet.cols-2 .math-q-explanation{-webkit-line-clamp:2;font-size:8pt}
+.math-q-answer{font-weight:700;color:var(--pk-ans-color,#FF8C00);line-height:1.35;font-size:var(--pk-ms-answer,10pt)}
+.math-q-explanation{font-weight:400;color:#333;line-height:1.4;margin-top:0.6mm;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:var(--pk-ms-explanation,9pt)}
 
 /* FOOTER */
 .math-page-footer{flex:0 0 8mm;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;border-top:0.25mm solid #bdbdbd;padding-top:2mm;font-family:Arial,sans-serif;font-size:10pt;font-weight:600;color:#666;letter-spacing:.25px}
@@ -395,14 +390,8 @@
 .math-footer-subject{text-align:center}
 .math-footer-page{text-align:right}
 
-/* KATEX SIZES — use CSS variables */
+/* KATEX — inherits from parent font-size */
 .math-sheet .katex{font-size:1em}
-.math-q-text .katex{font-size:var(--pk-math-size,1.02em)}
-.math-q-text .katex .vlist-t .vlist-r:first-child .vlist{font-size:1em}
-.math-q-text .katex .msupsub{font-size:var(--pk-math-exp,0.7em)}
-.math-q-text .katex .msupsub .vlist-r:last-child .vlist{font-size:var(--pk-math-sub,0.7em)}
-.math-q-options .katex{font-size:1em}
-.math-q-answer .katex,.math-q-explanation .katex{font-size:.95em}
 .math-sheet .katex-display{margin:.3em 0}
 `;
 
