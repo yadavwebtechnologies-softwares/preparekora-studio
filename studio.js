@@ -52,6 +52,48 @@
   let sessionToken = null;
   let sessionTimer = null;
 
+  const SESSION_STORAGE_KEY = 'pk.session.v1';
+
+  function persistSession(expiresAt){
+    if(!sessionToken) return;
+    try{
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+        token: sessionToken,
+        expiresAt: Number(expiresAt) || (Date.now() + 3600000),
+        lastActivity: Date.now()
+      }));
+    }catch(e){}
+  }
+
+  function readSession(){
+    try{
+      const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ return null; }
+  }
+
+  function clearSession(){
+    try{ sessionStorage.removeItem(SESSION_STORAGE_KEY); }catch(e){}
+  }
+
+  function touchSession(){
+    const s = readSession();
+    if(!s) return;
+    s.lastActivity = Date.now();
+    try{ sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(s)); }catch(e){}
+  }
+
+  function restoreSession(){
+    const s = readSession();
+    if(!s || !s.token) return false;
+    if(s.expiresAt && s.expiresAt < Date.now()){
+      clearSession();
+      return false;
+    }
+    sessionToken = s.token;
+    return true;
+  }
+
   let catalog = { subjects: {} };
 
   let selectedSubjectId = null;
@@ -1268,6 +1310,8 @@
       Math.min(Number(result.expiresIn || 3600), 3600)
     );
 
+    persistSession(Date.now() + expiresIn * 1000);
+
     sessionTimer = global.setTimeout(function(){
       lockSettings();
 
@@ -1307,6 +1351,7 @@
 
   function lockSettings(){
     sessionToken = null;
+    clearSession();
 
     if(sessionTimer){
       global.clearTimeout(sessionTimer);
@@ -1367,6 +1412,13 @@
 
     isUnlocked: function(){
       return Boolean(sessionToken);
+    },
+
+    touch: touchSession,
+
+    getLastActivity: function(){
+      const s = readSession();
+      return s ? (s.lastActivity || 0) : 0;
     }
   });
 
@@ -1381,6 +1433,14 @@
    */
 
   applyQrUrl('');
+
+  if(restoreSession()){
+    setTimeout(function(){
+      try{
+        global.dispatchEvent(new CustomEvent('pk:sessionrestored'));
+      }catch(e){}
+    }, 0);
+  }
 
   console.info(
     'PrepareKora Studio manager initialized.'
