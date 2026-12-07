@@ -2,9 +2,9 @@
   'use strict';
 
   /* ================= CONFIG ================= */
-  const PER_PAGE_UNITS = 5;
   const QR_PREFETCH_TIMEOUT = 5000;
-  const JYOTIRUPA_FONT_URL = new URL('fonts/fonts/Jyotirupa.ttf', document.baseURI).href;
+
+  const JYOTIRUPA_URL = new URL('fonts/Jyotirupa.ttf', document.baseURI).href;
 
   /* ================= STATE ================= */
   let katexReady = false;
@@ -131,7 +131,7 @@
       .replace(/javascript:/gi, '');
   }
 
-  /* ================= LAYOUT SETTING ================= */
+  /* ================= LAYOUT ================= */
   function getCols(){
     if(global.PKMCQ && typeof global.PKMCQ.getPdfColumns === 'function'){
       try{
@@ -146,7 +146,6 @@
     return getCols() === 1 ? 5 : 8;
   }
 
-  /* ================= PAGINATION ================= */
   function paginate(questions){
     const perPage = getPerPage();
     const pages = [];
@@ -156,11 +155,28 @@
     return pages;
   }
 
-  /* ================= MT ID ================= */
+  function getMathSizes(){
+    if(global.PKMCQ && typeof global.PKMCQ.getMathSizes === 'function'){
+      try{ return global.PKMCQ.getMathSizes(); }catch(e){}
+    }
+    return { math: 12, text: 11, exp: 11, sub: 10 };
+  }
+
+  /* ================= ANSWER COLOUR ================= */
+  function getAnsColor(){
+    if(global.PKMCQ && typeof global.PKMCQ.getTextColors === 'function'){
+      try{
+        const c = global.PKMCQ.getTextColors();
+        if(c && c.answer) return c.answer;
+      }catch(e){}
+    }
+    return '#FF8C00';
+  }
 
   /* ================= QR ================= */
   function buildQrRemoteUrl(url){
-    return 'https://api.qrserver.com/v1/create-qr-code/?size=60x60&margin=0&data=' + encodeURIComponent(url);
+    return 'https://api.qrserver.com/v1/create-qr-code/?size=60x60&margin=0&data=' +
+      encodeURIComponent(url);
   }
   function getQrSrcSync(url){
     if(qrCache.url === url && qrCache.dataUrl) return qrCache.dataUrl;
@@ -194,18 +210,16 @@
     return 'https://chat.whatsapp.com/DLrcA98MrlYKOeZ5DMeN5Z?s=cl&p=a&iam=2';
   }
 
-  /* ================= BUILD CELL — single column layout ================= */
+  /* ================= BUILD CELL ================= */
   function buildCell(q, num){
     const cell = document.createElement('div');
     cell.className = 'math-q-cell';
 
-    /* Question top */
     const qEl = document.createElement('div');
     qEl.className = 'math-q-text';
     qEl.innerHTML = '<span class="math-q-num">Q' + num + '.</span> ' + renderMath(q.q);
     cell.appendChild(qEl);
 
-    /* Content row: options (left) + figure (right) */
     const content = document.createElement('div');
     content.className = 'math-q-content';
 
@@ -235,7 +249,6 @@
 
     cell.appendChild(content);
 
-    /* Answer + Explanation at bottom */
     const ansBlock = document.createElement('div');
     ansBlock.className = 'math-q-answer-block';
 
@@ -259,23 +272,18 @@
   }
 
   /* ================= BUILD SHEET ================= */
-  function getAnsColor(){
-    if(global.PKMCQ && typeof global.PKMCQ.getTextColors === 'function'){
-      try{
-        const c = global.PKMCQ.getTextColors();
-        if(c && c.answer) return c.answer;
-      }catch(e){}
-    }
-    return '#FF8C00';
-  }
-
   function buildSheet(pageQuestions, pageIdx, totalPages, meta, qrSrc, startNum){
     const cols = getCols();
     const perPage = cols === 1 ? 5 : 8;
+    const sizes = getMathSizes();
 
     const sheet = document.createElement('section');
     sheet.className = 'math-sheet cols-' + cols;
     sheet.style.setProperty('--pk-ans-color', getAnsColor());
+    sheet.style.setProperty('--pk-math-size', sizes.math + 'pt');
+    sheet.style.setProperty('--pk-math-text', sizes.text + 'pt');
+    sheet.style.setProperty('--pk-math-exp', sizes.exp + 'pt');
+    sheet.style.setProperty('--pk-math-sub', sizes.sub + 'pt');
 
     const header = document.createElement('header');
     header.className = 'math-page-header';
@@ -314,29 +322,31 @@
         String(totalPages).padStart(2, '0') +
       '</span>';
     sheet.appendChild(footer);
+
     return sheet;
   }
 
   /* ================= PDF CSS ================= */
   const MATH_PDF_CSS = `
-@font-face{font-family:"Jyotirupa";src:url("${JYOTIRUPA_FONT_URL}") format("truetype");font-style:normal;font-weight:400;font-display:block}
-.math-sheet{width:210mm;height:297mm;padding:10mm 9mm 8mm;background:#fff;display:flex;flex-direction:column;overflow:hidden;font-family:"Times New Roman",Times,"Jyotirupa",serif;color:#111;margin:0 auto;box-sizing:border-box}
+@font-face{font-family:"Jyotirupa";src:url("${JYOTIRUPA_URL}") format("truetype");font-weight:400;font-style:normal;font-display:block}
+
+.math-sheet{width:210mm;height:297mm;padding:10mm 9mm 8mm;background:#fff;display:flex;flex-direction:column;overflow:hidden;font-family:"Times New Roman","Jyotirupa",Times,serif;color:#111;margin:0 auto;box-sizing:border-box}
 .math-sheet,.math-sheet *{box-sizing:border-box}
 
-/* ---------- HEADER ---------- */
-.math-page-header{flex:0 0 14mm;display:grid;grid-template-columns:max-content minmax(0,1fr) 10mm;align-items:center;gap:3mm;border-bottom:0.3mm solid #777;padding-bottom:3mm;white-space:nowrap;font-family:Arial,"Jyotirupa",sans-serif;font-size:10pt}
+/* HEADER */
+.math-page-header{flex:0 0 14mm;display:grid;grid-template-columns:max-content minmax(0,1fr) 10mm;align-items:center;gap:3mm;border-bottom:0.3mm solid #777;padding-bottom:3mm;white-space:nowrap;font-family:Arial,sans-serif;font-size:10pt}
 .math-header-brand{font-weight:700;color:#111;letter-spacing:-.2px;line-height:1}
 .math-header-brand .in{color:#999}
 .math-header-subject{font-weight:600;color:#111;padding-left:4mm;border-left:0.2mm solid #d5d5d5;text-align:center;line-height:1;overflow:hidden;text-overflow:ellipsis}
 .math-header-qr{width:10mm;height:10mm;display:block;object-fit:contain;flex-shrink:0}
 
-/* ---------- GRID ---------- */
+/* GRID */
 .math-question-grid{flex:1;min-height:0;display:grid;border-top:0.25mm solid #d0d0d0}
 .math-sheet.cols-1 .math-question-grid{grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,1fr))}
 .math-sheet.cols-2 .math-question-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr))}
 
-/* ---------- CELL BASE ---------- */
-.math-q-cell{min-width:0;min-height:0;padding:3mm 4mm 2.5mm;border-bottom:0.25mm solid #d0d0d0;display:flex;flex-direction:column;overflow:hidden;font-family:"Times New Roman",Times,"Jyotirupa",serif;font-synthesis:weight;font-size:10pt;color:#111}
+/* CELL */
+.math-q-cell{min-width:0;min-height:0;padding:3mm 4mm 2.5mm;border-bottom:0.25mm solid #d0d0d0;display:flex;flex-direction:column;overflow:hidden;font-family:"Times New Roman","Jyotirupa",Times,serif;font-size:10pt;color:#111}
 .math-sheet.cols-1 .math-q-cell:last-child{border-bottom:none}
 .math-sheet.cols-2 .math-q-cell{border-right:0.25mm solid #d0d0d0;padding:3mm 3mm 2mm}
 .math-sheet.cols-2 .math-q-cell:nth-child(2n){border-right:none}
@@ -345,36 +355,32 @@
 .math-sheet.cols-2 .math-q-cell.empty-cell:nth-child(2n){border-right:none}
 .math-sheet.cols-2 .math-q-cell.empty-cell:nth-last-child(-n+2){border-bottom:none}
 
-/* ---------- QUESTION TEXT ---------- */
-.math-q-text{font-weight:700;line-height:1.35;margin:0 0 1.8mm;color:#111;flex-shrink:0}
-.math-sheet.cols-1 .math-q-text{font-size:12pt}
-.math-sheet.cols-2 .math-q-text{font-size:11pt}
+/* QUESTION TEXT — sizes use CSS variables */
+.math-q-text{font-weight:700;line-height:1.35;margin:0 0 1.8mm;color:#111;flex-shrink:0;font-size:var(--pk-math-text,11pt)}
 .math-q-num{white-space:nowrap;margin-right:1.5mm}
 
-/* ---------- CONTENT WRAP ---------- */
+/* CONTENT */
 .math-q-content{flex:1;display:flex;min-height:0;margin-bottom:1.5mm}
 .math-q-options-wrap{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
 .math-q-options{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;column-gap:3mm;row-gap:1.5mm;line-height:1.35;color:#111;flex:1}
 .math-sheet.cols-1 .math-q-options{font-size:11pt}
-.math-sheet.cols-2 .math-q-options{font-size:11pt;column-gap:2mm;row-gap:1mm}
+.math-sheet.cols-2 .math-q-options{font-size:9.5pt;column-gap:2mm;row-gap:1mm}
 .math-q-option{display:flex;align-items:center;gap:1.2mm;min-width:0;overflow-wrap:break-word}
 .math-opt-label{flex-shrink:0;font-weight:700;color:#111}
 
-/* ---------- FIGURE ---------- */
+/* FIGURE */
 .math-q-figure{display:flex;justify-content:center;align-items:center;overflow:hidden}
 .math-q-figure svg,.math-q-figure img{width:auto;height:auto}
 
-/* 1-col: figure to the RIGHT of options */
 .math-sheet.cols-1 .math-q-content{flex-direction:row;gap:4mm}
 .math-sheet.cols-1 .math-q-figure{flex:0 0 32%;max-height:32mm}
 .math-sheet.cols-1 .math-q-figure svg,.math-sheet.cols-1 .math-q-figure img{max-height:32mm;max-width:55mm}
 
-/* 2-col: figure BELOW options, smaller */
 .math-sheet.cols-2 .math-q-content{flex-direction:column;gap:1mm}
 .math-sheet.cols-2 .math-q-figure{flex:0 0 auto;max-height:20mm;margin-top:0.5mm}
 .math-sheet.cols-2 .math-q-figure svg,.math-sheet.cols-2 .math-q-figure img{max-height:20mm;max-width:62mm}
 
-/* ---------- ANSWER / EXP ---------- */
+/* ANSWER / EXP */
 .math-q-answer-block{flex-shrink:0;padding-top:1mm;border-top:0.2mm solid #e1e1e1}
 .math-q-answer{font-weight:700;color:var(--pk-ans-color,#FF8C00);line-height:1.35}
 .math-sheet.cols-1 .math-q-answer{font-size:11pt}
@@ -383,15 +389,18 @@
 .math-sheet.cols-1 .math-q-explanation{-webkit-line-clamp:2}
 .math-sheet.cols-2 .math-q-explanation{-webkit-line-clamp:2;font-size:8pt}
 
-/* ---------- FOOTER ---------- */
-.math-page-footer{flex:0 0 8mm;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;border-top:0.25mm solid #bdbdbd;padding-top:2mm;font-family:Arial,sans-serif;font-size:10pt;font-weight:600;color:#666;letter-spacing:.25px;font-family:Arial,"Jyotirupa",sans-serif}
+/* FOOTER */
+.math-page-footer{flex:0 0 8mm;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;border-top:0.25mm solid #bdbdbd;padding-top:2mm;font-family:Arial,sans-serif;font-size:10pt;font-weight:600;color:#666;letter-spacing:.25px}
 .math-footer-brand{color:#222;text-align:left}
 .math-footer-subject{text-align:center}
 .math-footer-page{text-align:right}
 
-/* ---------- KATEX ---------- */
+/* KATEX SIZES — use CSS variables */
 .math-sheet .katex{font-size:1em}
-.math-q-text .katex{font-size:1.02em}
+.math-q-text .katex{font-size:var(--pk-math-size,1.02em)}
+.math-q-text .katex .vlist-t .vlist-r:first-child .vlist{font-size:1em}
+.math-q-text .katex .msupsub{font-size:var(--pk-math-exp,0.7em)}
+.math-q-text .katex .msupsub .vlist-r:last-child .vlist{font-size:var(--pk-math-sub,0.7em)}
 .math-q-options .katex{font-size:1em}
 .math-q-answer .katex,.math-q-explanation .katex{font-size:.95em}
 .math-sheet .katex-display{margin:.3em 0}
@@ -441,7 +450,10 @@
       root.appendChild(buildSheet(pages[p], p, pages.length, meta, qrSrc, startNum));
       startNum += pages[p].length;
     }
-    if(status) status.textContent = pages.length + ' page' + (pages.length > 1 ? 's' : '') + ' · ' + parsed.questions.length + ' Qs';
+    if(status){
+      status.textContent = pages.length + ' page' + (pages.length > 1 ? 's' : '') +
+        ' · ' + parsed.questions.length + ' Qs';
+    }
   }
 
   /* ================= GENERATE PDF ================= */
@@ -484,13 +496,6 @@
     idoc.close();
 
     await new Promise(function(resolve){ setTimeout(resolve, 600); });
-
-    try{
-      if(idoc.fonts && typeof idoc.fonts.load === 'function'){
-        const sample = 'অসমীয়া ভাষাৰ আখৰ ৰ ৱ';
-        await idoc.fonts.load('400 12px "Jyotirupa"', sample);
-      }
-    }catch(e){}
 
     try{
       if(idoc.fonts && idoc.fonts.ready) await idoc.fonts.ready;
@@ -549,7 +554,11 @@
       previewBtn.addEventListener('click', renderPreview);
     }
 
-        global.addEventListener('pk:layoutchanged', function(){
+    global.addEventListener('pk:layoutchanged', function(){
+      if(wired) renderPreview();
+    });
+
+    global.addEventListener('pk:mathsizeschanged', function(){
       if(wired) renderPreview();
     });
 
