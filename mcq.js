@@ -662,6 +662,9 @@
     display: block;
     object-fit: contain;
     flex-shrink: 0;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
   }
 
   .pk-pdf-root .question-grid {
