@@ -338,7 +338,7 @@
 .math-header-brand{font-weight:700;color:#111;letter-spacing:-.2px;line-height:1}
 .math-header-brand .in{color:#999}
 .math-header-subject{font-weight:600;color:#111;padding-left:4mm;border-left:0.2mm solid #d5d5d5;text-align:center;line-height:1;overflow:hidden;text-overflow:ellipsis}
-.math-header-qr{width:10mm;height:10mm;display:block;object-fit:contain;flex-shrink:0}
+.math-header-qr{width:10mm;height:10mm;display:block;object-fit:contain;flex-shrink:0;image-rendering:pixelated;image-rendering:-moz-crisp-edges;image-rendering:crisp-edges}
 
 /* GRID */
 .math-question-grid{flex:1;min-height:0;display:grid;border-top:0.25mm solid #d0d0d0}
