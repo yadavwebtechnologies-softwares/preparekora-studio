@@ -4,6 +4,7 @@
   /* ================= CONFIG ================= */
   const PER_PAGE_UNITS = 5;
   const QR_PREFETCH_TIMEOUT = 5000;
+  const JYOTIRUPA_FONT_URL = new URL('fonts/fonts/Jyotirupa.ttf', document.baseURI).href;
 
   /* ================= STATE ================= */
   let katexReady = false;
@@ -318,11 +319,12 @@
 
   /* ================= PDF CSS ================= */
   const MATH_PDF_CSS = `
-.math-sheet{width:210mm;height:297mm;padding:10mm 9mm 8mm;background:#fff;display:flex;flex-direction:column;overflow:hidden;font-family:"Times New Roman",Times,serif;color:#111;margin:0 auto;box-sizing:border-box}
+@font-face{font-family:"Jyotirupa";src:url("${JYOTIRUPA_FONT_URL}") format("truetype");font-style:normal;font-weight:400;font-display:block}
+.math-sheet{width:210mm;height:297mm;padding:10mm 9mm 8mm;background:#fff;display:flex;flex-direction:column;overflow:hidden;font-family:"Times New Roman",Times,"Jyotirupa",serif;color:#111;margin:0 auto;box-sizing:border-box}
 .math-sheet,.math-sheet *{box-sizing:border-box}
 
 /* ---------- HEADER ---------- */
-.math-page-header{flex:0 0 14mm;display:grid;grid-template-columns:max-content minmax(0,1fr) 10mm;align-items:center;gap:3mm;border-bottom:0.3mm solid #777;padding-bottom:3mm;white-space:nowrap;font-family:Arial,sans-serif;font-size:10pt}
+.math-page-header{flex:0 0 14mm;display:grid;grid-template-columns:max-content minmax(0,1fr) 10mm;align-items:center;gap:3mm;border-bottom:0.3mm solid #777;padding-bottom:3mm;white-space:nowrap;font-family:Arial,"Jyotirupa",sans-serif;font-size:10pt}
 .math-header-brand{font-weight:700;color:#111;letter-spacing:-.2px;line-height:1}
 .math-header-brand .in{color:#999}
 .math-header-subject{font-weight:600;color:#111;padding-left:4mm;border-left:0.2mm solid #d5d5d5;text-align:center;line-height:1;overflow:hidden;text-overflow:ellipsis}
@@ -382,7 +384,7 @@
 .math-sheet.cols-2 .math-q-explanation{-webkit-line-clamp:2;font-size:8pt}
 
 /* ---------- FOOTER ---------- */
-.math-page-footer{flex:0 0 8mm;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;border-top:0.25mm solid #bdbdbd;padding-top:2mm;font-family:Arial,sans-serif;font-size:10pt;font-weight:600;color:#666;letter-spacing:.25px}
+.math-page-footer{flex:0 0 8mm;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;border-top:0.25mm solid #bdbdbd;padding-top:2mm;font-family:Arial,sans-serif;font-size:10pt;font-weight:600;color:#666;letter-spacing:.25px;font-family:Arial,"Jyotirupa",sans-serif}
 .math-footer-brand{color:#222;text-align:left}
 .math-footer-subject{text-align:center}
 .math-footer-page{text-align:right}
@@ -482,6 +484,12 @@
     idoc.close();
 
     await new Promise(function(resolve){ setTimeout(resolve, 600); });
+
+    try{
+      if(idoc.fonts && typeof idoc.fonts.load === 'function'){
+        await idoc.fonts.load('12px "Jyotirupa"');
+      }
+    }catch(e){}
 
     try{
       if(idoc.fonts && idoc.fonts.ready) await idoc.fonts.ready;
