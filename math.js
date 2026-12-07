@@ -346,7 +346,7 @@
 /* ---------- QUESTION TEXT ---------- */
 .math-q-text{font-weight:700;line-height:1.35;margin:0 0 1.8mm;color:#111;flex-shrink:0}
 .math-sheet.cols-1 .math-q-text{font-size:12pt}
-.math-sheet.cols-2 .math-q-text{font-size:10.5pt}
+.math-sheet.cols-2 .math-q-text{font-size:11pt}
 .math-q-num{white-space:nowrap;margin-right:1.5mm}
 
 /* ---------- CONTENT WRAP ---------- */
@@ -354,7 +354,7 @@
 .math-q-options-wrap{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
 .math-q-options{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;column-gap:3mm;row-gap:1.5mm;line-height:1.35;color:#111;flex:1}
 .math-sheet.cols-1 .math-q-options{font-size:11pt}
-.math-sheet.cols-2 .math-q-options{font-size:9.5pt;column-gap:2mm;row-gap:1mm}
+.math-sheet.cols-2 .math-q-options{font-size:11pt;column-gap:2mm;row-gap:1mm}
 .math-q-option{display:flex;align-items:center;gap:1.2mm;min-width:0;overflow-wrap:break-word}
 .math-opt-label{flex-shrink:0;font-weight:700;color:#111}
 
