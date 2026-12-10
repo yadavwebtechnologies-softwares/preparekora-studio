@@ -60,3 +60,19 @@ Developed to simplify the creation of structured, bilingual educational question
 Yadav Subba
 
 GitHub: https://github.com/yadavwebtechnologies-softwares
+## Application Screenshots
+
+### PIN Gate
+![PIN Gate](screenshots/pin.png)
+
+### Create Paper
+![Create Paper](screenshots/create-paper.png)
+
+### Math Paper Creation
+![Math Paper Creation](screenshots/math-create.png)
+
+### Settings
+![Settings](screenshots/setings.png)
+
+### PDF Preview
+![PDF Preview](screenshots/pdf.png)
