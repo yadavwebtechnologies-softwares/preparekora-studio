@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
+    <title>Thumbnail Designer.dev</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="preload"
+          href="./fonts/Jyotirupa.ttf"
+          as="font"
+          type="font/ttf"
+          crossorigin>
+
+    <script src="app4.js" defer></script>
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon">T</div>
+                <div class="brand-info">
+                    <h1>Thumbnail Designer<span>.dev</span></h1>
+                </div>
+            </div>
+            <div class="header-status">
+                <span class="status-dot"></span>
+                <span id="headerStatus">Ready</span>
+            </div>
+        </header>
+
+        <main class="dashboard">
+
+            <section class="editor-panel">
+
+                <div class="editor-toolbar">
+                    <label for="codeFile" class="secondary-button">Import</label>
+                    <input type="file" id="codeFile" accept=".html,.htm,.txt" hidden>
+                    <button id="clearCode" class="secondary-button">Clear</button>
+                </div>
+
+                <div class="code-container">
+                    <div class="code-header">
+                        <span>HTML / CSS</span>
+                        <span id="codeStatus">Empty</span>
+                    </div>
+                    <textarea id="designCode" spellcheck="false"
+                        placeholder="<h1>বিনামূলীয়া মক টেষ্ট</h1>
+<p>প্ৰতিদিনে নতুন প্ৰশ্ন</p>"></textarea>
+                </div>
+
+                <button id="runDesign" class="primary-button">
+                    Run Design
+                </button>
+
+                <div class="settings-section">
+                    <label for="aspectRatio">Aspect Ratio</label>
+                    <select id="aspectRatio">
+                        <option value="1:1" selected>1:1 — Square (2160×2160)</option>
+                        <option value="16:9">16:9 — Landscape (2160×1215)</option>
+                        <option value="9:16">9:16 — Portrait (1215×2160)</option>
+                        <option value="4:3">4:3 — Standard (2160×1620)</option>
+                        <option value="4:5">4:5 — Social (1728×2160)</option>
+                    </select>
+                </div>
+
+                <div class="settings-section">
+                    <label for="exportFormat">Format</label>
+                    <select id="exportFormat">
+                        <option value="png" selected>PNG</option>
+                        <option value="jpg">JPG</option>
+                        <option value="webp">WebP</option>
+                    </select>
+                    <button id="exportDesign" class="export-button">Save Image</button>
+                </div>
+
+            </section>
+
+            <section class="preview-panel">
+
+                <div class="preview-header">
+                    <h2>Preview</h2>
+                    <span id="previewStatus" class="preview-badge">Waiting</span>
+                </div>
+
+                <div class="preview-workspace">
+                    <div id="canvasWrapper" class="canvas-wrapper">
+                        <iframe id="designPreview"
+                                title="Preview"
+                                sandbox="allow-scripts allow-same-origin"></iframe>
+                    </div>
+                </div>
+
+                <div class="preview-footer">
+                    <span id="previewRatio">1:1</span>
+                    <span id="previewResolution">2160 × 2160</span>
+                </div>
+
+            </section>
+
+        </main>
+
+        <footer class="app-footer">
+            <span>Thumbnail Designer.dev</span>
+            <span id="fontStatus">Font: loading…</span>
+        </footer>
+
+    </div>
+
+</body>
+</html>
