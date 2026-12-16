@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<title>PrepareKora Workspace</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- STAGE 1 — INTRO -->
+<section id="introScreen" class="screen">
+  <div class="intro-wrap">
+    <header class="intro-header">
+      <div class="intro-brand">PrepareKora <span>Workspace</span></div>
+    </header>
+
+    <main class="intro-main">
+      <h1>Create clean, professional question images for exams and study material.</h1>
+
+      <p class="intro-lead">
+        PrepareKora Workspace is an offline-first authoring tool for preparing
+        English-only and Assamese-only examination visuals. Compose direct-answer
+        and four-option questions with clear explanations, live-preview each layout,
+        and export ready-to-publish images.
+      </p>
+
+      <div class="intro-features">
+        <div class="feature-card">
+          <div class="feature-title">Two question formats</div>
+          <div class="feature-text">Direct answer or four-option multiple choice with explanation.</div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-title">Four image ratios</div>
+          <div class="feature-text">1:1, 4:3, 3:4 and 16:9 — the content adapts fluidly to every frame.</div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-title">Automatic IDs</div>
+          <div class="feature-text">Structured identifiers per subject, generated without any manual entry.</div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-title">Your workspace, your rules</div>
+          <div class="feature-text">Subject list, prefixes, brand text, QR destination — all adjustable.</div>
+        </div>
+      </div>
+
+      <button id="goToWorkspace" class="btn-primary btn-large" type="button">
+        Go to Workspace →
+      </button>
+    </main>
+
+    <footer class="intro-footer">
+      <div>PrepareKora Workspace</div>
+      <div>preparekora.in · contact@preparekora.in</div>
+    </footer>
+  </div>
+</section>
+
+<!-- STAGE 2 — PASSWORD GATE -->
+<section id="gateScreen" class="screen" hidden>
+  <div class="gate-wrap">
+    <button id="gateBack" class="gate-back" type="button">← Back</button>
+
+    <div id="workspace-pin-panel" class="gate-card workspace-pin-panel">
+      <div class="gate-panel-heading">
+        <div class="gate-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <div class="gate-panel-text">
+          <h2 class="gate-title">Workspace Locked</h2>
+          <p class="gate-sub">Enter your numeric access PIN.</p>
+        </div>
+      </div>
+
+      <label class="pin-display-field" for="workspace-pin-input">
+        <span>Workspace PIN</span>
+        <input
+          id="workspace-pin-input"
+          class="input"
+          type="password"
+          inputmode="none"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          maxlength="12"
+          readonly
+          aria-label="Workspace PIN"
+          placeholder="Enter PIN using the keypad"
+        >
+      </label>
+
+      <div id="workspace-pin-keypad" class="workspace-pin-keypad" aria-label="Numeric keypad">
+        <button type="button" data-pin-key="1">1</button>
+        <button type="button" data-pin-key="2">2</button>
+        <button type="button" data-pin-key="3">3</button>
+        <button type="button" data-pin-key="4">4</button>
+        <button type="button" data-pin-key="5">5</button>
+        <button type="button" data-pin-key="6">6</button>
+        <button type="button" data-pin-key="7">7</button>
+        <button type="button" data-pin-key="8">8</button>
+        <button type="button" data-pin-key="9">9</button>
+        <button type="button" id="workspace-pin-clear" class="keypad-action">Clear</button>
+        <button type="button" data-pin-key="0">0</button>
+        <button type="button" id="workspace-pin-backspace" class="keypad-action" aria-label="Delete last digit">Delete</button>
+      </div>
+
+      <button id="workspace-pin-submit" class="btn-primary btn-full" type="button">
+        Continue
+      </button>
+
+      <p id="workspace-pin-message" class="gate-msg" role="status" aria-live="polite"></p>
+      <p id="workspace-pin-lockout" class="gate-msg" role="status" aria-live="polite" hidden></p>
+      <p class="gate-hint">Wrong password? Ask the administrator to reset it from Settings.</p>
+    </div>
+  </div>
+</section>
+
+<!-- STAGE 3 — WORKSPACE -->
+<section id="workspaceScreen" class="screen" hidden>
+
+  <header class="ws-header">
+    <div class="ws-brand">PrepareKora <span>Workspace</span></div>
+
+    <nav class="ws-nav" role="tablist">
+      <button class="ws-tab active" data-tab="create" type="button">Create</button>
+      <button class="ws-tab" data-tab="settings" type="button">Settings</button>
+    </nav>
+
+    <button id="lockBtn" class="ws-lock" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+      Lock
+    </button>
+  </header>
+
+  <main class="ws-main">
+
+    <!-- CREATE TAB -->
+    <div id="createTab" class="tab-panel active">
+
+      <div class="create-layout">
+
+        <aside class="create-form">
+
+          <div class="form-header">
+            <h2>New question</h2>
+            <p>Choose a language, then enter questions in the required format.</p>
+          </div>
+
+          <!-- SUBJECT -->
+          <div class="form-group">
+            <label for="inpSubject">Subject *</label>
+            <select id="inpSubject" class="input"></select>
+          </div>
+
+          <!-- QUESTION TYPE -->
+          <div class="form-group">
+            <label>Question type *</label>
+
+            <div class="segmented" role="group">
+              <button class="seg-btn active" data-type="direct" type="button">
+                Direct Answer
+              </button>
+
+              <button class="seg-btn" data-type="options" type="button">
+                Four Options
+              </button>
+            </div>
+          </div>
+
+          <!-- LANGUAGE MODE -->
+          <div class="form-group">
+            <label>Language *</label>
+            <div class="segmented" role="group">
+              <button class="seg-btn lang-btn active" data-lang="en" type="button">
+                English Only
+              </button>
+              <button class="seg-btn lang-btn" data-lang="as" type="button">
+                Assamese Only
+              </button>
+            </div>
+          </div>
+
+          <!-- DIRECT ANSWER STRUCTURED INPUT -->
+          <div id="directFields">
+
+            <div class="form-group">
+              <label for="inpDirectBatch">Questions & Answers *</label>
+
+              <p class="field-help">
+                Enter question-answer pairs in the selected language.
+                Use <code>Q:</code> for each new question and <code>Ans:</code>
+                for its answer.
+              </p>
+
+              <textarea
+                id="inpDirectBatch"
+                class="input"
+                rows="16"
+                spellcheck="false"
+                placeholder="Q: Question
+Ans: Answer
+
+Q: Question
+Ans: Answer
+
+Q: Question
+Ans: Answer
+
+Repeat the same Q and Ans structure for up to 5 questions."
+              ></textarea>
+
+              <small class="field-help">
+                Pairs exceeding the selected ratio's capacity are split into multiple images automatically.
+              </small>
+            </div>
+
+          </div>
+
+          <!-- FOUR OPTIONS STRUCTURED INPUT -->
+          <div id="optionsFields" hidden>
+
+            <div class="form-group">
+              <label for="inpMcqStructured">Question, Options & Explanation *</label>
+
+              <p class="field-help">
+                Enter one complete MCQ in the selected language using the
+                fixed structure below.
+              </p>
+
+              <textarea
+                id="inpMcqStructured"
+                class="input"
+                rows="20"
+                spellcheck="false"
+                placeholder="Q: Question
+
+A: Option A
+B: Option B
+C: Option C
+D: Option D
+
+Correct: B
+
+Explanation: Explanation with the logic"
+              ></textarea>
+
+              <small class="field-help">
+                Required labels: Q, A, B, C, D, Correct and Explanation.
+                Keep the correct answer as A, B, C or D.
+              </small>
+            </div>
+
+          </div>
+
+          <!-- ASPECT RATIO -->
+          <div class="form-group">
+            <label>Aspect ratio *</label>
+
+            <div class="ratio-group" id="ratioGroup">
+
+              <button class="ratio-btn" data-ratio="1:1" type="button">
+                <span class="ratio-label">1:1</span>
+                <span class="ratio-dim">1080 × 1080</span>
+              </button>
+
+              <button class="ratio-btn" data-ratio="4:3" type="button">
+                <span class="ratio-label">4:3</span>
+                <span class="ratio-dim">1440 × 1080</span>
+              </button>
+
+              <button class="ratio-btn active" data-ratio="4:5" type="button">
+                <span class="ratio-label">4:5</span>
+                <span class="ratio-dim">1080 × 1350</span>
+              </button>
+
+              <button class="ratio-btn" data-ratio="3:4" type="button">
+                <span class="ratio-label">3:4</span>
+                <span class="ratio-dim">1080 × 1440</span>
+              </button>
+
+              <button class="ratio-btn" data-ratio="16:9" type="button">
+                <span class="ratio-label">16:9</span>
+                <span class="ratio-dim">1920 × 1080</span>
+              </button>
+
+              <button class="ratio-btn" data-ratio="9:16" type="button">
+                <span class="ratio-label">9:16</span>
+                <span class="ratio-dim">1080 × 1920</span>
+              </button>
+
+            </div>
+          </div>
+
+          <!-- STATUS -->
+          <div class="form-status" id="formStatus"></div>
+
+          <button id="previewBtn" class="btn-primary btn-full" type="button">
+            Preview image
+          </button>
+
+        </aside>
+
+        <!-- LIVE PREVIEW -->
+        <section class="create-preview">
+
+          <div class="preview-header">
+            <div>
+              <h2>Live preview</h2>
+              <p id="previewMeta">Fills automatically as you type.</p>
+            </div>
+
+            <div class="preview-toolbar">
+              <span class="preview-id" id="previewId">PK/.../--/--</span>
+
+              <button id="downloadBtn" class="btn-primary" type="button" disabled>
+                Generate &amp; Download
+              </button>
+            </div>
+          </div>
+
+          <div class="preview-stage" id="previewStage">
+            <div class="poster-viewport" id="posterViewport"></div>
+          </div>
+
+        </section>
+
+      </div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div id="settingsTab" class="tab-panel" hidden>
+
+      <div class="settings-wrap">
+
+        <div class="form-header">
+          <h2>Workspace settings</h2>
+          <p>All changes save automatically to this browser.</p>
+        </div>
+
+        <!-- PASSWORD -->
+        <div class="settings-card">
+          <h3>Access password</h3>
+          <p class="settings-help">Used to unlock the workspace. Stored locally, not encrypted.</p>
+
+          <div class="form-group">
+            <label for="setPassword">New password (4–12 digits)</label>
+            <input id="setPassword" class="input" type="text" inputmode="numeric" placeholder="Enter new password">
+          </div>
+
+          <button id="savePassword" class="btn-secondary" type="button">
+            Update password
+          </button>
+
+          <p class="field-msg" id="pwMsg"></p>
+        </div>
+
+        <!-- SUBJECTS -->
+        <div class="settings-card">
+          <h3>Subjects</h3>
+          <p class="settings-help">
+            Each subject has a code used in generated IDs.
+            Editing a name or code will not change previously generated IDs.
+          </p>
+
+          <div class="subject-list" id="subjectList"></div>
+
+          <div class="subject-add">
+            <input id="newSubjectName" class="input" type="text" placeholder="Subject name" maxlength="40">
+            <input id="newSubjectCode" class="input" type="text" placeholder="Code" maxlength="8" style="max-width:120px">
+            <button id="addSubjectBtn" class="btn-secondary" type="button">Add subject</button>
+          </div>
+
+          <p class="field-msg" id="subjMsg"></p>
+        </div>
+
+        <!-- ID CONFIGURATION -->
+        <div class="settings-card">
+          <h3>ID configuration</h3>
+          <p class="settings-help">
+            Generated as <code>{PREFIX}/{SUBJECT}/{SET}/{Q}</code>.
+            Set and question are zero-padded.
+          </p>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="setIdPrefix">ID prefix</label>
+              <input id="setIdPrefix" class="input" type="text" maxlength="8">
+            </div>
+
+            <div class="form-group">
+              <label for="setPerSet">Questions per set</label>
+              <input id="setPerSet" class="input" type="number" min="1" max="999">
+            </div>
+
+            <div class="form-group">
+              <label for="setStartSet">Starting set number</label>
+              <input id="setStartSet" class="input" type="number" min="1" max="999">
+            </div>
+
+            <div class="form-group">
+              <label for="setStartQ">Starting question number</label>
+              <input id="setStartQ" class="input" type="number" min="1" max="999">
+            </div>
+          </div>
+
+          <div class="seq-box">
+            <div class="seq-title">Current sequence per subject</div>
+            <div id="seqList"></div>
+
+            <button id="resetAllSeq" class="btn-secondary" type="button" style="margin-top:12px">
+              Reset all sequences to start
+            </button>
+          </div>
+        </div>
+
+        <!-- GENERATED ID HISTORY -->
+        <div class="settings-card">
+          <h3>Generated IDs history</h3>
+          <p class="settings-help">
+            Permanent record of every ID ever generated on this device.
+          </p>
+          <div id="historyList"></div>
+        </div>
+
+        <!-- TYPOGRAPHY -->
+        <div class="settings-card">
+          <h3>Typography — font sizes (px)</h3>
+          <p class="settings-help">
+            Independent size for each text element. No upper limit.
+            Content still shrinks to fit the image frame.
+          </p>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="fsQuestion">Question size</label>
+              <input id="fsQuestion" class="input" type="number" min="6" step="1">
+            </div>
+
+            <div class="form-group">
+              <label for="fsAnswer">Answer (Ans:) size</label>
+              <input id="fsAnswer" class="input" type="number" min="6" step="1">
+            </div>
+
+            <div class="form-group">
+              <label for="fsOption">Option size</label>
+              <input id="fsOption" class="input" type="number" min="6" step="1">
+            </div>
+
+            <div class="form-group">
+              <label for="fsExplanation">Explanation size</label>
+              <input id="fsExplanation" class="input" type="number" min="6" step="1">
+            </div>
+
+            <div class="form-group">
+              <label for="fsBrand">Brand size</label>
+              <input id="fsBrand" class="input" type="number" min="6" step="1">
+            </div>
+
+            <div class="form-group">
+              <label for="fsSubject">Subject / ID / footer size</label>
+              <input id="fsSubject" class="input" type="number" min="6" step="1">
+            </div>
+          </div>
+        </div>
+
+        <!-- QUESTION CAPACITY PER RATIO -->
+        <div class="settings-card">
+          <h3>Question capacity per image</h3>
+          <p class="settings-help">
+            Maximum Question–Answer pairs per image, per aspect ratio.
+            Bulk input exceeding this limit is split into multiple images automatically.
+          </p>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="cap11">1:1 capacity</label>
+              <input id="cap11" class="input" type="number" min="1" max="50">
+            </div>
+            <div class="form-group">
+              <label for="cap43">4:3 capacity</label>
+              <input id="cap43" class="input" type="number" min="1" max="50">
+            </div>
+            <div class="form-group">
+              <label for="cap34">3:4 capacity</label>
+              <input id="cap34" class="input" type="number" min="1" max="50">
+            </div>
+            <div class="form-group">
+              <label for="cap169">16:9 capacity</label>
+              <input id="cap169" class="input" type="number" min="1" max="50">
+            </div>
+            <div class="form-group">
+              <label for="cap916">9:16 capacity</label>
+              <input id="cap916" class="input" type="number" min="1" max="50">
+            </div>
+            <div class="form-group">
+              <label for="cap45">4:5 capacity</label>
+              <input id="cap45" class="input" type="number" min="1" max="50">
+            </div>
+          </div>
+        </div>
+
+        <!-- TEXT ALIGNMENT -->
+        <div class="settings-card">
+          <h3>Text alignment</h3>
+          <p class="settings-help">
+            Control how rendered question, answer, option and explanation text is aligned inside the image.
+          </p>
+
+          <div class="form-group">
+            <label for="setTextAlign">Text justification</label>
+            <select id="setTextAlign" class="input">
+              <option value="left">Left (default)</option>
+              <option value="justify">Justify (full width)</option>
+              <option value="center">Center</option>
+              <option value="right">Right</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="setPosterBorder">Poster border</label>
+            <select id="setPosterBorder" class="input">
+              <option value="on">On</option>
+              <option value="off">Off (no border)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="setPosterBorderWidth">Border width (px)</label>
+            <input id="setPosterBorderWidth" class="input" type="number" min="0" step="0.5">
+            <small class="field-help">0 = no border. Decimals allowed (e.g. 1.5).</small>
+          </div>
+
+          <div class="form-group">
+            <label for="setPosterBorderColor">Border colour</label>
+            <input id="setPosterBorderColor" class="input color-picker" type="color">
+          </div>
+
+          <div class="form-group">
+            <label for="setPosterBorderMargin">Border margin (px)</label>
+            <input id="setPosterBorderMargin" class="input" type="number" min="0" step="1">
+            <small class="field-help">Gap between border and image edge. Default 8px (≈0.5rem).</small>
+          </div>
+
+          <div class="form-group">
+            <label for="setPosterBorderRadius">Border corner radius (px)</label>
+            <input id="setPosterBorderRadius" class="input" type="number" min="0" step="1">
+            <small class="field-help">Default 6px. 0 = sharp corners.</small>
+          </div>
+        </div>
+
+        <!-- ASSAMESE FONT -->
+
+        <div class="settings-card">
+          <h3>Assamese Font</h3>
+          <p class="settings-help">
+            Choose the Assamese Unicode font used in question images and previews.
+          </p>
+
+          <div class="form-group">
+            <label for="setAssameseFont">Preferred Assamese font</label>
+
+            <select id="setAssameseFont" class="input">
+              <option value="Jyotirupa" selected>Jyotirupa (Default)</option>
+              <option value="Rangmon">Rangmon</option>
+            </select>
+          </div>
+
+          <small class="field-help">
+            Font files must be available locally in the project's fonts folder.
+          </small>
+        </div>
+
+        <!-- BRANDING AND QR -->
+        <div class="settings-card">
+          <h3>Branding and QR</h3>
+          <p class="settings-help">
+            Shown inside the image header, footer and QR holder.
+          </p>
+
+          <div class="form-group">
+            <label for="setTopBrand">Top brand text</label>
+            <input id="setTopBrand" class="input" type="text" maxlength="40">
+          </div>
+
+          <div class="form-group">
+            <label for="setBottomBrand">Bottom brand text</label>
+            <input id="setBottomBrand" class="input" type="text" maxlength="40">
+          </div>
+
+          <div class="form-group">
+            <label for="setQrUrl">QR code destination URL</label>
+            <input id="setQrUrl" class="input" type="url" placeholder="https://…">
+            <small class="field-help">Leave blank to hide the QR code.</small>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</section>
+
+<!-- LIBRARIES -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<!-- APPLICATION SCRIPTS -->
+<script src="js/store.js"></script>
+<script src="js/gate.js"></script>
+<script src="js/workspace.js"></script>
+<script src="js/app2.js"></script>
+
+</body>
+</html>
