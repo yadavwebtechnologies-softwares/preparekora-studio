@@ -95,62 +95,122 @@
 
   <main class="main-content">
 
-    <!-- ==========================================================
-         HOME PAGE
-         ========================================================== -->
+<!-- ==========================================================
+     HOME PAGE — FLIP CAROUSEL (3 WORKSPACES)
+     ========================================================== -->
 
-    <section id="home-page" class="page-view active">
+<section id="home-page" class="page-view active">
 
-      <div class="workspace home-workspace">
+  <div class="workspace home-workspace home-workspace-flip">
 
-        <div class="home-panel panel">
+    <div
+      class="home-flip-stage"
+      id="home-flip-stage"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Workspace selector"
+      tabindex="0"
+    >
 
-          <span class="section-eyebrow">PREPAREKORA.IN</span>
+      <!-- CARD 1 — STUDIO -->
 
-          <h1>PrepareKora Studio</h1>
+      <article class="home-panel panel" data-index="0">
 
-          <p class="home-description">
-            A dedicated workspace for creating professional bilingual
-            MCQ question papers and managing your question paper settings.
-          </p>
+        <span class="section-eyebrow">PREPAREKORA.IN</span>
 
-          <button
-            id="home-workspace-btn"
-            class="btn btn-primary"
-            type="button"
-          >
-            Open Workspace
-          </button>
+        <h1>PrepareKora Studio</h1>
 
-        </div>
+        <p class="home-description">
+          A dedicated workspace for creating professional bilingual
+          MCQ question papers and managing your question paper settings.
+        </p>
+
+        <button
+          id="home-workspace-btn"
+          class="btn btn-primary"
+          type="button"
+        >
+          Open Workspace
+        </button>
+
+      </article>
 
 
-        <div class="home-panel panel">
+      <!-- CARD 2 — eDeveloper -->
 
-          <span class="section-eyebrow">PREPAREKORA.IN</span>
+      <article class="home-panel panel" data-index="1">
 
-          <h1>Preparekora eDeveloper</h1>
+        <span class="section-eyebrow">PREPAREKORA.IN</span>
 
-          <p class="home-description">
-            Developer portal for APIs, tools and technical resources
-            powering PrepareKora Studio.
-          </p>
+        <h1>Preparekora eDeveloper</h1>
 
-          <a
-            href="https://yadavwebtechnologies-softwares.github.io/preparekora.dev/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-primary"
-            style="text-decoration: none;"
-          >
-            Open eDeveloper
-          </a>
+        <p class="home-description">
+          Developer portal for APIs, tools and technical resources
+          powering PrepareKora Studio.
+        </p>
 
-        </div>
+        <a
+          href="https://yadavwebtechnologies-softwares.github.io/preparekora.dev/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-primary"
+          style="text-decoration: none;"
+        >
+          Open eDeveloper
+        </a>
 
-      </div>
+      </article>
 
-    </section>
+
+      <!-- CARD 3 — THUMBNAIL WORKSPACE (NEW) -->
+
+      <article class="home-panel panel" data-index="2">
+
+        <span class="section-eyebrow">PREPAREKORA.IN</span>
+
+        <h1>Thumbnail Workspace</h1>
+
+        <p class="home-description">
+          Design and export professional YouTube thumbnails and social
+          visual assets with ready-made templates and live preview.
+        </p>
+
+        <button
+          id="home-thumbnail-btn"
+          class="btn btn-primary"
+          type="button"
+        >
+          Open Thumbnail Workspace
+        </button>
+
+      </article>
+
+    </div>
+
+
+    <div class="home-carousel-controls">
+
+      <button
+        class="carousel-arrow"
+        id="home-prev"
+        type="button"
+        aria-label="Previous workspace"
+      >&#8249;</button>
+
+      <div class="carousel-dots" id="home-dots" role="tablist"></div>
+
+      <button
+        class="carousel-arrow"
+        id="home-next"
+        type="button"
+        aria-label="Next workspace"
+      >&#8250;</button>
+
+    </div>
+
+  </div>
+
+</section>
 
 
     <!-- ==========================================================
