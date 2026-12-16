@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f4f3f0">
+  <title>Thumbnail Studio · PrepareKora</title>
+  <meta name="description" content="Create consistent 9:16 Reel thumbnails with a live Instagram grid-safe preview and high-resolution PNG export.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="st.css">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="export.js" defer></script>
+  <script src="sc.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="product-lockup" href="#" aria-label="Thumbnail Studio home">
+        <span class="product-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="product-name">Thumbnail<span>Studio</span></span>
+      </a>
+
+      <div class="topbar-center">
+        <span class="status-dot"></span>
+        <span>Reel thumbnail workspace</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="button button-quiet" id="resetAllBtn" type="button" title="Restore the locked default design">Reset design</button>
+        <button class="button button-primary top-export" id="topExportBtn" type="button">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8v9.1m0 0 3.6-3.6M10 11.9 6.4 8.3M3.5 13.2v3.1h13v-3.1"/></svg>
+          Export PNG
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar" aria-label="Thumbnail settings">
+        <div class="sidebar-heading">
+          <div>
+            <p class="eyebrow">DESIGN CONTROLS</p>
+            <h1>Make your cover</h1>
+          </div>
+          <span class="format-pill">9:16</span>
+        </div>
+
+        <section class="control-section cascade-item">
+          <div class="section-title">
+            <span class="section-icon icon-type" data-tip="Your two topic lines are the only text that needs changing for each Reel.">T</span>
+            <div><h2>Topic text</h2><p>Only these two lines change per Reel.</p></div>
+          </div>
+          <label class="field-label" for="headingOne">Heading 1</label>
+          <input class="text-input" id="headingOne" type="text" maxlength="48" value="Missing" placeholder="First line">
+          <label class="field-label spaced-label" for="headingTwo">Heading 2</label>
+          <input class="text-input" id="headingTwo" type="text" maxlength="48" value="Number" placeholder="Second line">
+          <div class="inline-note"><span class="note-dot"></span> Preview updates as you type.</div>
+        </section>
+
+        <section class="control-section cascade-item">
+          <div class="section-title">
+            <span class="section-icon icon-font" data-tip="Adjust the topic size and weight, or load a font file from your device.">Aa</span>
+            <div><h2>Typography</h2><p>Soft rounded Nunito style.</p></div>
+          </div>
+
+          <div class="range-heading">
+            <label class="field-label" for="fontSize">Font size</label>
+            <output class="range-value" id="fontSizeValue">156 px</output>
+          </div>
+          <input class="range-input" id="fontSize" type="range" min="72" max="240" step="1" value="156">
+          <div class="range-ends"><span>Smaller</span><span>Larger</span></div>
+
+          <div class="two-column-fields">
+            <div>
+              <label class="field-label" for="fontWeight">Font weight</label>
+              <select class="select-input" id="fontWeight">
+                <option value="600">Semi bold</option>
+                <option value="700">Bold</option>
+                <option value="800" selected>Extra bold</option>
+                <option value="900">Black</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="letterSpacing">Letter spacing</label>
+              <select class="select-input" id="letterSpacing">
+                <option value="-1">Tight</option>
+                <option value="-0.45" selected>Soft</option>
+                <option value="0">Normal</option>
+                <option value="0.5">Wide</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="font-import-box">
+            <div class="font-file-copy">
+              <span class="file-icon">↥</span>
+              <div><strong>Import your font</strong><small id="fontStatus">TTF, OTF, WOFF or WOFF2</small></div>
+            </div>
+            <label class="button button-outline upload-button" for="fontFile">Choose font</label>
+            <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" hidden>
+            <button class="text-button" id="resetFontBtn" type="button" hidden>Use Nunito</button>
+          </div>
+        </section>
+
+        <section class="control-section cascade-item">
+          <div class="section-title">
+            <span class="section-icon icon-color" data-tip="Every major poster colour has its own picker.">◐</span>
+            <div><h2>Colours</h2><p>Customize every visible colour.</p></div>
+          </div>
+          <div class="color-grid">
+            <label class="color-control" for="backgroundColor"><span>Background</span><input id="backgroundColor" type="color" value="#f8f7f3"><code>#F8F7F3</code></label>
+            <label class="color-control" for="textColor"><span>Main text</span><input id="textColor" type="color" value="#262321"><code>#262321</code></label>
+            <label class="color-control" for="highlightColor"><span>Highlight fill</span><input id="highlightColor" type="color" value="#a94e27"><code>#A94E27</code></label>
+            <label class="color-control" for="highlightTextColor"><span>Highlight text</span><input id="highlightTextColor" type="color" value="#ffffff"><code>#FFFFFF</code></label>
+            <label class="color-control" for="accentColor"><span>Accent details</span><input id="accentColor" type="color" value="#a94e27"><code>#A94E27</code></label>
+            <label class="color-control" for="outerBorderColor"><span>Outer border</span><input id="outerBorderColor" type="color" value="#202020"><code>#202020</code></label>
+            <label class="color-control" for="innerBorderColor"><span>Inner border</span><input id="innerBorderColor" type="color" value="#c9c1b5"><code>#C9C1B5</code></label>
+            <label class="color-control" for="circleColor"><span>Inner circles</span><input id="circleColor" type="color" value="#e6dfd3"><code>#E6DFD3</code></label>
+            <label class="color-control" for="dotColor"><span>Decorative dots</span><input id="dotColor" type="color" value="#a94e27"><code>#A94E27</code></label>
+          </div>
+        </section>
+
+        <section class="control-section cascade-item">
+          <div class="section-title">
+            <span class="section-icon icon-frame" data-tip="The outer frame is positioned inside the Instagram 3:4 grid crop.">▣</span>
+            <div><h2>Border & frame</h2><p>Keep the frame inside the grid-safe area.</p></div>
+          </div>
+
+          <div class="range-heading"><label class="field-label" for="safeGap">Grid edge gap</label><output class="range-value" id="safeGapValue">48 px</output></div>
+          <input class="range-input" id="safeGap" type="range" min="24" max="120" value="48">
+
+          <div class="range-heading"><label class="field-label" for="outerBorderWidth">Outer border thickness</label><output class="range-value" id="outerBorderWidthValue">4 px</output></div>
+          <input class="range-input" id="outerBorderWidth" type="range" min="1" max="12" value="4">
+
+          <div class="range-heading"><label class="field-label" for="outerRadius">Outer border radius</label><output class="range-value" id="outerRadiusValue">18 px</output></div>
+          <input class="range-input" id="outerRadius" type="range" min="0" max="64" value="18">
+
+          <div class="range-heading"><label class="field-label" for="innerGap">Inner frame inset</label><output class="range-value" id="innerGapValue">32 px</output></div>
+          <input class="range-input" id="innerGap" type="range" min="8" max="100" value="32">
+
+          <div class="two-column-fields">
+            <div>
+              <label class="field-label" for="innerBorderWidth">Inner line</label>
+              <div class="unit-input"><input id="innerBorderWidth" type="number" min="0" max="8" step="1" value="2"><span>px</span></div>
+            </div>
+            <div>
+              <label class="field-label" for="innerRadius">Inner radius</label>
+              <div class="unit-input"><input id="innerRadius" type="number" min="0" max="48" step="1" value="12"><span>px</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="control-section cascade-item">
+          <div class="section-title">
+            <span class="section-icon icon-spacing" data-tip="Change the safe content area without changing the 9:16 canvas.">↔</span>
+            <div><h2>Content spacing</h2><p>Control the centred topic area.</p></div>
+          </div>
+          <div class="range-heading"><label class="field-label" for="contentSide">Left & right padding</label><output class="range-value" id="contentSideValue">108 px</output></div>
+          <input class="range-input" id="contentSide" type="range" min="48" max="240" value="108">
+
+          <div class="range-heading"><label class="field-label" for="contentVertical">Top & bottom padding</label><output class="range-value" id="contentVerticalValue">348 px</output></div>
+          <input class="range-input" id="contentVertical" type="range" min="280" max="520" value="348">
+        </section>
+
+        <section class="control-section cascade-item">
+          <div class="section-title">
+            <span class="section-icon icon-detail" data-tip="Control the decorative circular lines and dots.">✳</span>
+            <div><h2>Decorative details</h2><p>Adjust the circle and accent elements.</p></div>
+          </div>
+          <div class="range-heading"><label class="field-label" for="circleSize">Circle size</label><output class="range-value" id="circleSizeValue">778 px</output></div>
+          <input class="range-input" id="circleSize" type="range" min="300" max="1000" value="778">
+          <div class="two-column-fields">
+            <label class="check-row"><input id="showCircle" type="checkbox" checked><span>Show circles</span></label>
+            <label class="check-row"><input id="showDots" type="checkbox" checked><span>Show dots</span></label>
+          </div>
+        </section>
+
+        <section class="control-section export-section cascade-item">
+          <div class="section-title">
+            <span class="section-icon icon-export" data-tip="Export the complete Reel cover as a high-resolution PNG.">↓</span>
+            <div><h2>PNG export</h2><p>High-resolution transparent-free PNG.</p></div>
+          </div>
+          <label class="field-label" for="exportSize">Export resolution</label>
+          <select class="select-input" id="exportSize">
+            <option value="1080">Standard · 1080 × 1920</option>
+            <option value="2160" selected>High quality · 2160 × 3840</option>
+            <option value="3240">Ultra · 3240 × 5760</option>
+          </select>
+          <button class="button button-primary export-wide" id="exportBtn" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8v9.1m0 0 3.6-3.6M10 11.9 6.4 8.3M3.5 13.2v3.1h13v-3.1"/></svg>
+            Export PNG
+          </button>
+          <p class="export-hint">The design stays 9:16. The complete outer frame sits inside the centred 3:4 profile-grid crop.</p>
+        </section>
+
+        <div class="sidebar-footer"><span class="footer-status-dot"></span> All changes are applied to the preview instantly.</div>
+      </aside>
+
+      <section class="preview-area" aria-label="Live poster preview">
+        <div class="preview-toolbar">
+          <div>
+            <p class="eyebrow">LIVE CANVAS</p>
+            <h2>Preview</h2>
+          </div>
+          <div class="preview-switch" role="group" aria-label="Preview mode">
+            <button class="preview-mode active" id="reelModeBtn" type="button" aria-pressed="true">Full Reel</button>
+            <button class="preview-mode" id="gridModeBtn" type="button" aria-pressed="false">Profile grid</button>
+          </div>
+        </div>
+
+        <div class="preview-stage">
+          <div class="preview-wrap" id="previewWrap">
+            <div id="poster" class="poster">
+              <div class="outer-border"></div>
+              <div class="inner-border"></div>
+              <div class="content">
+                <div class="design-circle" aria-hidden="true"><span></span><span></span></div>
+                <div class="dot dot-one" aria-hidden="true"></div>
+                <div class="dot dot-two" aria-hidden="true"></div>
+                <main class="topic-box">
+                  <div class="top-line"></div>
+                  <div class="topic-line heading-one" id="previewHeadingOne">Missing</div>
+                  <div class="topic-line heading-two" id="previewHeadingTwo">Number</div>
+                  <div class="bottom-decoration"><span></span><i></i></div>
+                </main>
+              </div>
+            </div>
+          </div>
+          <div class="preview-caption">
+            <span class="caption-icon">⌗</span>
+            <span id="previewCaption">Full 9:16 Reel cover · 1080 × 1920</span>
+          </div>
+        </div>
+
+        <div class="preview-footnotes">
+          <div class="footnote-card"><span class="footnote-symbol">▣</span><div><strong>Grid-safe frame</strong><small>Border is positioned inside the centre 3:4 crop.</small></div></div>
+          <div class="footnote-card"><span class="footnote-symbol">✦</span><div><strong>One consistent template</strong><small>Change the two topic lines; keep the same design.</small></div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
