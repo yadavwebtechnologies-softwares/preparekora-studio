@@ -243,6 +243,16 @@
     </main>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* Centralized PIN — auth check only (no lock UI in this card) */
+(function() {
+  if (sessionStorage.getItem('pk_studio_unlocked') !== 'true') {
+    window.location.replace('../../index.html');
+  }
+})();
+</script>
+
 </body>
 </html>
