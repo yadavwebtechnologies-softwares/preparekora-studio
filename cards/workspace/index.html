@@ -627,6 +627,72 @@ Explanation: Explanation with the logic"
 <script src="js/gate.js"></script>
 <script src="js/workspace.js"></script>
 <script src="js/app2.js"></script>
+<script>
+/* ============================================================
+   CENTRALIZED PIN — Card 2 (Workspace)
+   1. Auth check — redirect to Studio if not unlocked
+   2. Hide Card 2's own gate + password manager (centralized)
+   3. Auto-bypass gate with central PIN
+   ============================================================ */
+(function() {
+  /* 1. AUTH CHECK */
+  if (sessionStorage.getItem('pk_studio_unlocked') !== 'true') {
+    window.location.replace('../../index.html');
+    return;
+  }
+
+  /* 2. HIDE Card 2's own lock UI */
+  var style = document.createElement('style');
+  style.textContent =
+    '#gateScreen { display: none !important; }' +
+    '.settings-card:has(#setPassword) { display: none !important; }';
+  document.head.appendChild(style);
+
+  /* 3. BEST-EFFORT SYNC — make Card 2's localStorage PIN match central */
+  var pinVal = localStorage.getItem('pk_studio_pin') || '1234';
+  try {
+    // Update any existing PIN-like keys
+    Object.keys(localStorage).forEach(function(k) {
+      if (k === 'pk_studio_pin' || k === 'pk_studio_unlocked') return;
+      if (/pin|pass/i.test(k)) {
+        var v = localStorage.getItem(k);
+        if (v && /^\d{4,12}$/.test(v)) localStorage.setItem(k, pinVal);
+      }
+    });
+    // Ensure common keys exist with central value
+    ['pk_workspace_pin','workspace_pin','pk_pin','pin','password','access_pin','pk_password'].forEach(function(k) {
+      if (!localStorage.getItem(k)) {
+        try { localStorage.setItem(k, pinVal); } catch(e) {}
+      }
+    });
+  } catch (e) {}
+
+  /* 4. AUTO-BYPASS gate.js — simulate keypad + submit */
+  var lastSubmitted = '';
+  function tryBypass() {
+    var gate = document.getElementById('gateScreen');
+    var keypad = document.getElementById('workspace-pin-keypad');
+    var submit = document.getElementById('workspace-pin-submit');
+    var clear = document.getElementById('workspace-pin-clear');
+    if (!gate || !keypad || !submit) return;
+    if (gate.hidden) return;
+
+    if (lastSubmitted === pinVal) return;
+    setTimeout(function() {
+      try {
+        if (clear) clear.click();
+        pinVal.split('').forEach(function(d) {
+          var key = keypad.querySelector('button[data-pin-key="' + d + '"]');
+          if (key) key.click();
+        });
+        submit.click();
+        lastSubmitted = pinVal;
+      } catch (e) {}
+    }, 200);
+  }
+  setInterval(tryBypass, 400);
+})();
+</script>
 
 </body>
 </html>
