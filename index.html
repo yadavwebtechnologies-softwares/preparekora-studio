@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/math-styles.css">
   <link rel="stylesheet" href="css/home-3d.css">
   <link rel="stylesheet" href="css/styles-home-responsive.css">
+    <link rel="stylesheet" href="css/styles-upgrade.css">
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 
@@ -20,7 +21,49 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 </head>
 
-<body>
+<body class="pk-gate-locked">
+
+<section id="central-gate" aria-label="Access PIN">
+  <div class="central-gate-card">
+    <div class="central-gate-heading">
+      <div class="central-gate-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+          <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>PrepareKora Studio</h1>
+        <p>Enter your access PIN to continue.</p>
+      </div>
+    </div>
+
+    <label class="central-gate-field" for="central-pin-input">
+      <span>Access PIN</span>
+      <input id="central-pin-input" type="password" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12" readonly aria-label="Access PIN" placeholder="Enter PIN using the keypad">
+    </label>
+
+    <div id="central-keypad" class="central-keypad" aria-label="Numeric keypad">
+      <button type="button" data-key="1">1</button>
+      <button type="button" data-key="2">2</button>
+      <button type="button" data-key="3">3</button>
+      <button type="button" data-key="4">4</button>
+      <button type="button" data-key="5">5</button>
+      <button type="button" data-key="6">6</button>
+      <button type="button" data-key="7">7</button>
+      <button type="button" data-key="8">8</button>
+      <button type="button" data-key="9">9</button>
+      <button type="button" data-key="clear" class="central-key-clear">Clear</button>
+      <button type="button" data-key="0">0</button>
+      <button type="button" data-key="back" class="central-key-back">Delete</button>
+    </div>
+
+    <button id="central-pin-submit" type="button">Continue</button>
+
+    <p id="central-pin-message" class="central-gate-msg" role="status" aria-live="polite"></p>
+    <p class="central-gate-hint">Change PIN in Settings → Workspace PIN.</p>
+  </div>
+</section>
 
   <!-- ============================================================
        HEADER
@@ -1485,6 +1528,132 @@
 <script src="js/app.js"></script>
 <script src="js/studio.js"></script>
 <script src="js/home-flip.js"></script>
+  <script>
+  /* ============================================================
+     CENTRAL PIN GATE — gates Studio + all modules
+     Source of truth: localStorage.pk_studio_pin (default 1234)
+     ============================================================ */
+  (function() {
+    var gate = document.getElementById('central-gate');
+    if (!gate) return;
+
+    var pin = '';
+    var input = document.getElementById('central-pin-input');
+    var message = document.getElementById('central-pin-message');
+    var body = document.body;
+
+    function getStoredPin() {
+      return localStorage.getItem('pk_studio_pin') || '1234';
+    }
+    function updateDisplay() {
+      input.value = pin ? '\u2022'.repeat(pin.length) : '';
+    }
+    function unlock() {
+      sessionStorage.setItem('pk_studio_unlocked', 'true');
+      gate.classList.add('pk-hidden');
+      body.classList.remove('pk-gate-locked');
+      window.dispatchEvent(new Event('hashchange'));
+    }
+    function trySubmit() {
+      if (pin === getStoredPin()) { unlock(); }
+      else {
+        message.textContent = 'Incorrect PIN. Try again.';
+        pin = '';
+        updateDisplay();
+      }
+    }
+
+    document.querySelectorAll('#central-keypad button').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var k = this.getAttribute('data-key');
+        if (k === 'clear') { pin = ''; updateDisplay(); return; }
+        if (k === 'back') { pin = pin.slice(0, -1); updateDisplay(); return; }
+        if (pin.length >= 12) return;
+        pin += k;
+        updateDisplay();
+      });
+    });
+    document.getElementById('central-pin-submit').addEventListener('click', trySubmit);
+
+    document.addEventListener('keydown', function(e) {
+      if (gate.classList.contains('pk-hidden')) return;
+      if (e.key === 'Enter') { trySubmit(); }
+      else if (/^[0-9]$/.test(e.key) && pin.length < 12) { pin += e.key; updateDisplay(); }
+      else if (e.key === 'Backspace') { pin = pin.slice(0, -1); updateDisplay(); }
+    });
+
+    if (sessionStorage.getItem('pk_studio_unlocked') === 'true') {
+      gate.classList.add('pk-hidden');
+      body.classList.remove('pk-gate-locked');
+    }
+  })();
+
+  /* ============================================================
+     SYNC PIN — mirror Studio Settings PIN change to localStorage
+     Only saves after backend confirms success message.
+     ============================================================ */
+  (function() {
+    var newInput = document.getElementById('settings-workspace-pin-new');
+    var confirmInput = document.getElementById('settings-workspace-pin-confirm');
+    var msg = document.getElementById('workspace-pin-settings-message');
+    if (!newInput || !confirmInput || !msg) return;
+
+    function maybeSave() {
+      var a = newInput.value.trim();
+      var b = confirmInput.value.trim();
+      if (a && a === b && /^[0-9]{4,12}$/.test(a)) {
+        if (/success|updated|changed/i.test(msg.textContent) || msg.classList.contains('success')) {
+          localStorage.setItem('pk_studio_pin', a);
+          // Mirror to Card 2's likely PIN keys (best-effort sync)
+          try {
+            Object.keys(localStorage).forEach(function(k) {
+              if (k === 'pk_studio_pin' || k === 'pk_studio_unlocked') return;
+              if (/pin|pass/i.test(k)) {
+                var v = localStorage.getItem(k);
+                if (v && /^\d{4,12}$/.test(v)) localStorage.setItem(k, a);
+              }
+            });
+          } catch (e) {}
+        }
+      }
+    }
+
+    var observer = new MutationObserver(maybeSave);
+    observer.observe(msg, { childList: true, characterData: true, subtree: true, attributes: true });
+  })();
+
+  /* ============================================================
+     BYPASS STUDIO WORKSPACE PIN PANEL
+     Central gate already verified — auto-fill + auto-submit.
+     ============================================================ */
+  (function() {
+    var lastSubmitted = '';
+    function tryBypass() {
+      var wsPage = document.getElementById('workspace-page');
+      var keypad = document.getElementById('workspace-pin-keypad');
+      var submit = document.getElementById('workspace-pin-submit');
+      var clear = document.getElementById('workspace-pin-clear');
+      if (!wsPage || !keypad || !submit) return;
+      if (wsPage.hidden) return;
+
+      var pinVal = localStorage.getItem('pk_studio_pin') || '1234';
+      if (lastSubmitted === pinVal) return;
+
+      setTimeout(function() {
+        try {
+          if (clear) clear.click();
+          pinVal.split('').forEach(function(d) {
+            var key = keypad.querySelector('button[data-pin-key="' + d + '"]');
+            if (key) key.click();
+          });
+          submit.click();
+          lastSubmitted = pinVal;
+        } catch (e) {}
+      }, 150);
+    }
+    setInterval(tryBypass, 400);
+  })();
+  </script>
 
 </body>
 </html>
