@@ -4,21 +4,30 @@
   const $ = id => document.getElementById(id);
 
   function showIntro() {
-    $('workspaceScreen').hidden = true;
-    $('gateScreen').hidden = true;
-    $('introScreen').hidden = false;
+    const ws = $('workspaceScreen');
+    const intro = $('introScreen');
+    if (ws) ws.hidden = true;
+    if (intro) intro.hidden = false;
     window.scrollTo(0, 0);
   }
 
   function showWorkspace() {
-    $('introScreen').hidden = true;
-    $('gateScreen').hidden = true;
-    $('workspaceScreen').hidden = false;
+    const intro = $('introScreen');
+    const ws = $('workspaceScreen');
+    if (intro) intro.hidden = true;
+    if (ws) ws.hidden = false;
     global.PKWorkspace.init();
   }
 
   function boot() {
-    PKGate.init();
+    const btn = $('goToWorkspace');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        PKStore.setSession();
+        showWorkspace();
+      });
+    }
+
     if (PKStore.hasSession()) showWorkspace();
     else showIntro();
   }
