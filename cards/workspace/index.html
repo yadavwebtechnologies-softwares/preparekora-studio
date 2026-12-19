@@ -68,69 +68,7 @@
   </div>
 </section>
 
-<!-- STAGE 2 — PASSWORD GATE -->
-<section id="gateScreen" class="screen" hidden>
-  <div class="gate-wrap">
-    <button id="gateBack" class="gate-back" type="button">← Back</button>
-
-    <div id="workspace-pin-panel" class="gate-card workspace-pin-panel">
-      <div class="gate-panel-heading">
-        <div class="gate-icon" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-        </div>
-        <div class="gate-panel-text">
-          <h2 class="gate-title">Workspace Locked</h2>
-          <p class="gate-sub">Enter your numeric access PIN.</p>
-        </div>
-      </div>
-
-      <label class="pin-display-field" for="workspace-pin-input">
-        <span>Workspace PIN</span>
-        <input
-          id="workspace-pin-input"
-          class="input"
-          type="password"
-          inputmode="none"
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-          maxlength="12"
-          readonly
-          aria-label="Workspace PIN"
-          placeholder="Enter PIN using the keypad"
-        >
-      </label>
-
-      <div id="workspace-pin-keypad" class="workspace-pin-keypad" aria-label="Numeric keypad">
-        <button type="button" data-pin-key="1">1</button>
-        <button type="button" data-pin-key="2">2</button>
-        <button type="button" data-pin-key="3">3</button>
-        <button type="button" data-pin-key="4">4</button>
-        <button type="button" data-pin-key="5">5</button>
-        <button type="button" data-pin-key="6">6</button>
-        <button type="button" data-pin-key="7">7</button>
-        <button type="button" data-pin-key="8">8</button>
-        <button type="button" data-pin-key="9">9</button>
-        <button type="button" id="workspace-pin-clear" class="keypad-action">Clear</button>
-        <button type="button" data-pin-key="0">0</button>
-        <button type="button" id="workspace-pin-backspace" class="keypad-action" aria-label="Delete last digit">Delete</button>
-      </div>
-
-      <button id="workspace-pin-submit" class="btn-primary btn-full" type="button">
-        Continue
-      </button>
-
-      <p id="workspace-pin-message" class="gate-msg" role="status" aria-live="polite"></p>
-      <p id="workspace-pin-lockout" class="gate-msg" role="status" aria-live="polite" hidden></p>
-      <p class="gate-hint">Wrong password? Ask the administrator to reset it from Settings.</p>
-    </div>
-  </div>
-</section>
-
-<!-- STAGE 3 — WORKSPACE -->
+<!-- STAGE 2 — WORKSPACE -->
 <section id="workspaceScreen" class="screen" hidden>
 
   <header class="ws-header">
@@ -140,14 +78,6 @@
       <button class="ws-tab active" data-tab="create" type="button">Create</button>
       <button class="ws-tab" data-tab="settings" type="button">Settings</button>
     </nav>
-
-    <button id="lockBtn" class="ws-lock" type="button">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-      </svg>
-      Lock
-    </button>
   </header>
 
   <main class="ws-main">
@@ -355,23 +285,6 @@ Explanation: Explanation with the logic"
           <p>All changes save automatically to this browser.</p>
         </div>
 
-        <!-- PASSWORD -->
-        <div class="settings-card">
-          <h3>Access password</h3>
-          <p class="settings-help">Used to unlock the workspace. Stored locally, not encrypted.</p>
-
-          <div class="form-group">
-            <label for="setPassword">New password (4–12 digits)</label>
-            <input id="setPassword" class="input" type="text" inputmode="numeric" placeholder="Enter new password">
-          </div>
-
-          <button id="savePassword" class="btn-secondary" type="button">
-            Update password
-          </button>
-
-          <p class="field-msg" id="pwMsg"></p>
-        </div>
-
         <!-- SUBJECTS -->
         <div class="settings-card">
           <h3>Subjects</h3>
@@ -567,7 +480,6 @@ Explanation: Explanation with the logic"
         </div>
 
         <!-- ASSAMESE FONT -->
-
         <div class="settings-card">
           <h3>Assamese Font</h3>
           <p class="settings-help">
@@ -623,123 +535,9 @@ Explanation: Explanation with the logic"
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 <!-- APPLICATION SCRIPTS -->
-<script src="js/store...jjs"></script>
-<script src="js/gate.js"></script>
+<script src="js/store.js"></script>
 <script src="js/workspace.js"></script>
 <script src="js/app2.js"></script>
-<script>
-/* ============================================================
-   PASSWORD GATE — BULLETPROOF REMOVAL
-   Har level pe block karta hai:
-   1. CSS se hide
-   2. MutationObserver — JS agar "hidden" attribute hataaye
-      to turant wapas laga dete hain
-   3. PKGate ko no-op bana dete hain (init kuch na kare)
-   4. Intro button ko force workspace pe bhejte hain
-   ============================================================ */
-(function () {
-  'use strict';
-
-  /* 1. CSS level pe hide */
-  var style = document.createElement('style');
-  style.textContent =
-    '#gateScreen { display: none !important; visibility: hidden !important; }' +
-    '#lockBtn { display: none !important; }' +
-    '.settings-card:has(#setPassword) { display: none !important; }' +
-    '.workspace-pin-panel { display: none !important; }';
-  document.head.appendChild(style);
-
-  /* 2. PKGate ko neutralise kar do — agar gate.js ne define kiya ho */
-  function neutraliseGate() {
-    try {
-      if (window.PKGate) {
-        window.PKGate.init     = function () {};
-        window.PKGate.lock     = function () {};
-        window.PKGate.unlock   = function () {};
-        window.PKGate.showGate = function () {};
-        window.PKGate.verify   = function () { return true; };
-      }
-    } catch (e) {}
-  }
-
-  /* 3. gateScreen ko hamesha hidden rakho — chahe koi JS kuch bhi kare */
-  function lockGateHidden() {
-    var gate = document.getElementById('gateScreen');
-    if (!gate) return;
-    gate.hidden = true;
-    gate.setAttribute('aria-hidden', 'true');
-    if (gate._pkObserver) return;
-    try {
-      gate._pkObserver = new MutationObserver(function () {
-        if (!gate.hidden) gate.hidden = true;
-      });
-      gate._pkObserver.observe(gate, {
-        attributes: true,
-        attributeFilter: ['hidden', 'style', 'class']
-      });
-    } catch (e) {}
-  }
-
-  /* 4. Intro button → direct workspace */
-  function wireIntro() {
-    var btn = document.getElementById('goToWorkspace');
-    if (!btn || btn._pkWired) return;
-    btn._pkWired = true;
-
-    // Purane listeners hataane ke liye clone
-    var fresh = btn.cloneNode(true);
-    fresh._pkWired = true;
-    btn.parentNode.replaceChild(fresh, btn);
-
-    fresh.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      var intro = document.getElementById('introScreen');
-      var ws    = document.getElementById('workspaceScreen');
-      var gate  = document.getElementById('gateScreen');
-      if (intro) intro.hidden = true;
-      if (gate)  gate.hidden  = true;
-      if (ws)    ws.hidden    = false;
-      if (window.PKWorkspace && typeof window.PKWorkspace.init === 'function') {
-        try { window.PKWorkspace.init(); } catch (err) {}
-      }
-      window.scrollTo(0, 0);
-    }, true); // capture phase — sabse pehle chalta hai
-  }
-
-  function apply() {
-    neutraliseGate();
-    lockGateHidden();
-    wireIntro();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', apply);
-  } else {
-    apply();
-  }
-  // Safety net — dobara try karo
-  setTimeout(apply, 100);
-  setTimeout(apply, 500);
-  setTimeout(apply, 1500);
-
-  // gate.js jab bhi PKGate banaaye, use turant neutralise kar do
-  var _origDefine = Object.defineProperty;
-  try {
-    if (!window.PKGate) {
-      var _pk;
-      _origDefine(window, 'PKGate', {
-        configurable: true,
-        get: function () { return _pk; },
-        set: function (v) {
-          _pk = v;
-          neutraliseGate();
-        }
-      });
-    }
-  } catch (e) {}
-})();
-</script>
 
 </body>
 </html>
