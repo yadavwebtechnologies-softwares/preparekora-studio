@@ -629,68 +629,115 @@ Explanation: Explanation with the logic"
 <script src="js/app2.js"></script>
 <script>
 /* ============================================================
-   CENTRALIZED PIN — Card 2 (Workspace)
-   1. Auth check — redirect to Studio if not unlocked
-   2. Hide Card 2's own gate + password manager (centralized)
-   3. Auto-bypass gate with central PIN
+   PASSWORD GATE — BULLETPROOF REMOVAL
+   Har level pe block karta hai:
+   1. CSS se hide
+   2. MutationObserver — JS agar "hidden" attribute hataaye
+      to turant wapas laga dete hain
+   3. PKGate ko no-op bana dete hain (init kuch na kare)
+   4. Intro button ko force workspace pe bhejte hain
    ============================================================ */
-(function() {
-  /* 1. AUTH CHECK */
-  if (sessionStorage.getItem('pk_studio_unlocked') !== 'true') {
-    window.location.replace('../../index.html');
-    return;
-  }
+(function () {
+  'use strict';
 
-  /* 2. HIDE Card 2's own lock UI */
+  /* 1. CSS level pe hide */
   var style = document.createElement('style');
   style.textContent =
-    '#gateScreen { display: none !important; }' +
-    '.settings-card:has(#setPassword) { display: none !important; }';
+    '#gateScreen { display: none !important; visibility: hidden !important; }' +
+    '#lockBtn { display: none !important; }' +
+    '.settings-card:has(#setPassword) { display: none !important; }' +
+    '.workspace-pin-panel { display: none !important; }';
   document.head.appendChild(style);
 
-  /* 3. BEST-EFFORT SYNC — make Card 2's localStorage PIN match central */
-  var pinVal = localStorage.getItem('pk_studio_pin') || '1234';
-  try {
-    // Update any existing PIN-like keys
-    Object.keys(localStorage).forEach(function(k) {
-      if (k === 'pk_studio_pin' || k === 'pk_studio_unlocked') return;
-      if (/pin|pass/i.test(k)) {
-        var v = localStorage.getItem(k);
-        if (v && /^\d{4,12}$/.test(v)) localStorage.setItem(k, pinVal);
+  /* 2. PKGate ko neutralise kar do — agar gate.js ne define kiya ho */
+  function neutraliseGate() {
+    try {
+      if (window.PKGate) {
+        window.PKGate.init     = function () {};
+        window.PKGate.lock     = function () {};
+        window.PKGate.unlock   = function () {};
+        window.PKGate.showGate = function () {};
+        window.PKGate.verify   = function () { return true; };
       }
-    });
-    // Ensure common keys exist with central value
-    ['pk_workspace_pin','workspace_pin','pk_pin','pin','password','access_pin','pk_password'].forEach(function(k) {
-      if (!localStorage.getItem(k)) {
-        try { localStorage.setItem(k, pinVal); } catch(e) {}
-      }
-    });
-  } catch (e) {}
-
-  /* 4. AUTO-BYPASS gate.js — simulate keypad + submit */
-  var lastSubmitted = '';
-  function tryBypass() {
-    var gate = document.getElementById('gateScreen');
-    var keypad = document.getElementById('workspace-pin-keypad');
-    var submit = document.getElementById('workspace-pin-submit');
-    var clear = document.getElementById('workspace-pin-clear');
-    if (!gate || !keypad || !submit) return;
-    if (gate.hidden) return;
-
-    if (lastSubmitted === pinVal) return;
-    setTimeout(function() {
-      try {
-        if (clear) clear.click();
-        pinVal.split('').forEach(function(d) {
-          var key = keypad.querySelector('button[data-pin-key="' + d + '"]');
-          if (key) key.click();
-        });
-        submit.click();
-        lastSubmitted = pinVal;
-      } catch (e) {}
-    }, 200);
+    } catch (e) {}
   }
-  setInterval(tryBypass, 400);
+
+  /* 3. gateScreen ko hamesha hidden rakho — chahe koi JS kuch bhi kare */
+  function lockGateHidden() {
+    var gate = document.getElementById('gateScreen');
+    if (!gate) return;
+    gate.hidden = true;
+    gate.setAttribute('aria-hidden', 'true');
+    if (gate._pkObserver) return;
+    try {
+      gate._pkObserver = new MutationObserver(function () {
+        if (!gate.hidden) gate.hidden = true;
+      });
+      gate._pkObserver.observe(gate, {
+        attributes: true,
+        attributeFilter: ['hidden', 'style', 'class']
+      });
+    } catch (e) {}
+  }
+
+  /* 4. Intro button → direct workspace */
+  function wireIntro() {
+    var btn = document.getElementById('goToWorkspace');
+    if (!btn || btn._pkWired) return;
+    btn._pkWired = true;
+
+    // Purane listeners hataane ke liye clone
+    var fresh = btn.cloneNode(true);
+    fresh._pkWired = true;
+    btn.parentNode.replaceChild(fresh, btn);
+
+    fresh.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var intro = document.getElementById('introScreen');
+      var ws    = document.getElementById('workspaceScreen');
+      var gate  = document.getElementById('gateScreen');
+      if (intro) intro.hidden = true;
+      if (gate)  gate.hidden  = true;
+      if (ws)    ws.hidden    = false;
+      if (window.PKWorkspace && typeof window.PKWorkspace.init === 'function') {
+        try { window.PKWorkspace.init(); } catch (err) {}
+      }
+      window.scrollTo(0, 0);
+    }, true); // capture phase — sabse pehle chalta hai
+  }
+
+  function apply() {
+    neutraliseGate();
+    lockGateHidden();
+    wireIntro();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', apply);
+  } else {
+    apply();
+  }
+  // Safety net — dobara try karo
+  setTimeout(apply, 100);
+  setTimeout(apply, 500);
+  setTimeout(apply, 1500);
+
+  // gate.js jab bhi PKGate banaaye, use turant neutralise kar do
+  var _origDefine = Object.defineProperty;
+  try {
+    if (!window.PKGate) {
+      var _pk;
+      _origDefine(window, 'PKGate', {
+        configurable: true,
+        get: function () { return _pk; },
+        set: function (v) {
+          _pk = v;
+          neutraliseGate();
+        }
+      });
+    }
+  } catch (e) {}
 })();
 </script>
 
