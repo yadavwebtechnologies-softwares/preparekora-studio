@@ -1531,7 +1531,7 @@
   <script>
   /* ============================================================
      CENTRAL PIN GATE — gates Studio + all modules
-     Source of truth: localStorage.pk_studio_pin (default 1234)
+     Source of truth: localStorage.pk_studio_pin (default 08092003)
      ============================================================ */
   (function() {
     var gate = document.getElementById('central-gate');
@@ -1543,7 +1543,7 @@
     var body = document.body;
 
     function getStoredPin() {
-      return localStorage.getItem('pk_studio_pin') || '1234';
+      return localStorage.getItem('pk_studio_pin') || '08092003';
     }
     function updateDisplay() {
       input.value = pin ? '\u2022'.repeat(pin.length) : '';
@@ -1636,7 +1636,7 @@
       if (!wsPage || !keypad || !submit) return;
       if (wsPage.hidden) return;
 
-      var pinVal = localStorage.getItem('pk_studio_pin') || '1234';
+      var pinVal = localStorage.getItem('pk_studio_pin') || '08092003';
       if (lastSubmitted === pinVal) return;
 
       setTimeout(function() {
