@@ -806,8 +806,6 @@
   function renderSettings() {
     const cfg = PKStore.loadCfg();
 
-    $('setPassword').value = '';
-
     const list = $('subjectList');
     list.innerHTML = '';
 
@@ -878,7 +876,7 @@
     }
 
     const colors = cfg.typography.colors || {};
-    
+
     if ($('colorQuestion'))    $('colorQuestion').value    = colors.question    || '#0f172a';
     if ($('colorAnswer'))      $('colorAnswer').value      = colors.answer      || '#0f172a';
     if ($('colorOption'))      $('colorOption').value      = colors.option      || '#334155';
@@ -1058,29 +1056,12 @@
     el.className = 'field-msg' + (ok ? ' success' : '');
   }
 
-  function savePassword() {
-    const v = $('setPassword').value.trim();
-
-    if (!/^\d{4,12}$/.test(v)) {
-      msg('pwMsg', 'Password must be 4–12 digits.', false);
-      return;
-    }
-
-    const cfg = PKStore.loadCfg();
-    cfg.password = v;
-    PKStore.saveCfg(cfg);
-
-    $('setPassword').value = '';
-    msg('pwMsg', 'Password updated.', true);
-  }
-
   function clamp(n, min, max, fb) {
     if (!Number.isFinite(n)) return fb;
     return Math.max(min, Math.min(max, n));
   }
 
   function wireSettings() {
-    $('savePassword').addEventListener('click', savePassword);
     $('addSubjectBtn').addEventListener('click', addSubject);
 
     const fontSelect = $('setAssameseFont');
@@ -1331,13 +1312,6 @@
       const poster = vp && vp.querySelector('.poster');
 
       if (poster) scaleViewport(poster, vp);
-    });
-
-    $('lockBtn').addEventListener('click', () => {
-      if (!confirm('Lock the workspace? You will need to enter the password again.')) return;
-
-      PKStore.clearSession();
-      PKApp.showIntro();
     });
   }
 
