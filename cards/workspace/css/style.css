@@ -502,3 +502,38 @@ input[type="range"].opacity-slider {
   #workspace-pin-submit{min-height:36px}
   .gate-hint{display:none}
 }
+
+/* ===== SETTINGS — MOBILE RESPONSIVE ===== */
+html{scroll-behavior:auto}
+
+@media (max-width:640px){
+  .settings-wrap{padding:16px 12px 60px;gap:12px}
+  .settings-card{padding:14px 12px;border-radius:8px}
+  .settings-card h3{font-size:14px;margin-bottom:4px}
+  .settings-help{font-size:12px;margin-bottom:10px}
+  .settings-card .form-group>label{font-size:11px}
+  .form-grid-2{gap:8px}
+  .subject-row{padding:8px 10px;gap:6px}
+  .subject-row .subj-name-edit{min-width:0!important;flex:1 1 100%}
+  .subject-row .subj-code-edit{max-width:80px!important}
+  .subject-row .subj-save,
+  .subject-row .subj-remove{padding:6px 10px;font-size:11px}
+  .subject-add{grid-template-columns:1fr;gap:6px}
+  .subject-add #newSubjectName{grid-column:1/-1}
+  .subject-add #newSubjectCode{max-width:100%!important}
+  .subject-add #addSubjectBtn{width:100%}
+  .seq-box{padding:10px;margin-top:12px}
+  #historyList{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #historyList table{min-width:520px;font-size:12px}
+  #historyList th,#historyList td{padding:6px 4px}
+  .ratio-group{grid-template-columns:repeat(3,1fr)}
+  input[type="color"].color-picker{height:44px}
+  input[type="range"].opacity-slider{height:36px}
+}
+
+@media (max-width:380px){
+  .settings-wrap{padding:12px 8px 60px}
+  .settings-card{padding:12px 10px}
+  .settings-card h3{font-size:13px}
+  .form-grid-2{gap:6px}
+}
