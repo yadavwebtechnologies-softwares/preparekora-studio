@@ -473,7 +473,33 @@ Explanation: Explanation with the logic"
           </div>
 
           <div class="form-group">
+                      <div class="form-group">
             <label for="setPosterBorderRadius">Border corner radius (px)</label>
+            <input id="setPosterBorderRadius" class="input" type="number" min="0" step="1">
+            <small class="field-help">Default 6px. 0 = sharp corners.</small>
+          </div>
+        </div>
+
+        <!-- SHARED Q + EXPLANATION HEADING COLOUR -->
+        <div class="settings-card">
+          <h3>Question &amp; Explanation Heading</h3>
+          <p class="settings-help">
+            Shared colour for the Question (Q) text and the EXPLANATION heading.
+            Opacity affects the Question (Q) text only — the explanation paragraph stays untouched.
+          </p>
+
+          <div class="form-group">
+            <label for="qHeadColor">Shared colour</label>
+            <input id="qHeadColor" class="input color-picker" type="color">
+          </div>
+
+          <div class="form-group">
+            <label for="qHeadOpacity">Question opacity (<span id="qHeadOpacityVal">80</span>%)</label>
+            <input id="qHeadOpacity" class="opacity-slider" type="range" min="10" max="100" step="1" value="80">
+          </div>
+        </div>
+
+                <!-- ENGLISH FONT -->
             <input id="setPosterBorderRadius" class="input" type="number" min="0" step="1">
             <small class="field-help">Default 6px. 0 = sharp corners.</small>
           </div>
