@@ -587,7 +587,7 @@
       ? c.typography.qHeadOpacity
       : 0.8;
     p.style.setProperty('--q-opacity', String(qHeadOpacity));
-  }
+
     const bc = (c.typography && c.typography.posterBorderColor) || '#d1d6dc';
     p.style.setProperty('--poster-border-color', bc);
 
