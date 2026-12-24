@@ -142,7 +142,7 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5;font-family:inher
   --fs-q:24px;--fs-a:24px;--fs-o:20px;--fs-e:20px;--fs-h:26px;--fs-b:20px;
   width:1080px;height:1350px;
   background:var(--paper);color:var(--ink);
-  font-family:var(--font-en,'Inter',system-ui,-apple-system,sans-serif);
+  font-family:var(--font-en,'Times New Roman',Times,serif);
   padding:var(--poster-border-margin,8px);display:flex;flex-direction:column;
   position:relative;border-radius:8px;overflow:hidden;
   border:0;
