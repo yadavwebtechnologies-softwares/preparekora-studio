@@ -179,10 +179,10 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5;font-family:inher
   color:var(--q-head-color,#ef4444);
   opacity:var(--q-opacity,0.8);
 }
-.poster .text{flex:1;min-width:0;font-size:var(--fs-q);font-weight:500;line-height:1.45;color:var(--q-head-color,#ef4444);opacity:var(--q-opacity,0.8);overflow-wrap:break-word}
+.poster .text{flex:1;min-width:0;font-size:var(--fs-q);font-weight:500;line-height:1.45;color:var(--color-q,var(--ink));overflow-wrap:break-word}
 .poster .ans-text{font-weight:500;font-size:var(--fs-a);color:var(--color-a,var(--ink));line-height:1.45;flex:1;min-width:0;overflow-wrap:break-word}
 .poster .q-row{display:flex;align-items:flex-start;gap:6px}
-.poster .q-text{flex:1;min-width:0;font-size:var(--fs-q);font-weight:500;line-height:1.45;color:var(--q-head-color,#ef4444);opacity:var(--q-opacity,0.8);overflow-wrap:break-word}
+.poster .q-text{flex:1;min-width:0;font-size:var(--fs-q);font-weight:500;line-height:1.45;color:var(--color-q,var(--ink));overflow-wrap:break-word}
 .poster .options-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-left:42px}
 .poster .opt{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:var(--fs-o);font-weight:500;color:var(--color-o,var(--ink2));min-width:0}
 .poster .opt .key{width:32px;height:32px;border-radius:50%;background:#f1f5f9;display:grid;place-items:center;font-weight:700;font-size:15px;color:var(--muted);flex:0 0 auto}
