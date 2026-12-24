@@ -21,6 +21,105 @@
   }
 
   const ASSAMESE_FONTS = ['Jyotirupa', 'Rangmon'];
+
+  // ===== ENGLISH FONT SYSTEM =====
+
+  const ENGLISH_FONT_PRESETS = [
+    { id: 'inter', name: 'Default (Inter)', family: "'Inter', system-ui, -apple-system, sans-serif" },
+    { id: 'times', name: 'Times New Roman', family: "'Times New Roman', Times, serif" },
+    { id: 'roboto-bold', name: 'Roboto Bold', family: "'Roboto', sans-serif" }
+  ];
+
+  const CUSTOM_FONTS_KEY = 'pk_custom_fonts_v1';
+  const MAX_FONT_FILE_SIZE = 5 * 1024 * 1024;
+  const registeredCustomFonts = new Map();
+
+  function loadStoredCustomFonts() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_FONTS_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      console.warn('Failed to load custom fonts:', e);
+      return [];
+    }
+  }
+
+  function saveStoredCustomFonts(list) {
+    try {
+      localStorage.setItem(CUSTOM_FONTS_KEY, JSON.stringify(list));
+      return true;
+    } catch (e) {
+      console.warn('Failed to save custom fonts:', e);
+      return false;
+    }
+  }
+
+  async function registerCustomFont(record) {
+    if (!record || !record.id || !record.dataUrl) return false;
+    if (registeredCustomFonts.has(record.id)) return true;
+
+    try {
+      const face = new FontFace(record.id, `url(${record.dataUrl})`);
+      await face.load();
+      document.fonts.add(face);
+      registeredCustomFonts.set(record.id, face);
+      return true;
+    } catch (e) {
+      console.warn('Custom font registration failed:', record.name, e);
+      return false;
+    }
+  }
+
+  async function loadAllCustomFonts() {
+    const list = loadStoredCustomFonts();
+    await Promise.all(list.map(registerCustomFont));
+  }
+
+  function getEnglishFont(cfg) {
+    const selected = cfg?.typography?.englishFont || 'times';
+
+    const preset = ENGLISH_FONT_PRESETS.find(p => p.id === selected);
+    if (preset) return preset;
+
+    if (typeof selected === 'string' && selected.indexOf('custom_') === 0) {
+      const list = loadStoredCustomFonts();
+      const rec = list.find(f => f.id === selected);
+      if (rec) {
+        return {
+          id: rec.id,
+          name: rec.name,
+          family: `"${rec.id}", sans-serif`
+        };
+      }
+    }
+
+    return ENGLISH_FONT_PRESETS.find(p => p.id === 'times') || ENGLISH_FONT_PRESETS[0];
+  }
+
+  function readFileAsDataURL(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('File read failed'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function setFontImportMsg(text, ok) {
+    const el = $('fontImportMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'field-msg' + (ok ? ' success' : '');
+  }
+
+  async function waitForAllFonts() {
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (e) {}
+    }
+  }
+
   let previewRenderToken = 0;
 
   function esc(s) {
@@ -451,6 +550,9 @@
       `"${getAssameseFont(c)}", sans-serif`
     );
 
+    const enFont = getEnglishFont(c);
+    p.style.setProperty('--font-en', enFont.family);
+
     const align = (c.typography && c.typography.textAlign) || 'left';
     if (align === 'justify' || align === 'center' || align === 'right') {
       p.setAttribute('data-align', align);
@@ -646,11 +748,11 @@
       setStatus('Preparing preview...', '');
     }
 
-    const fontPromise = d.language === 'as'
+    const asPromise = d.language === 'as'
       ? waitForAssameseFont(getAssameseFont(cfg))
       : Promise.resolve(true);
 
-    fontPromise.then(fontLoaded => {
+    Promise.all([asPromise, waitForAllFonts()]).then(([fontLoaded]) => {
       if (token !== previewRenderToken || !poster.isConnected) return;
 
       if (!fontLoaded && d.language === 'as') {
@@ -705,6 +807,8 @@
     const fontName = getAssameseFont(cfg);
 
     try {
+      await waitForAllFonts();
+
       if (d.language === 'as') {
         const fontLoaded = await waitForAssameseFont(fontName);
         if (!fontLoaded) {
@@ -888,6 +992,29 @@
       if (el) el.value = getCapacity(cfg, r);
     });
 
+    if ($('setEnglishFont')) {
+      const sel = $('setEnglishFont');
+      sel.innerHTML = '';
+
+      ENGLISH_FONT_PRESETS.forEach(p => {
+        const o = document.createElement('option');
+        o.value = p.id;
+        o.textContent = p.name;
+        sel.appendChild(o);
+      });
+
+      const customs = loadStoredCustomFonts();
+      customs.forEach(rec => {
+        const o = document.createElement('option');
+        o.value = rec.id;
+        o.textContent = 'Custom: ' + rec.name;
+        sel.appendChild(o);
+      });
+
+      sel.value = cfg.typography.englishFont || 'times';
+      if (!sel.value) sel.value = 'times';
+    }
+
     if ($('setAssameseFont')) {
       $('setAssameseFont').value = getAssameseFont(cfg);
     }
@@ -1063,6 +1190,78 @@
 
   function wireSettings() {
     $('addSubjectBtn').addEventListener('click', addSubject);
+
+    const enFontSelect = $('setEnglishFont');
+    if (enFontSelect) {
+      enFontSelect.addEventListener('change', () => {
+        const c = PKStore.loadCfg();
+        c.typography.englishFont = enFontSelect.value || 'times';
+        PKStore.saveCfg(c);
+        renderPreview();
+      });
+    }
+
+    const importInput = $('importFontInput');
+    if (importInput) {
+      importInput.addEventListener('change', async () => {
+        const file = importInput.files && importInput.files[0];
+        if (!file) return;
+
+        const validExts = ['.ttf', '.otf', '.woff', '.woff2'];
+        const fname = file.name || '';
+        const ext = '.' + fname.split('.').pop().toLowerCase();
+
+        if (!validExts.includes(ext)) {
+          setFontImportMsg('Unsupported format. Use TTF, OTF, WOFF or WOFF2.', false);
+          importInput.value = '';
+          return;
+        }
+
+        if (file.size > MAX_FONT_FILE_SIZE) {
+          setFontImportMsg('File too large (max 5 MB).', false);
+          importInput.value = '';
+          return;
+        }
+
+        try {
+          setFontImportMsg('Importing font…', true);
+          const dataUrl = await readFileAsDataURL(file);
+          const id = 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+          const displayName = fname.replace(/\.[^.]+$/, '');
+
+          const record = { id, name: displayName, dataUrl, format: ext.replace('.', '') };
+
+          const ok = await registerCustomFont(record);
+          if (!ok) {
+            setFontImportMsg('Font could not be loaded. File may be invalid.', false);
+            importInput.value = '';
+            return;
+          }
+
+          const list = loadStoredCustomFonts();
+          list.push(record);
+          const saved = saveStoredCustomFonts(list);
+
+          setFontImportMsg(
+            saved
+              ? ('Font imported: ' + displayName)
+              : 'Font loaded but could not be saved (storage full).',
+            saved
+          );
+
+          const c = PKStore.loadCfg();
+          c.typography.englishFont = id;
+          PKStore.saveCfg(c);
+
+          renderSettings();
+          renderPreview();
+          importInput.value = '';
+        } catch (e) {
+          setFontImportMsg('Import failed: ' + (e && e.message ? e.message : e), false);
+          importInput.value = '';
+        }
+      });
+    }
 
     const fontSelect = $('setAssameseFont');
 
@@ -1339,7 +1538,10 @@
     wireCreate();
     wireSettings();
     switchTab('create');
-    renderPreview();
+
+    loadAllCustomFonts().finally(() => {
+      renderPreview();
+    });
   }
 
   global.PKWorkspace = { init, renderPreview };
