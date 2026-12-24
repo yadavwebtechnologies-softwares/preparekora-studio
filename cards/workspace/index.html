@@ -8,7 +8,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto:wght@700&display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="css/style.css">
 
@@ -477,6 +477,35 @@ Explanation: Explanation with the logic"
             <input id="setPosterBorderRadius" class="input" type="number" min="0" step="1">
             <small class="field-help">Default 6px. 0 = sharp corners.</small>
           </div>
+        </div>
+
+                <!-- ENGLISH FONT -->
+        <div class="settings-card">
+          <h3>English Font</h3>
+          <p class="settings-help">
+            Choose the font used for English content in the poster preview and exported images.
+            Imported custom fonts are also available in the dropdown.
+          </p>
+
+          <div class="form-group">
+            <label for="setEnglishFont">Preferred English font</label>
+            <select id="setEnglishFont" class="input">
+              <option value="inter">Default (Inter)</option>
+              <option value="times">Times New Roman</option>
+              <option value="roboto-bold">Roboto Bold</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="importFontInput">Import Custom Font</label>
+            <input id="importFontInput" class="input" type="file"
+                   accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2">
+            <small class="field-help">
+              Supported: TTF, OTF, WOFF, WOFF2 · Max 5 MB · Font will be saved locally.
+            </small>
+          </div>
+
+          <p class="field-msg" id="fontImportMsg" aria-live="polite"></p>
         </div>
 
         <!-- ASSAMESE FONT -->
