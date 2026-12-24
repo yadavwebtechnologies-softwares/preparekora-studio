@@ -580,6 +580,14 @@
       : 1;
     p.style.setProperty('--poster-border-w', (bw > 0 ? bw : 0) + 'px');
 
+    const qHeadColor = (c.typography && c.typography.qHeadColor) || '#ef4444';
+    p.style.setProperty('--q-head-color', qHeadColor);
+
+    const qHeadOpacity = (c.typography && Number.isFinite(c.typography.qHeadOpacity))
+      ? c.typography.qHeadOpacity
+      : 0.8;
+    p.style.setProperty('--q-opacity', String(qHeadOpacity));
+  }
     const bc = (c.typography && c.typography.posterBorderColor) || '#d1d6dc';
     p.style.setProperty('--poster-border-color', bc);
 
@@ -948,6 +956,18 @@
 
     if ($('setTextAlign')) {
       $('setTextAlign').value = cfg.typography.textAlign || 'left';
+    }
+
+    if ($('qHeadColor')) {
+      $('qHeadColor').value = cfg.typography.qHeadColor || '#ef4444';
+    }
+
+    if ($('qHeadOpacity')) {
+      const op = Number.isFinite(cfg.typography.qHeadOpacity) ? cfg.typography.qHeadOpacity : 0.8;
+      const pct = Math.round(op * 100);
+      $('qHeadOpacity').value = pct;
+      const lbl = $('qHeadOpacityVal');
+      if (lbl) lbl.textContent = pct;
     }
 
     if ($('setPosterBorder')) {
@@ -1332,8 +1352,37 @@
       });
     });
 
+    // ---- SHARED Q + EXPLANATION HEADING COLOUR ----
+    const qHeadColorInput = $('qHeadColor');
+    if (qHeadColorInput) {
+      qHeadColorInput.addEventListener('input', () => {
+        const c = PKStore.loadCfg();
+        c.typography.qHeadColor = qHeadColorInput.value;
+        PKStore.saveCfg(c);
+        renderPreview();
+      });
+    }
+
+    // ---- Q TEXT OPACITY ----
+    const qHeadOpacityInput = $('qHeadOpacity');
+    if (qHeadOpacityInput) {
+      qHeadOpacityInput.addEventListener('input', () => {
+        const c = PKStore.loadCfg();
+        const pct = Number(qHeadOpacityInput.value);
+        const op = Number.isFinite(pct)
+          ? Math.max(0.1, Math.min(1, pct / 100))
+          : 0.8;
+        c.typography.qHeadOpacity = op;
+        PKStore.saveCfg(c);
+        const lbl = $('qHeadOpacityVal');
+        if (lbl) lbl.textContent = Math.round(op * 100);
+        renderPreview();
+      });
+    }
+
     // ---- TEXT ALIGNMENT ----
     const alignSelect = $('setTextAlign');
+    
     if (alignSelect) {
       alignSelect.addEventListener('change', () => {
         const c = PKStore.loadCfg();
