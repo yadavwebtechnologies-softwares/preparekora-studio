@@ -916,6 +916,7 @@
   // ===== SETTINGS =====
 
   function renderSettings() {
+    const scrollY = window.scrollY || window.pageYOffset || 0;
     const cfg = PKStore.loadCfg();
 
     const list = $('subjectList');
@@ -1058,7 +1059,12 @@
       seqList.appendChild(r);
     });
 
-    renderHistory();
+      renderHistory();
+
+    requestAnimationFrame(() => {
+      window.scrollTo(0, scrollY);
+    });
+  }
   }
 
   function renderHistory() {
