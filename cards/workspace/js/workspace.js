@@ -1059,12 +1059,11 @@
       seqList.appendChild(r);
     });
 
-      renderHistory();
+    renderHistory();
 
     requestAnimationFrame(() => {
       window.scrollTo(0, scrollY);
     });
-  }
   }
 
   function renderHistory() {
@@ -1388,7 +1387,6 @@
 
     // ---- TEXT ALIGNMENT ----
     const alignSelect = $('setTextAlign');
-    
     if (alignSelect) {
       alignSelect.addEventListener('change', () => {
         const c = PKStore.loadCfg();
@@ -1572,12 +1570,76 @@
   // ===== INITIALIZE =====
 
   function init() {
-    const cfg = PKStore.loadCfg();
-    const seq = PKStore.loadSeq();
+    // ---- SAFE LOAD ----
+    let cfg;
+    let seq;
 
+    try {
+      cfg = PKStore.loadCfg() || {};
+    } catch (e) {
+      console.warn('loadCfg failed, using defaults', e);
+      cfg = {};
+    }
+
+    try {
+      seq = PKStore.loadSeq() || {};
+    } catch (e) {
+      console.warn('loadSeq failed, using defaults', e);
+      seq = {};
+    }
+
+    if (typeof cfg !== 'object' || cfg === null) cfg = {};
+    if (typeof seq !== 'object' || seq === null) seq = {};
+
+    // ---- FILL MISSING DEFAULTS (fresh device / fresh install) ----
+    if (!Array.isArray(cfg.subjects) || !cfg.subjects.length) {
+      cfg.subjects = [{ name: 'Science', code: 'SCI' }];
+    }
+
+    if (!cfg.idSettings || typeof cfg.idSettings !== 'object') {
+      cfg.idSettings = { prefix: 'PK', perSet: 99, startSet: 1, startQ: 1 };
+    }
+    if (!cfg.idSettings.prefix) cfg.idSettings.prefix = 'PK';
+    if (!Number.isFinite(cfg.idSettings.perSet) || cfg.idSettings.perSet < 1) cfg.idSettings.perSet = 99;
+    if (!Number.isFinite(cfg.idSettings.startSet) || cfg.idSettings.startSet < 1) cfg.idSettings.startSet = 1;
+    if (!Number.isFinite(cfg.idSettings.startQ) || cfg.idSettings.startQ < 1) cfg.idSettings.startQ = 1;
+
+    if (!cfg.typography || typeof cfg.typography !== 'object') {
+      cfg.typography = {};
+    }
+    if (!Number.isFinite(cfg.typography.questionSize)) cfg.typography.questionSize = 24;
+    if (!Number.isFinite(cfg.typography.answerSize)) cfg.typography.answerSize = 24;
+    if (!Number.isFinite(cfg.typography.optionSize)) cfg.typography.optionSize = 20;
+    if (!Number.isFinite(cfg.typography.explanationSize)) cfg.typography.explanationSize = 20;
+    if (!Number.isFinite(cfg.typography.brandSize)) cfg.typography.brandSize = 26;
+    if (!Number.isFinite(cfg.typography.subjectSize)) cfg.typography.subjectSize = 20;
+    if (!cfg.typography.assameseFont) cfg.typography.assameseFont = 'Jyotirupa';
+    if (!cfg.typography.englishFont) cfg.typography.englishFont = 'times';
+
+    if (!cfg.branding || typeof cfg.branding !== 'object') {
+      cfg.branding = { topBrand: 'preparekora.in', bottomBrand: 'preparekora.in', qrUrl: '' };
+    }
+    if (typeof cfg.branding.topBrand !== 'string') cfg.branding.topBrand = 'preparekora.in';
+    if (typeof cfg.branding.bottomBrand !== 'string') cfg.branding.bottomBrand = 'preparekora.in';
+    if (typeof cfg.branding.qrUrl !== 'string') cfg.branding.qrUrl = '';
+
+    if (!cfg.capacity || typeof cfg.capacity !== 'object') {
+      cfg.capacity = {};
+    }
+    RATIO_ORDER.forEach(r => {
+      if (!Number.isFinite(cfg.capacity[r]) || cfg.capacity[r] < 1) {
+        cfg.capacity[r] = DEFAULT_CAPACITY;
+      }
+    });
+
+    // Persist corrected defaults so future loads have full shape
+    try { PKStore.saveCfg(cfg); } catch (e) { console.warn('saveCfg failed', e); }
+
+    // ---- ENSURE SEQ HAS ENTRY FOR EVERY SUBJECT ----
     let changed = false;
 
     cfg.subjects.forEach(s => {
+      if (!s || !s.code) return;
       if (!seq[s.code]) {
         seq[s.code] = {
           set: cfg.idSettings.startSet,
@@ -1587,8 +1649,11 @@
       }
     });
 
-    if (changed) PKStore.saveSeq(seq);
+    if (changed) {
+      try { PKStore.saveSeq(seq); } catch (e) { console.warn('saveSeq failed', e); }
+    }
 
+    // ---- BOOT UI ----
     loadSubjectDropdown();
     wireCreate();
     wireSettings();
