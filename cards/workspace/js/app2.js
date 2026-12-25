@@ -19,13 +19,19 @@
     global.PKWorkspace.init();
   }
 
-  function boot() {
-    // Check portal session
+  async function boot() {
     if (!sessionStorage.getItem('pk_studio_session')) {
       window.location.replace('../../index.html');
       return;
     }
     try { PKStore.setSession(); } catch (e) {}
+
+    try {
+      await PKStore.bootstrap();
+    } catch (e) {
+      console.warn('[app2] bootstrap failed:', e);
+    }
+
     showWorkspace();
   }
 
