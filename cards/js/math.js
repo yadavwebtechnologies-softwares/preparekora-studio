@@ -575,6 +575,19 @@
 
       try{
         await generatePdf(parsed, meta);
+        if(global.PKHistory){
+          global.PKHistory.save({
+            app: 'studio',
+            type: 'pdf',
+            nativeId: null,
+            metadata: {
+              kind: 'math',
+              subject: (document.getElementById('math-subject') || {}).value || '',
+              subtopic: (document.getElementById('math-subtopic') || {}).value || '',
+              totalQuestions: parsed.questions ? parsed.questions.length : 0
+            }
+          });
+        }
         setMsg('Print dialog opened — choose "Save as PDF".', true);
         renderPreview();
       }catch(err){
