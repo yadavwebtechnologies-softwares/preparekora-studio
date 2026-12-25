@@ -6,7 +6,7 @@
 (function initStudio(global, document){
   'use strict';
 
-  const API_BASE = 'https://preparekora-studio-api.yadavsubba2003.workers.dev';
+  const API_BASE = 'https://preparekora-studio.yadavsubba2003.workers.dev';
 
   let sessionToken = null;
   let sessionTimer = null;
