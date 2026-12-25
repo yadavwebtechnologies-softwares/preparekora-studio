@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — PrepareKora Studio</title>
+  <link rel="stylesheet" href="../css/portal.css">
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    .admin-main {
+  width: min(1400px, 100%);
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+}
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 3px;
+}
+
+.admin-tab {
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text-secondary);
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.admin-tab:hover { color: var(--text); }
+.admin-tab.active {
+  background: var(--text);
+  color: #fff;
+}
+
+.count-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(255,255,255,.2);
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.admin-tab:not(.active) .count-badge {
+  background: var(--surface-hover);
+  color: var(--muted);
+}
+
+.admin-search {
+  flex: 1;
+  min-width: 220px;
+}
+.admin-search input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--text);
+  font-size: 13px;
+}
+.admin-search input:focus {
+  border-color: var(--text-secondary);
+  box-shadow: var(--ring);
+  outline: none;
+}
+
+.admin-exports { display: flex; gap: 6px; }
+.exp-btn {
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--text);
+}
+.exp-btn:hover:not(:disabled) { background: var(--surface-hover); }
+.exp-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.admin-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  overflow: auto;
+  box-shadow: var(--shadow);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.admin-table th {
+  text-align: left;
+  padding: 12px 12px;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.admin-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: top;
+}
+.admin-table tbody tr:hover { background: var(--surface-soft); }
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.empty-cell {
+  text-align: center;
+  padding: 40px 12px !important;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.gid {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  color: var(--text);
+}
+.native-id {
+  font-family: ui-monospace, monospace;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.app-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 4px;
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+.app-pill[data-app="studio"] { background: #eef2ff; color: #4338ca; }
+.app-pill[data-app="poster"] { background: #ecfdf5; color: #065f46; }
+.app-pill[data-app="reel"]   { background: #fef3c7; color: #92400e; }
+.app-pill[data-app="post"]   { background: #fee2e2; color: #991b1b; }
+
+.user-id {
+  font-family: ui-monospace, monospace;
+  font-size: 10.5px;
+  color: var(--muted);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.summary-cell {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  max-width: 380px;
+}
+.summary-cell .meta-key { color: var(--muted); font-weight: 600; }
+.summary-cell .meta-val { color: var(--text); }
+
+.del-row-btn {
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 650;
+  border: 1px solid #fdecec;
+  border-radius: 5px;
+  background: #fdecec;
+  color: #c0392b;
+}
+.del-row-btn:hover { background: #fbd5d5; }
+.del-row-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pg-btn {
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 650;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--text);
+}
+.pg-btn:hover:not(:disabled) { background: var(--surface-hover); }
+.pg-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+@media (max-width: 640px) {
+  .admin-main { padding: 16px 12px 30px; }
+  .admin-toolbar { flex-direction: column; align-items: stretch; }
+  .admin-tabs { overflow-x: auto; }
+  .admin-table { font-size: 11.5px; }
+  .admin-table th, .admin-table td { padding: 8px 8px; }
+  .summary-cell { max-width: 200px; }
+}
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body>
+
+<div id="guard" class="gate">
+  <div class="gate-card">
+    <div class="gate-heading">
+      <div class="gate-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2 3 6v6c0 5.5 3.8 10 9 12 5.2-2 9-6.5 9-12V6l-9-4z"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>Admin Panel</h1>
+        <p id="guard-msg">Verifying access…</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="admin-screen" hidden>
+
+  <header class="home-header">
+    <div class="home-brand">
+      <span class="mark">P</span>
+      <span>PrepareKora <strong>Admin</strong></span>
+    </div>
+    <a href="../index.html" class="lock-btn" style="text-decoration:none;">← Back to Portal</a>
+  </header>
+
+  <main class="admin-main">
+
+    <div class="admin-toolbar">
+      <div class="admin-tabs" role="tablist">
+        <button type="button" class="admin-tab active" data-app="studio">PDF Studio <span class="count-badge" id="cnt-studio">0</span></button>
+        <button type="button" class="admin-tab" data-app="poster">Poster Studio <span class="count-badge" id="cnt-poster">0</span></button>
+        <button type="button" class="admin-tab" data-app="reel">Reel Cover <span class="count-badge" id="cnt-reel">0</span></button>
+        <button type="button" class="admin-tab" data-app="post">Post Cover <span class="count-badge" id="cnt-post">0</span></button>
+      </div>
+
+      <div class="admin-search">
+        <input id="search-input" type="search" placeholder="Search ID, subject, title, user…" autocomplete="off">
+      </div>
+
+      <div class="admin-exports">
+        <button type="button" id="export-csv" class="exp-btn">CSV</button>
+        <button type="button" id="export-txt" class="exp-btn">TXT</button>
+        <button type="button" id="export-pdf" class="exp-btn">PDF</button>
+      </div>
+    </div>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Global ID</th>
+            <th>Native ID</th>
+            <th>App</th>
+            <th>User</th>
+            <th>Created</th>
+            <th>Summary</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <tr><td colspan="7" class="empty-cell">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="admin-pagination">
+      <button type="button" id="page-prev" class="pg-btn" disabled>← Prev</button>
+      <span id="page-info">Page 1 / 1 · 0 records</span>
+      <button type="button" id="page-next" class="pg-btn" disabled>Next →</button>
+    </div>
+
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span>© 2026 PrepareKora.in · Admin Panel</span>
+      <span id="footer-status">Ready</span>
+    </div>
+  </footer>
+
+</div>
+
+<script src="../shared/config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
