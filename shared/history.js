@@ -1,8 +1,8 @@
 (function(global){
   'use strict';
 
-  const CFG = window.PK_CONFIG;
-  const W = CFG ? CFG.WORKER_URL : '';
+  const W = (window.PK_CONFIG && window.PK_CONFIG.WORKER_URL)
+    || 'https://preparekora-studio.yadavsubba2003.workers.dev';
   const SESSION = 'pk_studio_session';
 
   function getToken(){ return sessionStorage.getItem(SESSION); }
