@@ -901,6 +901,23 @@
         off.remove();
         processed++;
 
+        if (global.PKHistory) {
+          global.PKHistory.save({
+            app: 'poster',
+            type: 'poster',
+            nativeId: entry.id,
+            metadata: {
+              subject: d.subjectName || '',
+              subjectCode: d.subjectCode || '',
+              type: d.type || 'direct',
+              language: d.language || 'en',
+              ratio: d.ratio || '4:5',
+              pageNum: idx + 1,
+              totalPages: totalPages
+            }
+          });
+        }
+
         if (idx < totalPages - 1) {
           await new Promise(resolve => setTimeout(resolve, 400));
         }
