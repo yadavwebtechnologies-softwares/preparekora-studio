@@ -2,7 +2,7 @@
   'use strict';
 
   const API_BASE =
-    'https://preparekora-studio-api.yadavsubba2003.workers.dev';
+    'https://preparekora-studio.yadavsubba2003.workers.dev';
 
   const TABS = ['paper', 'math', 'settings'];
   const DEFAULT_TAB = 'paper';
