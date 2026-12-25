@@ -510,7 +510,10 @@
   }
 
   /* ================= WIRE ================= */
-  function wire(){
+  async function wire(){
+    if (global.PK_SETTINGS_READY) {
+      try { await global.PK_SETTINGS_READY; } catch (e) {}
+    }
     if(wired) return;
     const createBtn = document.getElementById('math-create');
     if(!createBtn) return;
@@ -601,7 +604,7 @@
   }
 
   if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', wire);
+    document.addEventListener('DOMContentLoaded', function(){ wire(); });
   } else {
     wire();
   }
