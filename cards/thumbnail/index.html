@@ -246,9 +246,9 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* Centralized PIN — auth check only (no lock UI in this card) */
+/* Portal session check — redirect to portal if not logged in */
 (function() {
-  if (sessionStorage.getItem('pk_studio_unlocked') !== 'true') {
+  if (!sessionStorage.getItem('pk_studio_session')) {
     window.location.replace('../../index.html');
   }
 })();
