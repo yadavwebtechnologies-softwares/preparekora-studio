@@ -298,7 +298,7 @@
     let fontFamily = 'times';
     if (hasAssamese) {
       try {
-        const fontRes = await fetch('../shared/fonts/Jyotirupa.ttf');
+        const fontRes = await fetch('../cards/workspace/fonts/Jyotirupa.ttf');
         if (fontRes.ok) {
           const buf = await fontRes.arrayBuffer();
           let b64 = '';
