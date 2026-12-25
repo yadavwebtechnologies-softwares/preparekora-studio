@@ -286,6 +286,20 @@
       const filename = `PrepareKora-${slugify($("headingOne").value)}-${slugify($("headingTwo").value)}.png`;
       await document.fonts.ready;
       await window.ThumbnailExporter.exportPNG(poster, { width, filename });
+      if(window.PKHistory){
+        window.PKHistory.save({
+          app: 'reel',
+          type: 'reel',
+          nativeId: null,
+          metadata: {
+            headingOne: $('headingOne').value.trim(),
+            headingTwo: $('headingTwo').value.trim(),
+            exportWidth: width,
+            exportHeight: Math.round(width * 16 / 9),
+            fontSize: Number($('fontSize').value) || 0
+          }
+        });
+      }
       showToast(`PNG exported at ${width} × ${Math.round(width * 16 / 9)} px.`);
     } catch (error) {
       console.error(error);
