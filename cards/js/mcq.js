@@ -1,6 +1,39 @@
 (function initMCQ(global){
   'use strict';
 
+  const W_BASE = 'https://preparekora-studio.yadavsubba2003.workers.dev';
+  let syncTimer = null;
+
+  function scheduleSync() {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      const token = sessionStorage.getItem('pk_studio_session');
+      if (!token) return;
+      const pairs = [
+        ['pdfFontSizes',    'pk.pdfFontSizes.v3'],
+        ['pdfTextColors',   'pk.pdfTextColors.v2'],
+        ['pdfFontFamilies', 'pk.pdfFontFamilies'],
+        ['pdfColumns',      'pk.pdfColumns'],
+        ['pdfMathSizes',    'pk.pdfMathSizes.v2'],
+        ['pdfUploadedFonts','pk.pdfUploadedFonts']
+      ];
+      pairs.forEach(([remote, local]) => {
+        try {
+          const raw = localStorage.getItem(local);
+          let v = null;
+          if (raw !== null && raw !== undefined) {
+            try { v = JSON.parse(raw); } catch { v = raw; }
+          }
+          fetch(W_BASE + '/api/studio/data/' + remote, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify(v)
+          }).catch(() => {});
+        } catch (e) {}
+      });
+    }, 500);
+  }
+
   /* ================================================================
      BILINGUAL MCQ PARSER
      ================================================================ */
@@ -184,6 +217,7 @@
       }
     });
     try{ localStorage.setItem(FONT_STORAGE_KEY, JSON.stringify(merged)); }catch(e){}
+    scheduleSync();
     applyFontSizesToDocument();
     return merged;
   }
@@ -1214,7 +1248,10 @@
      MAIN FORM
      ================================================================ */
 
-  function wire(){
+  async function wire(){
+    if (global.PK_SETTINGS_READY) {
+      try { await global.PK_SETTINGS_READY; } catch (e) {}
+    }
     const subjectSel = document.getElementById('paper-subject');
     const subtopicSel = document.getElementById('paper-subtopic');
     const customWrap = document.getElementById('paper-custom-wrap');
@@ -1679,7 +1716,7 @@
           examName: examNameInput ? examNameInput.value.trim() : '',
           qrUrl: getQRUrl(), mode: mode, questions: parsed.questions
         });
-        const consumedId = PKState.consumeMTId(subject);
+        const consumedId = await PKState.consumeMTId(subject);
         draft.mtId = consumedId;
         PKState.save(draft);
         renderSummary(draft);
@@ -1784,7 +1821,7 @@
   applyFontFamiliesToDocument();
 
   if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', wire);
+    document.addEventListener('DOMContentLoaded', function(){ wire(); });
   } else {
     wire();
   }
