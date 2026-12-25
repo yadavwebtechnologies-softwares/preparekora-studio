@@ -4,7 +4,7 @@
   /* ================= CONFIG ================= */
   const QR_PREFETCH_TIMEOUT = 5000;
 
-  const JYOTIRUPA_URL = new URL('fonts/Jyotirupa.ttf', document.baseURI).href;
+  const JYOTIRUPA_URL = new URL('workspace/fonts/Jyotirupa.ttf', document.baseURI).href;
 
   /* ================= STATE ================= */
   let katexReady = false;
