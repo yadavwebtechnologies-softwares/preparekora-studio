@@ -1690,6 +1690,22 @@
           else if(stage === 'printing') createBtn.textContent = 'Opening print dialog…';
         });
 
+        if(global.PKHistory){
+          global.PKHistory.save({
+            app: 'studio',
+            type: 'pdf',
+            nativeId: draft.mtId,
+            metadata: {
+              subject: draft.subject || '',
+              subtopic: draft.subtopic || '',
+              title: draft.title || '',
+              examType: draft.examType || '',
+              mode: draft.mode || 'bi',
+              totalQuestions: draft.totalQuestions || 0
+            }
+          });
+        }
+
         setMsg('Choose "Save as PDF" in the print dialog · ' +
           draft.mtId + ' · ' + draft.totalQuestions + ' questions', true);
 
