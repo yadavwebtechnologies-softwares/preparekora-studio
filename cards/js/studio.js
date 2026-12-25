@@ -1,6 +1,7 @@
 /* ================================================================
    PREPAREKORA STUDIO — Settings Manager
    Cloudflare Worker API Integration
+   Auth: portal-level session (no local login form)
    ================================================================ */
 
 (function initStudio(global, document){
@@ -8,68 +9,9 @@
 
   const API_BASE = 'https://preparekora-studio.yadavsubba2003.workers.dev';
 
-  let sessionToken = null;
-  let sessionTimer = null;
-
-  const SESSION_STORAGE_KEY = 'pk.session.v1';
-
-  function persistSession(expiresAt){
-    if(!sessionToken) return;
-    try{
-      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
-        token: sessionToken,
-        expiresAt: Number(expiresAt) || (Date.now() + 3600000),
-        lastActivity: Date.now()
-      }));
-    }catch(e){}
-  }
-
-  function readSession(){
-    try{
-      const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    }catch(e){ return null; }
-  }
-
-  function clearSession(){
-    try{ sessionStorage.removeItem(SESSION_STORAGE_KEY); }catch(e){}
-  }
-
-  function touchSession(){
-    const s = readSession();
-    if(!s) return;
-    s.lastActivity = Date.now();
-    try{ sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(s)); }catch(e){}
-  }
-
-  function restoreSession(){
-    try {
-      const portalToken = sessionStorage.getItem('pk_studio_session');
-      if (portalToken) {
-        sessionToken = portalToken;
-        Promise.all([
-          fetchCatalog().catch(function(e){ console.warn('[PK] catalog:', e && e.message ? e.message : e); }),
-          fetchSettings().catch(function(e){ console.warn('[PK] settings:', e && e.message ? e.message : e); })
-        ]);
-        return true;
-      }
-    } catch (e) {}
-
-    const s = readSession();
-    if(!s || !s.token) return false;
-    if(s.expiresAt && s.expiresAt < Date.now()){
-      clearSession();
-      return false;
-    }
-    sessionToken = s.token;
-
-    Promise.all([
-      fetchCatalog().catch(function(e){ console.warn('[PK] catalog:', e && e.message ? e.message : e); }),
-      fetchSettings().catch(function(e){ console.warn('[PK] settings:', e && e.message ? e.message : e); })
-    ]);
-
-    return true;
-  }
+  const SESSION_KEY = 'pk_studio_session';
+  const LAST_ACTIVITY_KEY = 'pk_studio_last_activity';
+  const CATALOG_CACHE_KEY = 'pk.catalogCache.v1';
 
   let catalog = { subjects: {} };
   let selectedSubjectId = null;
@@ -77,13 +19,23 @@
   let editingSubtopicId = null;
   let savedQrUrl = '';
 
-  const CATALOG_CACHE_KEY = 'pk.catalogCache.v1';
+  function getSessionToken(){
+    try { return sessionStorage.getItem(SESSION_KEY); } catch(e) { return null; }
+  }
+
+  function touchSession(){
+    try { sessionStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now())); } catch(e){}
+  }
+
+  function getLastActivity(){
+    try { return Number(sessionStorage.getItem(LAST_ACTIVITY_KEY)) || 0; } catch(e){ return 0; }
+  }
+
+  /* ================================================================
+     DOM REFERENCES
+     ================================================================ */
 
   const el = {
-    loginForm: document.getElementById('settings-login-form'),
-    email: document.getElementById('settings-admin-email'),
-    password: document.getElementById('settings-admin-password'),
-    authMessage: document.getElementById('settings-auth-message'),
     dataMessage: document.getElementById('settings-data-message'),
     subjectSelect: document.getElementById('paper-subject'),
     subtopicSelect: document.getElementById('paper-subtopic'),
@@ -114,7 +66,13 @@
     workspacePinMessage: document.getElementById('workspace-pin-settings-message')
   };
 
-  function escapeId(id){ return encodeURIComponent(String(id)); }
+  /* ================================================================
+     GENERAL HELPERS
+     ================================================================ */
+
+  function escapeId(id){
+    return encodeURIComponent(String(id));
+  }
 
   function showMessage(element, message, success){
     if(!element) return;
@@ -122,7 +80,9 @@
     element.classList.toggle('success', Boolean(success));
   }
 
-  function clearMessage(element){ showMessage(element, '', false); }
+  function clearMessage(element){
+    showMessage(element, '', false);
+  }
 
   function setFormLoading(button, loading, text){
     if(!button) return;
@@ -145,8 +105,14 @@
     try{
       const url = new URL(value);
       return (url.protocol === 'https:' || url.protocol === 'http:');
-    }catch(error){ return false; }
+    }catch(error){
+      return false;
+    }
   }
+
+  /* ================================================================
+     SUBJECT DATA HELPERS
+     ================================================================ */
 
   function subjectEntries(){
     return Object.entries(catalog.subjects || {})
@@ -182,12 +148,17 @@
       .sort(function(a, b){ return a.name.localeCompare(b.name); });
   }
 
+  /* ================================================================
+     WORKER REQUEST
+     ================================================================ */
+
   async function apiRequest(path, options){
     options = options || {};
     const headers = new Headers(options.headers || {});
     headers.set('Accept', 'application/json');
     if(options.body !== undefined) headers.set('Content-Type', 'application/json');
-    if(sessionToken) headers.set('Authorization', 'Bearer ' + sessionToken);
+    const token = getSessionToken();
+    if(token) headers.set('Authorization', 'Bearer ' + token);
 
     const response = await fetch(API_BASE + path, {
       method: options.method || 'GET',
@@ -202,11 +173,14 @@
     catch(error){ throw new Error('Server returned an invalid response.'); }
 
     if(!response.ok || result.ok === false){
-      if(response.status === 401 && sessionToken) lockSettings();
-      throw new Error(result.error || result.message || 'Request failed.');
+      throw new Error(result.error || result.message || 'Request failed. Please try again.');
     }
     return result;
   }
+
+  /* ================================================================
+     CATALOG LOADING
+     ================================================================ */
 
   async function fetchCatalog(){
     try{
@@ -233,8 +207,13 @@
     populatePaperSubjects();
     renderSubjectList();
     renderSubtopicList();
+
     return catalog;
   }
+
+  /* ================================================================
+     PDF SUBJECT DROPDOWN
+     ================================================================ */
 
   function populatePaperSubjects(){
     if(!el.subjectSelect) return;
@@ -287,11 +266,18 @@
     }else if(!topics.length){
       el.subtopicSelect.options[0].textContent = '— No subtopics available —';
     }
+
     const previousAvailable = topics.some(function(t){ return t.name === previous; });
     el.subtopicSelect.value = previousAvailable ? previous : '';
   }
 
-  if(el.subjectSelect) el.subjectSelect.addEventListener('change', updatePaperSubtopics);
+  if(el.subjectSelect){
+    el.subjectSelect.addEventListener('change', updatePaperSubtopics);
+  }
+
+  /* ================================================================
+     GLOBAL QR DESTINATION URL
+     ================================================================ */
 
   function applyQrUrl(url){
     savedQrUrl = String(url || '').trim();
@@ -337,15 +323,28 @@
     });
   }
 
+  /* ================================================================
+     WORKSPACE PIN MANAGEMENT
+     ================================================================ */
+
   async function saveWorkspacePin(){
     if(!el.workspacePinNew || !el.workspacePinConfirm) return;
     const pin = el.workspacePinNew.value;
     const confirmation = el.workspacePinConfirm.value;
-    if(!/^[0-9]{4,12}$/.test(pin)){ showMessage(el.workspacePinMessage, 'PIN must contain 4 to 12 digits.', false); return; }
-    if(pin !== confirmation){ showMessage(el.workspacePinMessage, 'New PIN and confirmation do not match.', false); return; }
+
+    if(!/^[0-9]{4,12}$/.test(pin)){
+      showMessage(el.workspacePinMessage, 'PIN must contain 4 to 12 digits.', false);
+      return;
+    }
+
+    if(pin !== confirmation){
+      showMessage(el.workspacePinMessage, 'The new PIN and confirmation do not match.', false);
+      return;
+    }
 
     setFormLoading(el.workspacePinSave, true, 'Updating...');
     clearMessage(el.workspacePinMessage);
+
     try{
       await apiRequest('/api/settings/workspace-pin', {
         method: 'POST', body: { pin: pin }
@@ -366,6 +365,10 @@
     });
   }
 
+  /* ================================================================
+     RENDER HELPERS
+     ================================================================ */
+
   function makeEmpty(message){
     const p = document.createElement('p');
     p.className = 'empty-state';
@@ -383,25 +386,36 @@
     return button;
   }
 
+  /* ================================================================
+     SUBJECT MANAGER RENDER
+     ================================================================ */
+
   function renderSubjectList(){
     if(!el.subjectList) return;
     const subjects = subjectEntries();
     el.subjectList.replaceChildren();
+
     if(el.subjectCount) el.subjectCount.textContent = String(subjects.length);
+
     if(!subjects.length){
       el.subjectList.appendChild(makeEmpty('No subjects found. Add your first subject.'));
       return;
     }
+
     subjects.forEach(function(subject){
       const item = document.createElement('div');
       item.className = 'manager-item' + (selectedSubjectId === subject.id ? ' selected' : '');
+
       const main = document.createElement('div');
       main.className = 'manager-item-main';
+
       const select = makeActionButton(subject.name, 'select-subject', subject.id, 'manager-item-select');
+
       const actions = document.createElement('div');
       actions.className = 'manager-item-actions';
       actions.appendChild(makeActionButton('Edit', 'edit-subject', subject.id));
       actions.appendChild(makeActionButton('Delete', 'delete-subject', subject.id, 'delete-action'));
+
       main.appendChild(select);
       main.appendChild(actions);
       item.appendChild(main);
@@ -412,23 +426,33 @@
   function selectManagerSubject(id){
     const subject = findSubject(id);
     selectedSubjectId = subject ? id : null;
+
     if(el.selectedSubjectName){
       el.selectedSubjectName.textContent = subject ? subject.name : 'No subject selected';
     }
+
     const enabled = Boolean(subject);
     if(el.subtopicInput) el.subtopicInput.disabled = !enabled;
     if(el.subtopicSave) el.subtopicSave.disabled = !enabled;
+
     if(!enabled) cancelSubtopicEdit();
+
     renderSubjectList();
     renderSubtopicList();
   }
+
+  /* ================================================================
+     SUBTOPIC MANAGER RENDER
+     ================================================================ */
 
   function renderSubtopicList(){
     if(!el.subtopicList) return;
     const subject = findSubject(selectedSubjectId);
     const topics = subtopicEntries(subject);
     el.subtopicList.replaceChildren();
+
     if(el.subtopicCount) el.subtopicCount.textContent = String(topics.length);
+
     if(!subject){
       el.subtopicList.appendChild(makeEmpty('Select a subject to view its subtopics.'));
       return;
@@ -437,18 +461,23 @@
       el.subtopicList.appendChild(makeEmpty('No subtopics added for this subject.'));
       return;
     }
+
     topics.forEach(function(topic){
       const item = document.createElement('div');
       item.className = 'manager-item';
+
       const main = document.createElement('div');
       main.className = 'manager-item-main';
+
       const name = document.createElement('span');
       name.className = 'manager-item-name';
       name.textContent = topic.name;
+
       const actions = document.createElement('div');
       actions.className = 'manager-item-actions';
       actions.appendChild(makeActionButton('Edit', 'edit-subtopic', topic.id));
       actions.appendChild(makeActionButton('Delete', 'delete-subtopic', topic.id, 'delete-action'));
+
       main.appendChild(name);
       main.appendChild(actions);
       item.appendChild(main);
@@ -456,10 +485,15 @@
     });
   }
 
+  /* ================================================================
+     SUBJECT ACTION EVENTS
+     ================================================================ */
+
   if(el.subjectList){
     el.subjectList.addEventListener('click', async function(event){
       const button = event.target.closest('button[data-action]');
       if(!button) return;
+
       const id = button.dataset.id;
       const action = button.dataset.action;
 
@@ -483,12 +517,16 @@
       if(action === 'delete-subject'){
         const subject = findSubject(id);
         if(!subject) return;
+
         const confirmed = global.confirm('Delete "' + subject.name + '" and all its subtopics? This cannot be undone.');
         if(!confirmed) return;
+
         button.disabled = true;
         try{
           await apiRequest('/api/subjects/' + escapeId(id), { method: 'DELETE' });
+
           if(selectedSubjectId === id) selectedSubjectId = null;
+
           cancelSubjectEdit();
           await fetchCatalog();
           selectManagerSubject(selectedSubjectId);
@@ -501,12 +539,22 @@
     });
   }
 
+  /* ================================================================
+     SUBJECT ADD / EDIT
+     ================================================================ */
+
   if(el.subjectForm){
     el.subjectForm.addEventListener('submit', async function(event){
       event.preventDefault();
+
       const name = el.subjectInput.value.trim();
-      if(!name){ showMessage(el.dataMessage, 'Enter a subject name.', false); return; }
+      if(!name){
+        showMessage(el.dataMessage, 'Enter a subject name.', false);
+        return;
+      }
+
       setFormLoading(el.subjectSave, true, editingSubjectId ? 'Saving...' : 'Adding...');
+
       try{
         if(editingSubjectId){
           const id = editingSubjectId;
@@ -543,16 +591,24 @@
     if(el.subjectCancel) el.subjectCancel.hidden = true;
   }
 
-  if(el.subjectCancel) el.subjectCancel.addEventListener('click', cancelSubjectEdit);
+  if(el.subjectCancel){
+    el.subjectCancel.addEventListener('click', cancelSubjectEdit);
+  }
+
+  /* ================================================================
+     SUBTOPIC ACTION EVENTS
+     ================================================================ */
 
   if(el.subtopicList){
     el.subtopicList.addEventListener('click', async function(event){
       const button = event.target.closest('button[data-action]');
       if(!button) return;
+
       const id = button.dataset.id;
       const action = button.dataset.action;
       const subject = findSubject(selectedSubjectId);
       if(!subject) return;
+
       const topic = subtopicEntries(subject).find(function(item){ return item.id === id; });
       if(!topic) return;
 
@@ -568,10 +624,15 @@
       if(action === 'delete-subtopic'){
         const confirmed = global.confirm('Delete subtopic "' + topic.name + '"?');
         if(!confirmed) return;
+
         button.disabled = true;
         const subjectId = selectedSubjectId;
+
         try{
-          await apiRequest('/api/subjects/' + escapeId(subjectId) + '/subtopics/' + escapeId(id), { method: 'DELETE' });
+          await apiRequest(
+            '/api/subjects/' + escapeId(subjectId) + '/subtopics/' + escapeId(id),
+            { method: 'DELETE' }
+          );
           cancelSubtopicEdit();
           await fetchCatalog();
           selectManagerSubject(subjectId);
@@ -584,28 +645,44 @@
     });
   }
 
+  /* ================================================================
+     SUBTOPIC ADD / EDIT
+     ================================================================ */
+
   if(el.subtopicForm){
     el.subtopicForm.addEventListener('submit', async function(event){
       event.preventDefault();
-      if(!selectedSubjectId){ showMessage(el.dataMessage, 'Select a subject first.', false); return; }
+
+      if(!selectedSubjectId){
+        showMessage(el.dataMessage, 'Select a subject first.', false);
+        return;
+      }
+
       const name = el.subtopicInput.value.trim();
-      if(!name){ showMessage(el.dataMessage, 'Enter a subtopic name.', false); return; }
+      if(!name){
+        showMessage(el.dataMessage, 'Enter a subtopic name.', false);
+        return;
+      }
+
       const subjectId = selectedSubjectId;
       setFormLoading(el.subtopicSave, true, editingSubtopicId ? 'Saving...' : 'Adding...');
+
       try{
         if(editingSubtopicId){
           const id = editingSubtopicId;
-          await apiRequest('/api/subjects/' + escapeId(subjectId) + '/subtopics/' + escapeId(id), {
-            method: 'PATCH', body: { name: name }
-          });
+          await apiRequest(
+            '/api/subjects/' + escapeId(subjectId) + '/subtopics/' + escapeId(id),
+            { method: 'PATCH', body: { name: name } }
+          );
           cancelSubtopicEdit();
           await fetchCatalog();
           selectManagerSubject(subjectId);
           showMessage(el.dataMessage, 'Subtopic updated successfully.', true);
         }else{
-          await apiRequest('/api/subjects/' + escapeId(subjectId) + '/subtopics', {
-            method: 'POST', body: { name: name }
-          });
+          await apiRequest(
+            '/api/subjects/' + escapeId(subjectId) + '/subtopics',
+            { method: 'POST', body: { name: name } }
+          );
           el.subtopicInput.value = '';
           await fetchCatalog();
           selectManagerSubject(subjectId);
@@ -629,76 +706,70 @@
     if(el.subtopicCancel) el.subtopicCancel.hidden = true;
   }
 
-  if(el.subtopicCancel) el.subtopicCancel.addEventListener('click', cancelSubtopicEdit);
-
-  async function unlock(email, password){
-    clearMessage(el.authMessage);
-    if(!email || !password) throw new Error('Enter your admin email and password.');
-    const result = await apiRequest('/api/auth/login', {
-      method: 'POST', body: { email: email, password: password }
-    });
-    if(!result.sessionToken) throw new Error('The server did not return a valid session.');
-    sessionToken = result.sessionToken;
-    try{
-      await Promise.all([fetchCatalog(), fetchSettings()]);
-    }catch(error){
-      sessionToken = null;
-      applyQrUrl('');
-      throw error;
-    }
-    if(sessionTimer){ global.clearTimeout(sessionTimer); sessionTimer = null; }
-    const expiresIn = Math.max(1, Math.min(Number(result.expiresIn || 3600), 3600));
-    persistSession(Date.now() + expiresIn * 1000);
-    sessionTimer = global.setTimeout(function(){
-      lockSettings();
-      showMessage(el.authMessage, 'Session expired. Please sign in again.', false);
-    }, expiresIn * 1000);
-    if(global.PKApp) global.PKApp.setSettingsUnlocked(true);
-    if(el.password) el.password.value = '';
-    showMessage(el.authMessage, 'Admin login successful.', true);
-    clearMessage(el.dataMessage);
-    return true;
+  if(el.subtopicCancel){
+    el.subtopicCancel.addEventListener('click', cancelSubtopicEdit);
   }
 
+  /* ================================================================
+     LOCK / CLEANUP
+     ================================================================ */
+
   function lockSettings(){
-    sessionToken = null;
-    clearSession();
-    if(sessionTimer){ global.clearTimeout(sessionTimer); sessionTimer = null; }
     editingSubjectId = null;
     editingSubtopicId = null;
     cancelSubjectEdit();
     cancelSubtopicEdit();
-    if(el.password) el.password.value = '';
+
     if(el.workspacePinNew) el.workspacePinNew.value = '';
     if(el.workspacePinConfirm) el.workspacePinConfirm.value = '';
     clearMessage(el.qrUrlMessage);
     clearMessage(el.workspacePinMessage);
-    if(el.email) el.email.value = '';
+
     applyQrUrl(savedQrUrl);
-    if(global.PKApp) global.PKApp.setSettingsUnlocked(false);
-    clearMessage(el.authMessage);
   }
 
+  /* ================================================================
+     PUBLIC SETTINGS API
+     ================================================================ */
+
   global.PKSettings = Object.freeze({
-    unlock: unlock,
+    /* Legacy no-op for backward compat — no local login anymore */
+    unlock: async function(){
+      throw new Error('Local login is disabled. Sign in via the portal.');
+    },
+
     lock: lockSettings,
+
     refresh: fetchCatalog,
+
     refreshSettings: fetchSettings,
+
     getQrUrl: function(){ return savedQrUrl; },
-    isUnlocked: function(){ return Boolean(sessionToken); },
+
+    isUnlocked: function(){ return Boolean(getSessionToken()); },
+
     touch: touchSession,
-    getLastActivity: function(){
-      const s = readSession();
-      return s ? (s.lastActivity || 0) : 0;
-    }
+
+    getLastActivity: getLastActivity
   });
+
+  /* ================================================================
+     INITIALIZATION
+     ================================================================ */
 
   applyQrUrl('');
 
-  if(restoreSession()){
-    setTimeout(function(){
-      try{ global.dispatchEvent(new CustomEvent('pk:sessionrestored')); }catch(e){}
-    }, 0);
+  if(getSessionToken()){
+    Promise.all([
+      fetchCatalog().catch(function(e){ console.warn('[PK] catalog restore failed:', e && e.message ? e.message : e); }),
+      fetchSettings().catch(function(e){ console.warn('[PK] settings restore failed:', e && e.message ? e.message : e); })
+    ]).finally(function(){
+      try{
+        global.dispatchEvent(new CustomEvent('pk:sessionrestored'));
+      }catch(e){}
+    });
+  } else {
+    console.warn('[PK] No portal session — catalog/settings not loaded.');
   }
 
   console.info('PrepareKora Studio manager initialized.');
