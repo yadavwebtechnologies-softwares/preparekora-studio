@@ -71,7 +71,10 @@
           sessionStorage.setItem('pk_studio_unlocked', 'true'); // legacy compat for card inline checks
           msg.textContent = 'Signed in.';
           msg.classList.add('success');
-          setTimeout(() => showScreen('home'), 250);
+          setTimeout(() => {
+            showScreen('home');
+            if (window.PKPortalRefreshAdminButton) window.PKPortalRefreshAdminButton();
+          }, 250);
         } else {
           msg.textContent = data.error || 'Sign in failed.';
         }
@@ -87,6 +90,25 @@
   async function boot() {
     initLogin();
     $('lock-btn').addEventListener('click', lock);
+
+    // Show admin button if logged in as admin
+    const showAdminIfEligible = async () => {
+      const token = sessionStorage.getItem(SESSION_KEY);
+      if (!token) return;
+      try {
+        const resp = await fetch(`${WORKER_URL}/api/auth/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data.role === 'admin') {
+          const btn = $('admin-btn');
+          if (btn) btn.style.display = '';
+        }
+      } catch (e) {}
+    };
+    window.PKPortalRefreshAdminButton = showAdminIfEligible;
+    showAdminIfEligible();
 
     const saved = sessionStorage.getItem(SESSION_KEY);
     const authed = sessionStorage.getItem(AUTHED_KEY);
