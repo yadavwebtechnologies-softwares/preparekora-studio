@@ -35,18 +35,18 @@
   const registeredCustomFonts = new Map();
 
   function loadStoredCustomFonts() {
-    try {
-      const raw = localStorage.getItem(CUSTOM_FONTS_KEY);
-      if (!raw) return [];
-      const arr = JSON.parse(raw);
-      return Array.isArray(arr) ? arr : [];
-    } catch (e) {
-      console.warn('Failed to load custom fonts:', e);
-      return [];
+    if (global.PKStore && typeof global.PKStore.getCustomFonts === 'function') {
+      try { return global.PKStore.getCustomFonts() || []; } catch (e) {}
     }
+    return [];
   }
 
-  function saveStoredCustomFonts(list) {
+    function saveStoredCustomFonts(list) {
+    if (global.PKStore && typeof global.PKStore.setCustomFonts === 'function') {
+      try { global.PKStore.setCustomFonts(list); return true; } catch (e) {}
+    }
+    return false;
+  }
     try {
       localStorage.setItem(CUSTOM_FONTS_KEY, JSON.stringify(list));
       return true;
