@@ -41,20 +41,24 @@
     return [];
   }
 
-    function saveStoredCustomFonts(list) {
-    if (global.PKStore && typeof global.PKStore.setCustomFonts === 'function') {
-      try { global.PKStore.setCustomFonts(list); return true; } catch (e) {}
-    }
+
+function saveStoredCustomFonts(list) {
+  if (global.PKStore && typeof global.PKStore.setCustomFonts === 'function') {
+    try {
+      global.PKStore.setCustomFonts(list);
+      return true;
+    } catch (e) {}
+  }
+
+  try {
+    localStorage.setItem(CUSTOM_FONTS_KEY, JSON.stringify(list));
+    return true;
+  } catch (e) {
+    console.warn('Failed to save custom fonts:', e);
     return false;
   }
-    try {
-      localStorage.setItem(CUSTOM_FONTS_KEY, JSON.stringify(list));
-      return true;
-    } catch (e) {
-      console.warn('Failed to save custom fonts:', e);
-      return false;
-    }
-  }
+}
+
 
   async function registerCustomFont(record) {
     if (!record || !record.id || !record.dataUrl) return false;
