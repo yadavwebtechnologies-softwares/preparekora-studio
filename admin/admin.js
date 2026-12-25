@@ -164,6 +164,66 @@
     return ['globalId','nativeId','userId','createdAt','app','type'];
   }
 
+  const COLUMN_CONFIG = {
+    studio: {
+      orientation: 'landscape',
+      columns: [
+        { key: 'globalId',       label: 'GID',       width: 34 },
+        { key: 'nativeId',       label: 'Native ID', width: 78 },
+        { key: 'userId',         label: 'User',      width: 62, truncate: 8 },
+        { key: 'createdAt',      label: 'Created',   width: 86, date: true },
+        { key: 'subject',        label: 'Subject',   width: 72 },
+        { key: 'subtopic',       label: 'Subtopic',  width: 56 },
+        { key: 'title',          label: 'Title',     width: 130 },
+        { key: 'examType',       label: 'Exam Type', width: 60 },
+        { key: 'mode',           label: 'Mode',      width: 34 },
+        { key: 'totalQuestions', label: 'Q#',        width: 28 }
+      ]
+    },
+    poster: {
+      orientation: 'landscape',
+      columns: [
+        { key: 'globalId',    label: 'GID',       width: 34 },
+        { key: 'nativeId',    label: 'Native ID', width: 88 },
+        { key: 'userId',      label: 'User',      width: 62, truncate: 8 },
+        { key: 'createdAt',   label: 'Created',   width: 86, date: true },
+        { key: 'subject',     label: 'Subject',   width: 80 },
+        { key: 'subjectCode', label: 'Code',      width: 46 },
+        { key: 'type',        label: 'Type',      width: 50 },
+        { key: 'language',    label: 'Lang',      width: 34 },
+        { key: 'ratio',       label: 'Ratio',     width: 40 },
+        { key: 'pageNum',     label: 'Page',      width: 40 },
+        { key: 'totalPages',  label: 'Pages',     width: 40 }
+      ]
+    },
+    reel: {
+      orientation: 'portrait',
+      columns: [
+        { key: 'globalId',     label: 'GID',       width: 40 },
+        { key: 'userId',       label: 'User',      width: 90, truncate: 10 },
+        { key: 'createdAt',    label: 'Created',   width: 100, date: true },
+        { key: 'headingOne',   label: 'Heading 1', width: 130 },
+        { key: 'headingTwo',   label: 'Heading 2', width: 130 },
+        { key: 'exportWidth',  label: 'W',         width: 45 },
+        { key: 'exportHeight', label: 'H',         width: 45 },
+        { key: 'fontSize',     label: 'Font',      width: 40 }
+      ]
+    },
+    post: {
+      orientation: 'portrait',
+      columns: [
+        { key: 'globalId',     label: 'GID',       width: 40 },
+        { key: 'userId',       label: 'User',      width: 90, truncate: 10 },
+        { key: 'createdAt',    label: 'Created',   width: 100, date: true },
+        { key: 'title',        label: 'Title',     width: 180 },
+        { key: 'aspectRatio',  label: 'Ratio',     width: 55 },
+        { key: 'exportFormat', label: 'Format',    width: 55 },
+        { key: 'exportWidth',  label: 'W',         width: 50 },
+        { key: 'exportHeight', label: 'H',         width: 50 }
+      ]
+    }
+  };
+
   function getField(r, key){
     if (key === 'globalId') return r.globalId;
     if (key === 'nativeId') return r.nativeId || '';
@@ -226,12 +286,16 @@
     const records = await fetchAllForExport();
     if (!records.length) { alert('No records to export.'); return; }
 
-    const cols = schemaForApp(state.app);
-    const hasAssamese = records.some(r => /[\u0980-\u09FF]/.test(JSON.stringify(r)));
+    const cfg = COLUMN_CONFIG[state.app];
+    if (!cfg) { alert('Unknown app'); return; }
 
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
+    const orientation = cfg.orientation || 'portrait';
+    const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: orientation, compress: true });
 
+    const hasAssamese = records.some(r => /[\u0980-\u09FF]/.test(JSON.stringify(r)));
+
+    let fontFamily = 'times';
     if (hasAssamese) {
       try {
         const fontRes = await fetch('../shared/fonts/Jyotirupa.ttf');
@@ -245,58 +309,149 @@
           b64 = btoa(b64);
           doc.addFileToVFS('Jyotirupa.ttf', b64);
           doc.addFont('Jyotirupa.ttf', 'Jyotirupa', 'normal');
-          doc.setFont('Jyotirupa');
-        } else {
-          doc.setFont('helvetica');
+          doc.addFont('Jyotirupa.ttf', 'Jyotirupa', 'bold');
+          fontFamily = 'Jyotirupa';
         }
-      } catch (e) {
-        doc.setFont('helvetica');
-      }
-    } else {
-      doc.setFont('helvetica');
+      } catch (e) { fontFamily = 'times'; }
     }
 
-    doc.setFontSize(8);
-    const marginLeft = 24;
-    const marginTop = 32;
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    const lineHeight = 10;
-    let y = marginTop;
+    const marginL = 22;
+    const marginR = 22;
+    const marginTop = 46;
+    const marginBottom = 28;
+    const usableWidth = pageWidth - marginL - marginR;
 
-    doc.text('PrepareKora Admin — ' + state.app.toUpperCase() + ' — ' + records.length + ' records', marginLeft, y);
-    y += lineHeight * 1.5;
+    const totalColWidth = cfg.columns.reduce((s, c) => s + c.width, 0);
+    const scaleFactor = usableWidth / totalColWidth;
+    const cols = cfg.columns.map(c => ({
+      key: c.key,
+      label: c.label,
+      width: c.width * scaleFactor,
+      truncate: c.truncate,
+      date: c.date
+    }));
 
-    records.forEach(r => {
-      if (y > pageHeight - 30) {
-        doc.addPage();
-        y = marginTop;
+    const headerFontSize = 7.5;
+    const bodyFontSize = 7.5;
+    const lineHeight = 9.5;
+    const cellPadX = 4;
+    const cellPadY = 4;
+
+    function setFont(weight) {
+      doc.setFont(fontFamily, weight || 'normal');
+    }
+
+    function getCellValue(r, col) {
+      let v = '';
+      if (col.key === 'globalId') v = String(r.globalId || '');
+      else if (col.key === 'nativeId') v = r.nativeId || '';
+      else if (col.key === 'userId') v = r.userId || '';
+      else if (col.key === 'createdAt') {
+        v = r.createdAt
+          ? new Date(r.createdAt).toISOString().slice(0, 16).replace('T', ' ')
+          : '';
+      } else {
+        const m = r.metadata || {};
+        const raw = m[col.key];
+        v = (raw === null || raw === undefined) ? '' : String(raw);
       }
+      if (col.truncate && v.length > col.truncate) v = v.slice(0, col.truncate) + '…';
+      return v;
+    }
 
-      const idLine = '#' + r.globalId + (r.nativeId ? ' | ' + r.nativeId : '') +
-        ' | ' + r.app + ' | ' + (r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 19).replace('T', ' ') : '—');
-      doc.text(idLine, marginLeft, y);
-      y += lineHeight;
+    function drawRow(values, rowHeight, yStart, isHeader) {
+      let x = marginL;
+      cols.forEach((c, i) => {
+        const value = values[i] || '';
 
-      const metaParts = [];
-      cols.forEach(c => {
-        if (c === 'globalId' || c === 'nativeId' || c === 'userId' || c === 'createdAt') return;
-        const v = getField(r, c);
-        if (v !== '' && v !== null && v !== undefined) {
-          metaParts.push(c + ':' + String(v).slice(0, 60));
+        if (isHeader) {
+          doc.setFillColor(230, 232, 236);
+        } else {
+          doc.setFillColor(255, 255, 255);
         }
-      });
-      if (metaParts.length) {
-        const metaLine = '  ' + metaParts.join(' | ');
-        const wrapped = doc.splitTextToSize(metaLine, pageWidth - marginLeft - 24);
-        wrapped.forEach(w => {
-          if (y > pageHeight - 20) { doc.addPage(); y = marginTop; }
-          doc.text(w, marginLeft, y);
-          y += lineHeight;
+        doc.rect(x, yStart, c.width, rowHeight, 'F');
+
+        doc.setDrawColor(180, 185, 190);
+        doc.setLineWidth(0.4);
+        doc.rect(x, yStart, c.width, rowHeight, 'S');
+
+        doc.setFontSize(isHeader ? headerFontSize : bodyFontSize);
+        setFont(isHeader ? 'bold' : 'normal');
+        doc.setTextColor(isHeader ? 25 : 55);
+
+        const textMaxWidth = c.width - cellPadX * 2;
+        const lines = doc.splitTextToSize(value, textMaxWidth);
+        const safeLines = lines.length ? lines : [''];
+        const textTotalHeight = safeLines.length * lineHeight;
+        const textStartY = yStart + (rowHeight - textTotalHeight) / 2 + lineHeight * 0.78;
+
+        safeLines.forEach((line, li) => {
+          doc.text(line, x + cellPadX, textStartY + li * lineHeight);
         });
+
+        x += c.width;
+      });
+    }
+
+    function computeRowHeight(values, isHeader) {
+      doc.setFontSize(isHeader ? headerFontSize : bodyFontSize);
+      setFont(isHeader ? 'bold' : 'normal');
+      let maxLines = 1;
+      values.forEach((val, i) => {
+        const c = cols[i];
+        const textMaxWidth = c.width - cellPadX * 2;
+        const lines = doc.splitTextToSize(val || '', textMaxWidth);
+        if (lines.length > maxLines) maxLines = lines.length;
+      });
+      return maxLines * lineHeight + cellPadY * 2;
+    }
+
+    const headerValues = cols.map(c => c.label);
+    const headerHeight = computeRowHeight(headerValues, true);
+
+    let currentY = marginTop;
+
+    doc.setFontSize(11);
+    setFont('bold');
+    doc.setTextColor(20);
+    doc.text('PrepareKora Admin — ' + state.app.toUpperCase() + ' — ' + records.length + ' records', marginL, currentY - 10);
+
+    // Column widths
+    const tableWidth = cols.reduce((s, c) => s + c.width, 0);
+
+    // Header row
+    drawRow(headerValues, headerHeight, currentY, true);
+    currentY += headerHeight;
+
+    // Data rows
+    records.forEach(r => {
+      const values = cols.map(c => getCellValue(r, c));
+      const rowHeight = computeRowHeight(values, false);
+
+      if (currentY + rowHeight > pageHeight - marginBottom) {
+        doc.addPage();
+        currentY = marginTop;
+        drawRow(headerValues, headerHeight, currentY, true);
+        currentY += headerHeight;
       }
-      y += 2;
+
+      drawRow(values, rowHeight, currentY, false);
+      currentY += rowHeight;
     });
+
+    // Footer on each page
+    const totalPages = doc.internal.getNumberOfPages();
+    const printedAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    for (let i = 1; i <= totalPages; i++) {
+      doc.setPage(i);
+      doc.setFontSize(7);
+      setFont('normal');
+      doc.setTextColor(140);
+      doc.text('PrepareKora.in · ' + printedAt, marginL, pageHeight - 12);
+      doc.text('Page ' + i + ' / ' + totalPages, pageWidth - marginR, pageHeight - 12, { align: 'right' });
+    }
 
     doc.save('admin-' + state.app + '-' + Date.now() + '.pdf');
   }
