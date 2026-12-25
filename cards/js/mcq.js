@@ -142,7 +142,7 @@
      ================================================================ */
 
   const JYOTIRUPA_FONT_URL = new URL(
-    'fonts/Jyotirupa.ttf',
+    'workspace/fonts/Jyotirupa.ttf',
     document.baseURI
   ).href;
 
