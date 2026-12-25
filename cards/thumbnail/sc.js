@@ -1,6 +1,78 @@
 (() => {
   "use strict";
 
+  const W = "https://preparekora-studio.yadavsubba2003.workers.dev";
+  const SESSION = "pk_studio_session";
+  let saveTimer = null;
+
+  function getToken(){ return sessionStorage.getItem(SESSION); }
+
+  function collectState(){
+    const state = {};
+    Object.keys(defaults).forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      state[id] = el.type === "checkbox" ? el.checked : el.value;
+    });
+    return state;
+  }
+
+  function scheduleSave(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      const token = getToken();
+      if (!token) return;
+      try {
+        await fetch(W + "/api/reel/data", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+          body: JSON.stringify(collectState())
+        });
+      } catch (e) {}
+    }, 700);
+  }
+
+  async function bootstrap(){
+    const token = getToken();
+    if (!token) return;
+    try {
+      const r = await fetch(W + "/api/reel/data", { headers: { "Authorization": "Bearer " + token } });
+      if (r.ok) {
+        const d = await r.json();
+        if (d.value && typeof d.value === "object") {
+          Object.entries(d.value).forEach(([id, val]) => {
+            const el = $(id);
+            if (!el) return;
+            if (el.type === "checkbox") el.checked = !!val;
+            else el.value = val;
+          });
+        }
+      }
+      const fr = await fetch(W + "/api/reel/font", { headers: { "Authorization": "Bearer " + token } });
+      if (fr.ok) {
+        const fd = await fr.json();
+        if (fd.value && fd.value.dataUrl && fd.value.family) {
+          try {
+            const style = document.createElement("style");
+            style.dataset.importedFont = "true";
+            style.textContent = `@font-face { font-family: "${fd.value.family}"; src: url("${fd.value.dataUrl}"); font-display: block; }`;
+            document.head.appendChild(style);
+            const face = new FontFace(fd.value.family, `url("${fd.value.dataUrl}")`);
+            await face.load();
+            document.fonts.add(face);
+            importedFontFace = face;
+            importedFontName = fd.value.family;
+            importedFontUrl = fd.value.dataUrl;
+            setVar("--font-family", `"${fd.value.family}", "Nunito", sans-serif`);
+            if ($("fontStatus")) $("fontStatus").textContent = fd.value.name || "Imported font";
+            if ($("resetFontBtn")) $("resetFontBtn").hidden = false;
+          } catch (e) {}
+        }
+      }
+    } catch (e) {}
+    updateAll();
+  }
+
   const $ = (id) => document.getElementById(id);
   const poster = $("poster");
   const toast = $("toast");
@@ -240,6 +312,14 @@
       await document.fonts.ready;
       requestAnimationFrame(fitTopicWords);
       showToast("Custom font loaded into the thumbnail.");
+      const token = getToken();
+      if (token) {
+        fetch(W + "/api/reel/font", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+          body: JSON.stringify({ family: nextName, name: file.name, dataUrl: dataUrl })
+        }).catch(() => {});
+      }
     } catch (error) {
       console.error(error);
       showToast("This font could not be loaded. Try another font file.", 3400);
@@ -257,6 +337,14 @@
     $("fontFile").value = "";
     $("resetFontBtn").hidden = true;
     showToast("Nunito font restored.");
+    const token = getToken();
+    if (token) {
+      fetch(W + "/api/reel/font", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify(null)
+      }).catch(() => {});
+    }
   }
 
   function resetDesign() {
@@ -337,9 +425,17 @@
     $("topExportBtn").addEventListener("click", runExport);
     $("reelModeBtn").addEventListener("click", () => setPreviewMode("reel"));
     $("gridModeBtn").addEventListener("click", () => setPreviewMode("grid"));
+
+    // Save on any state change
+    const watched = Object.keys(defaults).map(id => $(id)).filter(Boolean);
+    watched.forEach(el => {
+      el.addEventListener("input", scheduleSave);
+      el.addEventListener("change", scheduleSave);
+    });
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", async () => {
+    await bootstrap();
     bindControls();
     updateAll();
     setPreviewMode("reel");
