@@ -2,10 +2,4 @@
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 
-@font-face {
-  font-family: 'Jyotirupa';
-  src: url('./fonts/Jyotirupa.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
+/* Assamese fonts are loaded from cards/workspace/fonts/ by each app */
