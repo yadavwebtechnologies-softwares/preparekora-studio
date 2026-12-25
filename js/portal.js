@@ -19,14 +19,13 @@
         headers: { 'Authorization': `Bearer ${token}` },
       });
       return resp.ok;
-    } catch (e) {
-      return false;
-    }
+    } catch (e) { return false; }
   }
 
   function clearSession() {
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(AUTHED_KEY);
+    sessionStorage.removeItem('pk_studio_unlocked'); // legacy compat
   }
 
   function lock() {
@@ -69,6 +68,7 @@
         if (resp.ok && data.sessionToken) {
           sessionStorage.setItem(SESSION_KEY, data.sessionToken);
           sessionStorage.setItem(AUTHED_KEY, 'true');
+          sessionStorage.setItem('pk_studio_unlocked', 'true'); // legacy compat for card inline checks
           msg.textContent = 'Signed in.';
           msg.classList.add('success');
           setTimeout(() => showScreen('home'), 250);
