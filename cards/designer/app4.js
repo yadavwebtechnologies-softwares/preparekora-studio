@@ -487,10 +487,25 @@
         let canvas = null;
 
         try {
-            canvas = await generateCanvas();
-            await exportImage(canvas, exportFormat.value);
-            setPreviewStatus("Saved");
-            setHeaderStatus("Saved");
+      canvas = await generateCanvas();
+      await exportImage(canvas, exportFormat.value);
+      setPreviewStatus("Saved");
+      setHeaderStatus("Saved");
+      if(window.PKHistory){
+        var cfg = getRatioConfig();
+        window.PKHistory.save({
+          app: 'post',
+          type: 'post',
+          nativeId: null,
+          metadata: {
+            title: (function(){ try { return iframe.contentDocument && iframe.contentDocument.title; } catch(_){ return ''; } })() || '',
+            aspectRatio: aspectRatio.value,
+            exportFormat: exportFormat.value,
+            exportWidth: cfg.width,
+            exportHeight: cfg.height
+          }
+        });
+      }
         } catch (err) {
             console.error("Export error:", err);
             setPreviewStatus("Export failed");
