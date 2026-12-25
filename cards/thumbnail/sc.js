@@ -1,86 +1,25 @@
 (() => {
   "use strict";
 
+  /* ============ CONFIGURATION ============ */
   const W = "https://preparekora-studio.yadavsubba2003.workers.dev";
   const SESSION = "pk_studio_session";
-  let saveTimer = null;
 
-  function getToken(){ return sessionStorage.getItem(SESSION); }
-
-  function collectState(){
-    const state = {};
-    Object.keys(defaults).forEach(id => {
-      const el = $(id);
-      if (!el) return;
-      state[id] = el.type === "checkbox" ? el.checked : el.value;
-    });
-    return state;
-  }
-
-  function scheduleSave(){
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(async () => {
-      const token = getToken();
-      if (!token) return;
-      try {
-        await fetch(W + "/api/reel/data", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-          body: JSON.stringify(collectState())
-        });
-      } catch (e) {}
-    }, 700);
-  }
-
-  async function bootstrap(){
-    const token = getToken();
-    if (!token) return;
-    try {
-      const r = await fetch(W + "/api/reel/data", { headers: { "Authorization": "Bearer " + token } });
-      if (r.ok) {
-        const d = await r.json();
-        if (d.value && typeof d.value === "object") {
-          Object.entries(d.value).forEach(([id, val]) => {
-            const el = $(id);
-            if (!el) return;
-            if (el.type === "checkbox") el.checked = !!val;
-            else el.value = val;
-          });
-        }
-      }
-      const fr = await fetch(W + "/api/reel/font", { headers: { "Authorization": "Bearer " + token } });
-      if (fr.ok) {
-        const fd = await fr.json();
-        if (fd.value && fd.value.dataUrl && fd.value.family) {
-          try {
-            const style = document.createElement("style");
-            style.dataset.importedFont = "true";
-            style.textContent = `@font-face { font-family: "${fd.value.family}"; src: url("${fd.value.dataUrl}"); font-display: block; }`;
-            document.head.appendChild(style);
-            const face = new FontFace(fd.value.family, `url("${fd.value.dataUrl}")`);
-            await face.load();
-            document.fonts.add(face);
-            importedFontFace = face;
-            importedFontName = fd.value.family;
-            importedFontUrl = fd.value.dataUrl;
-            setVar("--font-family", `"${fd.value.family}", "Nunito", sans-serif`);
-            if ($("fontStatus")) $("fontStatus").textContent = fd.value.name || "Imported font";
-            if ($("resetFontBtn")) $("resetFontBtn").hidden = false;
-          } catch (e) {}
-        }
-      }
-    } catch (e) {}
-    updateAll();
-  }
-
+  /* ============ DOM HELPERS ============ */
   const $ = (id) => document.getElementById(id);
+
+  /* ============ ELEMENTS ============ */
   const poster = $("poster");
   const toast = $("toast");
-  let toastTimer;
+
+  /* ============ STATE ============ */
+  let saveTimer = null;
+  let toastTimer = null;
   let importedFontFace = null;
   let importedFontName = "";
   let importedFontUrl = "";
 
+  /* ============ DEFAULTS ============ */
   const defaults = {
     headingOne: "Missing",
     headingTwo: "Number",
@@ -122,6 +61,90 @@
 
   const pxToCqw = (value) => `${(Number(value) / 1080) * 100}cqw`;
 
+  /* ============ AUTH ============ */
+  function getToken() {
+    return sessionStorage.getItem(SESSION);
+  }
+
+  /* ============ PERSISTENCE ============ */
+  function collectState() {
+    const state = {};
+    Object.keys(defaults).forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      state[id] = el.type === "checkbox" ? el.checked : el.value;
+    });
+    return state;
+  }
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      const token = getToken();
+      if (!token) return;
+      try {
+        await fetch(W + "/api/reel/data", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify(collectState())
+        });
+      } catch (e) {}
+    }, 700);
+  }
+
+  async function bootstrap() {
+    const token = getToken();
+    if (!token) return;
+
+    try {
+      const r = await fetch(W + "/api/reel/data", {
+        headers: { "Authorization": "Bearer " + token }
+      });
+      if (r.ok) {
+        const d = await r.json();
+        if (d.value && typeof d.value === "object") {
+          Object.entries(d.value).forEach(([id, val]) => {
+            const el = $(id);
+            if (!el) return;
+            if (el.type === "checkbox") el.checked = !!val;
+            else el.value = val;
+          });
+        }
+      }
+
+      const fr = await fetch(W + "/api/reel/font", {
+        headers: { "Authorization": "Bearer " + token }
+      });
+      if (fr.ok) {
+        const fd = await fr.json();
+        if (fd.value && fd.value.dataUrl && fd.value.family) {
+          try {
+            const style = document.createElement("style");
+            style.dataset.importedFont = "true";
+            style.textContent = `@font-face { font-family: "${fd.value.family}"; src: url("${fd.value.dataUrl}"); font-display: block; }`;
+            document.head.appendChild(style);
+
+            const face = new FontFace(fd.value.family, `url("${fd.value.dataUrl}")`);
+            await face.load();
+            document.fonts.add(face);
+
+            importedFontFace = face;
+            importedFontName = fd.value.family;
+            importedFontUrl = fd.value.dataUrl;
+
+            setVar("--font-family", `"${fd.value.family}", "Nunito", sans-serif`);
+            if ($("fontStatus")) $("fontStatus").textContent = fd.value.name || "Imported font";
+            if ($("resetFontBtn")) $("resetFontBtn").hidden = false;
+          } catch (e) {}
+        }
+      }
+    } catch (e) {}
+  }
+
+  /* ============ UI HELPERS ============ */
   function showToast(message, duration = 2600) {
     toast.textContent = message;
     toast.classList.add("show");
@@ -133,11 +156,13 @@
     poster.style.setProperty(name, value);
   }
 
+  /* ============ RENDERING ============ */
   function fitTopicWords() {
     const box = poster.querySelector(".topic-box");
     if (!box) return;
     const available = box.clientWidth;
     if (!available) return;
+
     const canvas = fitTopicWords.canvas || (fitTopicWords.canvas = document.createElement("canvas"));
     const context = canvas.getContext("2d");
 
@@ -153,6 +178,7 @@
       const letterSpacing = parseFloat(style.letterSpacing) || 0;
       const padding = parseFloat(style.paddingLeft || 0) + parseFloat(style.paddingRight || 0);
       const words = content.split(/\s+/).filter(Boolean);
+
       context.font = `${weight} ${baseSize}px ${family}`;
       const widestWord = Math.max(...words.map((word) => {
         return context.measureText(word).width + Math.max(0, word.length - 1) * letterSpacing;
@@ -160,7 +186,7 @@
       const maximumWordWidth = Math.max(24, available - padding - 8);
 
       if (widestWord > maximumWordWidth) {
-        const fittedSize = baseSize * (maximumWordWidth / widestWord) * .98;
+        const fittedSize = baseSize * (maximumWordWidth / widestWord) * 0.98;
         line.style.fontSize = `${Math.max(12, fittedSize)}px`;
       }
     });
@@ -203,6 +229,7 @@
       const code = $(id).parentElement.querySelector("code");
       if (code) code.textContent = value.toUpperCase();
     });
+
     poster.style.backgroundColor = $("backgroundColor").value;
   }
 
@@ -256,21 +283,25 @@
     const gridMode = mode === "grid";
     const wrap = $("previewWrap");
     wrap.classList.toggle("grid-mode", gridMode);
-    // Explicitly size the viewport so the 3:4 crop is identical at every screen width.
     wrap.style.aspectRatio = gridMode ? "3 / 4" : "9 / 16";
+
     const wrapWidth = wrap.getBoundingClientRect().width;
     if (wrapWidth) wrap.style.height = `${wrapWidth * (gridMode ? 4 / 3 : 16 / 9)}px`;
+
     $("reelModeBtn").classList.toggle("active", !gridMode);
     $("gridModeBtn").classList.toggle("active", gridMode);
     $("reelModeBtn").setAttribute("aria-pressed", String(!gridMode));
     $("gridModeBtn").setAttribute("aria-pressed", String(gridMode));
+
     $("previewCaption").textContent = gridMode
       ? "Profile grid crop · centred 3:4 preview"
       : "Full 9:16 Reel cover · 1080 × 1920";
   }
 
+  /* ============ FONT IMPORT ============ */
   async function importFont(file) {
     if (!file) return;
+
     if (!/\.(ttf|otf|woff2?)$/i.test(file.name)) {
       showToast("Choose a TTF, OTF, WOFF or WOFF2 font file.");
       return;
@@ -289,7 +320,17 @@
       });
 
       const nextName = `ImportedFont_${Date.now()}`;
-      const format = /\.woff2$/i.test(file.name) ? "woff2" : (/\.woff$/i.test(file.name) ? "woff" : (/\.otf$/i.test(file.name) ? "opentype" : "truetype"));
+      const format = /\.woff2$/i.test(file.name)
+        ? "woff2"
+        : /\.woff$/i.test(file.name)
+          ? "woff"
+          : /\.otf$/i.test(file.name)
+            ? "opentype"
+            : "truetype";
+
+      if (importedFontFace) document.fonts.delete(importedFontFace);
+      document.querySelectorAll("style[data-imported-font]").forEach((node) => node.remove());
+
       const style = document.createElement("style");
       style.dataset.importedFont = "true";
       style.textContent = `@font-face { font-family: "${nextName}"; src: url("${dataUrl}") format("${format}"); font-style: normal; font-weight: 100 900; font-display: block; }`;
@@ -299,25 +340,31 @@
       await face.load();
       document.fonts.add(face);
 
-      if (importedFontFace) document.fonts.delete(importedFontFace);
-      document.querySelectorAll("style[data-imported-font]").forEach((node) => node.remove());
-      document.head.appendChild(style);
-
       importedFontFace = face;
       importedFontName = nextName;
       importedFontUrl = dataUrl;
+
       setVar("--font-family", `"${nextName}", "Nunito", sans-serif`);
       $("fontStatus").textContent = file.name;
       $("resetFontBtn").hidden = false;
+
       await document.fonts.ready;
       requestAnimationFrame(fitTopicWords);
       showToast("Custom font loaded into the thumbnail.");
+
       const token = getToken();
       if (token) {
         fetch(W + "/api/reel/font", {
           method: "PUT",
-          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-          body: JSON.stringify({ family: nextName, name: file.name, dataUrl: dataUrl })
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify({
+            family: nextName,
+            name: file.name,
+            dataUrl: dataUrl
+          })
         }).catch(() => {});
       }
     } catch (error) {
@@ -332,21 +379,27 @@
     importedFontFace = null;
     importedFontName = "";
     importedFontUrl = "";
-    setVar("--font-family", '\"Nunito\", sans-serif');
+
+    setVar("--font-family", '"Nunito", sans-serif');
     $("fontStatus").textContent = "TTF, OTF, WOFF or WOFF2";
     $("fontFile").value = "";
     $("resetFontBtn").hidden = true;
     showToast("Nunito font restored.");
+
     const token = getToken();
     if (token) {
       fetch(W + "/api/reel/font", {
         method: "PUT",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
         body: JSON.stringify(null)
       }).catch(() => {});
     }
   }
 
+  /* ============ DESIGN RESET ============ */
   function resetDesign() {
     Object.entries(defaults).forEach(([id, value]) => {
       const element = $(id);
@@ -359,10 +412,22 @@
     showToast("Default thumbnail design restored.");
   }
 
+  /* ============ EXPORT ============ */
+  function slugify(value) {
+    return String(value || "topic")
+      .normalize("NFKD")
+      .replace(/[^\w\s-]/g, "")
+      .trim()
+      .replace(/[\s_-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .toLowerCase() || "topic";
+  }
+
   async function runExport() {
     const exportButton = $("exportBtn");
     const topButton = $("topExportBtn");
     const originalLabel = exportButton.innerHTML;
+
     exportButton.disabled = true;
     topButton.disabled = true;
     exportButton.textContent = "Preparing PNG…";
@@ -370,24 +435,28 @@
 
     try {
       if (!window.ThumbnailExporter) throw new Error("PNG export module did not load.");
+
       const width = Number($("exportSize").value);
       const filename = `PrepareKora-${slugify($("headingOne").value)}-${slugify($("headingTwo").value)}.png`;
+
       await document.fonts.ready;
       await window.ThumbnailExporter.exportPNG(poster, { width, filename });
-      if(window.PKHistory){
+
+      if (window.PKHistory) {
         window.PKHistory.save({
-          app: 'reel',
-          type: 'reel',
+          app: "reel",
+          type: "reel",
           nativeId: null,
           metadata: {
-            headingOne: $('headingOne').value.trim(),
-            headingTwo: $('headingTwo').value.trim(),
+            headingOne: $("headingOne").value.trim(),
+            headingTwo: $("headingTwo").value.trim(),
             exportWidth: width,
             exportHeight: Math.round(width * 16 / 9),
-            fontSize: Number($('fontSize').value) || 0
+            fontSize: Number($("fontSize").value) || 0
           }
         });
       }
+
       showToast(`PNG exported at ${width} × ${Math.round(width * 16 / 9)} px.`);
     } catch (error) {
       console.error(error);
@@ -400,16 +469,7 @@
     }
   }
 
-  function slugify(value) {
-    return String(value || "topic")
-      .normalize("NFKD")
-      .replace(/[^\w\s-]/g, "")
-      .trim()
-      .replace(/[\s_-]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .toLowerCase() || "topic";
-  }
-
+  /* ============ INIT ============ */
   function bindControls() {
     ["headingOne", "headingTwo"].forEach((id) => $(id).addEventListener("input", updateText));
     ["fontSize", "fontWeight", "letterSpacing"].forEach((id) => $(id).addEventListener("input", updateFont));
@@ -426,7 +486,7 @@
     $("reelModeBtn").addEventListener("click", () => setPreviewMode("reel"));
     $("gridModeBtn").addEventListener("click", () => setPreviewMode("grid"));
 
-    // Save on any state change
+    // Auto-save any state change
     const watched = Object.keys(defaults).map(id => $(id)).filter(Boolean);
     watched.forEach(el => {
       el.addEventListener("input", scheduleSave);
@@ -439,11 +499,12 @@
     bindControls();
     updateAll();
     setPreviewMode("reel");
+
     if ("ResizeObserver" in window) {
       const observer = new ResizeObserver(() => {
         fitTopicWords();
-        const isGrid = $("previewWrap").classList.contains("grid-mode");
         const wrap = $("previewWrap");
+        const isGrid = wrap.classList.contains("grid-mode");
         const wrapWidth = wrap.getBoundingClientRect().width;
         if (wrapWidth) wrap.style.height = `${wrapWidth * (isGrid ? 4 / 3 : 16 / 9)}px`;
       });
