@@ -20,16 +20,13 @@
   }
 
   function boot() {
-    const btn = $('goToWorkspace');
-    if (btn) {
-      btn.addEventListener('click', function () {
-        PKStore.setSession();
-        showWorkspace();
-      });
+    // Check portal session
+    if (!sessionStorage.getItem('pk_studio_session')) {
+      window.location.replace('../../index.html');
+      return;
     }
-
-    if (PKStore.hasSession()) showWorkspace();
-    else showIntro();
+    try { PKStore.setSession(); } catch (e) {}
+    showWorkspace();
   }
 
   global.PKApp = { showIntro, showWorkspace };
