@@ -7,6 +7,47 @@
 
 (() => {
 
+    const W = "https://preparekora-studio.yadavsubba2003.workers.dev";
+    const SESSION = "pk_studio_session";
+    let saveTimer = null;
+
+    function getToken(){ return sessionStorage.getItem(SESSION); }
+
+    function scheduleSave(){
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        const token = getToken();
+        if (!token) return;
+        try {
+          await fetch(W + "/api/post/data", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({
+              designCode: codeInput ? codeInput.value : "",
+              aspectRatio: aspectRatio ? aspectRatio.value : "1:1",
+              exportFormat: exportFormat ? exportFormat.value : "png"
+            })
+          });
+        } catch (e) {}
+      }, 700);
+    }
+
+    async function bootstrap(){
+      const token = getToken();
+      if (!token) return;
+      try {
+        const r = await fetch(W + "/api/post/data", { headers: { "Authorization": "Bearer " + token } });
+        if (!r.ok) return;
+        const d = await r.json();
+        if (d.value && typeof d.value === "object") {
+          if (d.value.designCode && codeInput) codeInput.value = d.value.designCode;
+          if (d.value.aspectRatio && aspectRatio) aspectRatio.value = d.value.aspectRatio;
+          if (d.value.exportFormat && exportFormat) exportFormat.value = d.value.exportFormat;
+          updateDimensions();
+        }
+      } catch (e) {}
+    }
+
     /* ================================================
        ELEMENTS
     ================================================ */
@@ -566,7 +607,18 @@
 
     aspectRatio.addEventListener("change", async () => {
         updateDimensions();
+        scheduleSave();
         if (codeInput.value.trim()) await renderDesign();
+    });
+
+    exportFormat.addEventListener("change", () => scheduleSave());
+    codeInput.addEventListener("input", () => {
+        if (lastRenderedCode && codeInput.value.trim() !== lastRenderedCode) {
+            setCodeStatus("Unsaved changes");
+        } else if (!codeInput.value.trim()) {
+            setCodeStatus("Empty");
+        }
+        scheduleSave();
     });
 
     codeInput.addEventListener("input", () => {
@@ -575,7 +627,10 @@
         } else if (!codeInput.value.trim()) {
             setCodeStatus("Empty");
         }
+        scheduleSave();
     });
+
+    exportFormat.addEventListener("change", () => scheduleSave());
 
     if ("ResizeObserver" in window) {
         resizeObserver = new ResizeObserver(updatePreviewGeometry);
@@ -594,6 +649,7 @@
         setHeaderStatus("Loading font…");
         setCodeStatus("Loading font…");
 
+        await bootstrap();
         await preloadFontData();
 
         updateDimensions();
