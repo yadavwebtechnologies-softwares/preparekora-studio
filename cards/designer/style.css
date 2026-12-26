@@ -509,7 +509,13 @@ textarea:focus-visible,
 
     .app-container {
         padding: 0 12px;
+        overflow-x: hidden;
     }
+    body { overflow-x: hidden; }
+    .settings-section select,
+    .settings-section input { max-width: 100%; min-width: 0; }
+    .editor-toolbar { flex-wrap: wrap; }
+    .preview-footer { flex-wrap: wrap; }
 
     .app-header {
         margin: 0 -12px;
