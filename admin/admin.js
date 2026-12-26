@@ -85,7 +85,6 @@
     }
 
     body.innerHTML = records.map(r => {
-      const m = r.metadata || {};
       const summary = buildSummary(r);
       const shortUser = (r.userId || '').length > 12 ? r.userId.slice(0,10) + '…' : (r.userId || '—');
       const date = new Date(r.createdAt || 0).toLocaleString();
@@ -154,7 +153,7 @@
     return data.records || [];
   }
 
-  /* ============ Exports ============ */
+  /* ============ Exports — schema, templates, columns ============ */
 
   function schemaForApp(app){
     if (app === 'studio') return ['globalId','nativeId','userId','createdAt','subject','subtopic','title','examType','mode','totalQuestions'];
@@ -294,6 +293,8 @@
       'admin-' + state.app + '-' + Date.now() + '.txt');
   }
 
+  /* ============ PDF Export — Per-cell font selection ============ */
+
   async function exportPDF(){
     if (!window.jspdf || !window.jspdf.jsPDF) {
       alert('PDF library not loaded. Check connection.');
@@ -311,9 +312,10 @@
     const orientation = cfg.orientation || 'portrait';
     const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: orientation, compress: true });
 
+    /* Register Jyotirupa only if needed. Does NOT change default font. */
     const hasAssamese = records.some(r => /[\u0980-\u09FF]/.test(JSON.stringify(r)));
+    let assameseFontAvailable = false;
 
-    let fontFamily = T.font;
     if (hasAssamese) {
       try {
         const fontRes = await fetch('../cards/workspace/fonts/Jyotirupa.ttf');
@@ -328,9 +330,21 @@
           doc.addFileToVFS('Jyotirupa.ttf', b64);
           doc.addFont('Jyotirupa.ttf', 'Jyotirupa', 'normal');
           doc.addFont('Jyotirupa.ttf', 'Jyotirupa', 'bold');
-          fontFamily = 'Jyotirupa';
+          assameseFontAvailable = true;
         }
-      } catch (e) { fontFamily = 'times'; }
+      } catch (e) { /* keep T.font as fallback */ }
+    }
+
+    function hasAssameseChar(s) {
+      return /[\u0980-\u09FF]/.test(String(s || ''));
+    }
+
+    function pickFont(value, isHeader) {
+      if (isHeader) return { font: T.font, style: 'bold' };
+      if (assameseFontAvailable && hasAssameseChar(value)) {
+        return { font: 'Jyotirupa', style: 'normal' };
+      }
+      return { font: T.font, style: 'normal' };
     }
 
     const pageWidth = doc.internal.pageSize.getWidth();
@@ -357,10 +371,6 @@
     const cellPadX = 5;
     const cellPadY = 5;
 
-    function setFont(weight) {
-      doc.setFont(fontFamily, weight || 'normal');
-    }
-
     function getCellValue(r, col) {
       let v = '';
       if (col.key === 'globalId') v = String(r.globalId || '');
@@ -379,39 +389,46 @@
       return v;
     }
 
-    function drawRow(values, rowHeight, yStart, isHeader) {
+    function drawRow(values, rowHeight, yStart, isHeader, rowIndex) {
       let x = marginL;
-      cols.forEach((c, i) => {
+
+      cols.forEach(function(c, i) {
         const value = values[i] || '';
 
+        /* Background */
         if (isHeader) {
           doc.setFillColor(T.headerBg[0], T.headerBg[1], T.headerBg[2]);
-        } else if (T.zebra && (drawRow.rowIndex % 2 === 1)) {
+        } else if (T.zebra && rowIndex % 2 === 1) {
           doc.setFillColor(T.zebra[0], T.zebra[1], T.zebra[2]);
         } else {
           doc.setFillColor(255, 255, 255);
         }
         doc.rect(x, yStart, c.width, rowHeight, 'F');
 
+        /* Border */
         doc.setDrawColor(T.border[0], T.border[1], T.border[2]);
         doc.setLineWidth(0.5);
         doc.rect(x, yStart, c.width, rowHeight, 'S');
 
+        /* Font — per-cell */
+        const f = pickFont(value, isHeader);
+        doc.setFont(f.font, f.style);
         doc.setFontSize(isHeader ? headerFontSize : bodyFontSize);
-        setFont(isHeader ? 'bold' : 'normal');
+
         if (isHeader) {
           doc.setTextColor(T.headerText[0], T.headerText[1], T.headerText[2]);
         } else {
           doc.setTextColor(T.bodyText[0], T.bodyText[1], T.bodyText[2]);
         }
 
+        /* Text */
         const textMaxWidth = c.width - cellPadX * 2;
-        const lines = doc.splitTextToSize(value, textMaxWidth);
+        const lines = doc.splitTextToSize(value || ' ', textMaxWidth);
         const safeLines = lines.length ? lines : [''];
         const textTotalHeight = safeLines.length * lineHeight;
         const textStartY = yStart + (rowHeight - textTotalHeight) / 2 + lineHeight * 0.78;
 
-        safeLines.forEach((line, li) => {
+        safeLines.forEach(function(line, li) {
           doc.text(line, x + cellPadX, textStartY + li * lineHeight);
         });
 
@@ -420,13 +437,14 @@
     }
 
     function computeRowHeight(values, isHeader) {
-      doc.setFontSize(isHeader ? headerFontSize : bodyFontSize);
-      setFont(isHeader ? 'bold' : 'normal');
       let maxLines = 1;
-      values.forEach((val, i) => {
+      values.forEach(function(val, i) {
         const c = cols[i];
+        const f = pickFont(val, isHeader);
+        doc.setFont(f.font, f.style);
+        doc.setFontSize(isHeader ? headerFontSize : bodyFontSize);
         const textMaxWidth = c.width - cellPadX * 2;
-        const lines = doc.splitTextToSize(val || '', textMaxWidth);
+        const lines = doc.splitTextToSize(val || ' ', textMaxWidth);
         if (lines.length > maxLines) maxLines = lines.length;
       });
       return maxLines * lineHeight + cellPadY * 2;
@@ -437,47 +455,42 @@
 
     let currentY = marginTop;
 
+    /* Title — always T.font */
+    doc.setFont(T.font, 'bold');
     doc.setFontSize(T.titleSize);
-    setFont('bold');
     doc.setTextColor(T.title[0], T.title[1], T.title[2]);
     doc.text('PrepareKora Admin — ' + state.app.toUpperCase() + ' — ' + records.length + ' records', marginL, currentY - 10);
 
-    // Column widths
-    const tableWidth = cols.reduce((s, c) => s + c.width, 0);
-
-    // Header row
-    drawRow(headerValues, headerHeight, currentY, true);
+    /* Header row */
+    drawRow(headerValues, headerHeight, currentY, true, -1);
     currentY += headerHeight;
 
-    // Data rows
-    // Data rows
+    /* Data rows */
     let rowIndex = 0;
-    records.forEach(r => {
+    records.forEach(function(r) {
       const values = cols.map(c => getCellValue(r, c));
       const rowHeight = computeRowHeight(values, false);
 
       if (currentY + rowHeight > pageHeight - marginBottom) {
         doc.addPage();
         currentY = marginTop;
-        drawRow.rowIndex = -1;
-        drawRow(headerValues, headerHeight, currentY, true);
+        drawRow(headerValues, headerHeight, currentY, true, -1);
         currentY += headerHeight;
         rowIndex = 0;
       }
 
-      drawRow.rowIndex = rowIndex;
-      drawRow(values, rowHeight, currentY, false);
+      drawRow(values, rowHeight, currentY, false, rowIndex);
       currentY += rowHeight;
       rowIndex++;
     });
 
-    // Footer on each page
+    /* Footer — always T.font */
     const totalPages = doc.internal.getNumberOfPages();
     const printedAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
     for (let i = 1; i <= totalPages; i++) {
       doc.setPage(i);
+      doc.setFont(T.font, 'normal');
       doc.setFontSize(7);
-      setFont('normal');
       doc.setTextColor(T.accent[0], T.accent[1], T.accent[2]);
       doc.text('PrepareKora.in · ' + printedAt, marginL, pageHeight - 12);
       doc.text('Page ' + i + ' / ' + totalPages, pageWidth - marginR, pageHeight - 12, { align: 'right' });
@@ -535,6 +548,17 @@
       $('export-pdf').disabled = false;
     });
 
+    /* Back to Portal — logout + navigate */
+    const backLink = document.querySelector('.home-header a.lock-btn');
+    if (backLink) {
+      backLink.addEventListener('click', function(e) {
+        e.preventDefault();
+        const destination = this.getAttribute('href') || '../index.html';
+        adminLogout(destination);
+      });
+    }
+
+    /* PDF template selector */
     const templateSel = $('pdf-template-select');
     if (templateSel) {
       templateSel.addEventListener('change', async () => {
@@ -557,7 +581,7 @@
     }[c]));
   }
 
-  /* ============ Boot ============ */
+  /* ============ Template load / populate ============ */
 
   async function loadTemplate(){
     try {
@@ -580,6 +604,58 @@
     sel.value = selectedPdfTemplate;
   }
 
+  /* ============ Admin 5-min inactivity auto-logout ============ */
+
+  const INACTIVITY_MS = 5 * 60 * 1000;
+  let inactivityTimer = null;
+
+  function clearAdminSession() {
+    try {
+      sessionStorage.removeItem('pk_studio_session');
+      sessionStorage.removeItem('pk_studio_authed');
+      sessionStorage.removeItem('pk_studio_unlocked');
+      sessionStorage.removeItem('pk_studio_last_activity');
+    } catch (e) {}
+  }
+
+  async function adminLogout(destination) {
+    const target = destination || '../index.html';
+
+    if (adminToken) {
+      try {
+        await fetch(W + '/api/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + adminToken }
+        });
+      } catch (e) {}
+    }
+
+    clearAdminSession();
+    location.replace(target);
+  }
+
+  function resetInactivityTimer() {
+    if (inactivityTimer) clearTimeout(inactivityTimer);
+    inactivityTimer = setTimeout(function() { adminLogout(); }, INACTIVITY_MS);
+  }
+
+  function initInactivity() {
+    resetInactivityTimer();
+    const events = ['mousemove', 'mousedown', 'click', 'keydown', 'scroll', 'wheel', 'touchstart', 'pointerdown'];
+    let last = 0;
+    events.forEach(function(ev) {
+      document.addEventListener(ev, function() {
+        const now = Date.now();
+        if (now - last > 500) {
+          last = now;
+          resetInactivityTimer();
+        }
+      }, { passive: true });
+    });
+  }
+
+  /* ============ Boot ============ */
+
   async function boot(){
     const ok = await verifyAdmin();
     if (!ok) return;
@@ -593,6 +669,7 @@
     bindEvents();
     loadStats();
     loadRecords();
+    initInactivity();
   }
 
   if (document.readyState === 'loading') {
