@@ -28,7 +28,7 @@
 }
 
 [hidden]{display:none!important}
-body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
 button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
 button:disabled{opacity:.55;cursor:not-allowed}
 input,textarea,select{font:inherit;width:100%}
@@ -93,10 +93,9 @@ code{background:var(--surface-2);padding:1px 6px;border-radius:4px;font-family:u
 .ws-lock{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--muted);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface)}
 .ws-lock:hover{color:var(--text);background:var(--surface-2)}
 
-.ws-main{flex:1;display:flex;flex-direction:column;width:100%;min-width:0}
-.tab-panel{display:none;flex:1;min-height:0;width:100%;min-width:0}
-.tab-panel.active{display:flex;flex-direction:column;align-items:stretch;width:100%;min-width:0}
-#settingsTab.tab-panel.active{display:flex;flex-direction:column;align-items:stretch;width:100%;min-width:0}
+.ws-main{flex:1;display:flex;flex-direction:column}
+.tab-panel{display:none;flex:1;min-height:0}
+.tab-panel.active{display:flex}
 
 /* ===== CREATE ===== */
 .create-layout{display:grid;grid-template-columns:420px minmax(0,1fr);flex:1;min-height:calc(100vh - 58px);width:100%}
@@ -213,10 +212,7 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5;font-family:inher
   align-items:stretch;
   box-sizing:border-box;
 }
-.settings-wrap>.form-header,
-.settings-wrap>.settings-card{grid-column:1/-1;min-width:0;width:100%;}
-#settingsTab>.settings-wrap{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:1100px;min-width:0;margin:0 auto;align-self:stretch;flex:0 1 auto;}
-.settings-wrap>*{min-width:0;max-width:100%;}
+.settings-wrap>.form-header{grid-column:1/-1;min-width:0}
 .settings-card{
   display:block;
   width:100%;
