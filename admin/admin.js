@@ -164,6 +164,22 @@
     return ['globalId','nativeId','userId','createdAt','app','type'];
   }
 
+  const PDF_TEMPLATES = {
+    classic:   { name: 'Classic',        font: 'times',     bodySize: 8.5, headerSize: 9,   headerBg: [235,237,240], headerText: [30,30,30],   bodyText: [55,55,55],   border: [180,185,190], zebra: null,           accent: [80,80,80],     title: [20,20,20],     titleSize: 11 },
+    modern:    { name: 'Modern Blue',    font: 'helvetica', bodySize: 8.5, headerSize: 9,   headerBg: [37,99,235],   headerText: [255,255,255], bodyText: [30,41,59],   border: [203,213,225], zebra: [248,250,252],  accent: [37,99,235],    title: [30,58,138],    titleSize: 11.5 },
+    minimal:   { name: 'Minimal',        font: 'times',     bodySize: 9,   headerSize: 9,   headerBg: [255,255,255], headerText: [25,25,25],  bodyText: [60,60,60],   border: [220,220,220], zebra: null,           accent: [100,100,100],  title: [20,20,20],     titleSize: 11 },
+    bold:      { name: 'Bold Black',     font: 'helvetica', bodySize: 8.5, headerSize: 9.5, headerBg: [20,20,20],    headerText: [255,255,255], bodyText: [20,20,20],   border: [60,60,60],    zebra: [245,245,245],  accent: [20,20,20],     title: [20,20,20],     titleSize: 12 },
+    elegant:   { name: 'Elegant Serif',  font: 'times',     bodySize: 9,   headerSize: 10,  headerBg: [253,250,246], headerText: [88,70,42],  bodyText: [60,50,40],   border: [220,200,175], zebra: [253,250,246],  accent: [139,90,43],    title: [88,70,42],     titleSize: 12 },
+    corporate: { name: 'Corporate Navy', font: 'helvetica', bodySize: 8.5, headerSize: 9,   headerBg: [15,40,85],    headerText: [255,255,255], bodyText: [30,41,59],   border: [180,195,220], zebra: [244,247,253],  accent: [15,40,85],     title: [15,40,85],     titleSize: 11.5 },
+    clean:     { name: 'Clean White',    font: 'helvetica', bodySize: 8.5, headerSize: 8.5, headerBg: [240,240,240], headerText: [40,40,40],  bodyText: [50,50,50],   border: [230,230,230], zebra: null,           accent: [100,100,100],  title: [30,30,30],     titleSize: 10.5 },
+    sharp:     { name: 'Sharp Contrast', font: 'helvetica', bodySize: 8.5, headerSize: 9,   headerBg: [0,0,0],       headerText: [255,255,255], bodyText: [10,10,10],   border: [0,0,0],       zebra: null,           accent: [0,0,0],        title: [0,0,0],        titleSize: 12 },
+    soft:      { name: 'Soft Pastel',    font: 'helvetica', bodySize: 8.5, headerSize: 9,   headerBg: [240,235,250], headerText: [75,50,145], bodyText: [55,55,65],   border: [200,195,220], zebra: [248,246,253],  accent: [100,75,175],   title: [75,50,145],    titleSize: 11 },
+    compact:   { name: 'Compact Dense',  font: 'helvetica', bodySize: 7.5, headerSize: 8,   headerBg: [230,232,236], headerText: [25,25,25],  bodyText: [50,50,50],   border: [190,195,200], zebra: [248,250,252],  accent: [80,80,80],     title: [20,20,20],     titleSize: 10 },
+    warm:      { name: 'Warm Earth',     font: 'times',     bodySize: 8.5, headerSize: 9,   headerBg: [240,230,210], headerText: [80,50,25],  bodyText: [55,45,35],   border: [200,175,140], zebra: [250,245,235],  accent: [140,90,45],    title: [80,50,25],     titleSize: 11.5 }
+  };
+
+  let selectedPdfTemplate = 'classic';
+
   const COLUMN_CONFIG = {
     studio: {
       orientation: 'landscape',
@@ -289,13 +305,15 @@
     const cfg = COLUMN_CONFIG[state.app];
     if (!cfg) { alert('Unknown app'); return; }
 
+    const T = PDF_TEMPLATES[selectedPdfTemplate] || PDF_TEMPLATES.classic;
+
     const { jsPDF } = window.jspdf;
     const orientation = cfg.orientation || 'portrait';
     const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: orientation, compress: true });
 
     const hasAssamese = records.some(r => /[\u0980-\u09FF]/.test(JSON.stringify(r)));
 
-    let fontFamily = 'times';
+    let fontFamily = T.font;
     if (hasAssamese) {
       try {
         const fontRes = await fetch('../cards/workspace/fonts/Jyotirupa.ttf');
@@ -333,11 +351,11 @@
       date: c.date
     }));
 
-    const headerFontSize = 7.5;
-    const bodyFontSize = 7.5;
-    const lineHeight = 9.5;
-    const cellPadX = 4;
-    const cellPadY = 4;
+    const headerFontSize = T.headerSize;
+    const bodyFontSize = T.bodySize;
+    const lineHeight = bodyFontSize * 1.28;
+    const cellPadX = 5;
+    const cellPadY = 5;
 
     function setFont(weight) {
       doc.setFont(fontFamily, weight || 'normal');
@@ -367,19 +385,25 @@
         const value = values[i] || '';
 
         if (isHeader) {
-          doc.setFillColor(230, 232, 236);
+          doc.setFillColor(T.headerBg[0], T.headerBg[1], T.headerBg[2]);
+        } else if (T.zebra && (drawRow.rowIndex % 2 === 1)) {
+          doc.setFillColor(T.zebra[0], T.zebra[1], T.zebra[2]);
         } else {
           doc.setFillColor(255, 255, 255);
         }
         doc.rect(x, yStart, c.width, rowHeight, 'F');
 
-        doc.setDrawColor(180, 185, 190);
-        doc.setLineWidth(0.4);
+        doc.setDrawColor(T.border[0], T.border[1], T.border[2]);
+        doc.setLineWidth(0.5);
         doc.rect(x, yStart, c.width, rowHeight, 'S');
 
         doc.setFontSize(isHeader ? headerFontSize : bodyFontSize);
         setFont(isHeader ? 'bold' : 'normal');
-        doc.setTextColor(isHeader ? 25 : 55);
+        if (isHeader) {
+          doc.setTextColor(T.headerText[0], T.headerText[1], T.headerText[2]);
+        } else {
+          doc.setTextColor(T.bodyText[0], T.bodyText[1], T.bodyText[2]);
+        }
 
         const textMaxWidth = c.width - cellPadX * 2;
         const lines = doc.splitTextToSize(value, textMaxWidth);
@@ -413,9 +437,9 @@
 
     let currentY = marginTop;
 
-    doc.setFontSize(11);
+    doc.setFontSize(T.titleSize);
     setFont('bold');
-    doc.setTextColor(20);
+    doc.setTextColor(T.title[0], T.title[1], T.title[2]);
     doc.text('PrepareKora Admin — ' + state.app.toUpperCase() + ' — ' + records.length + ' records', marginL, currentY - 10);
 
     // Column widths
@@ -426,6 +450,8 @@
     currentY += headerHeight;
 
     // Data rows
+    // Data rows
+    let rowIndex = 0;
     records.forEach(r => {
       const values = cols.map(c => getCellValue(r, c));
       const rowHeight = computeRowHeight(values, false);
@@ -433,12 +459,16 @@
       if (currentY + rowHeight > pageHeight - marginBottom) {
         doc.addPage();
         currentY = marginTop;
+        drawRow.rowIndex = -1;
         drawRow(headerValues, headerHeight, currentY, true);
         currentY += headerHeight;
+        rowIndex = 0;
       }
 
+      drawRow.rowIndex = rowIndex;
       drawRow(values, rowHeight, currentY, false);
       currentY += rowHeight;
+      rowIndex++;
     });
 
     // Footer on each page
@@ -448,7 +478,7 @@
       doc.setPage(i);
       doc.setFontSize(7);
       setFont('normal');
-      doc.setTextColor(140);
+      doc.setTextColor(T.accent[0], T.accent[1], T.accent[2]);
       doc.text('PrepareKora.in · ' + printedAt, marginL, pageHeight - 12);
       doc.text('Page ' + i + ' / ' + totalPages, pageWidth - marginR, pageHeight - 12, { align: 'right' });
     }
@@ -504,6 +534,21 @@
       catch(e){ alert('PDF export failed: ' + e.message); $('footer-status').textContent = 'Error'; }
       $('export-pdf').disabled = false;
     });
+
+    const templateSel = $('pdf-template-select');
+    if (templateSel) {
+      templateSel.addEventListener('change', async () => {
+        selectedPdfTemplate = templateSel.value;
+        try {
+          await fetch(W + '/api/settings/pdf-template', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken },
+            body: JSON.stringify({ template: selectedPdfTemplate })
+          });
+          $('footer-status').textContent = 'Template: ' + (PDF_TEMPLATES[selectedPdfTemplate]?.name || selectedPdfTemplate);
+        } catch (e) {}
+      });
+    }
   }
 
   function escapeHtml(s){
@@ -514,12 +559,37 @@
 
   /* ============ Boot ============ */
 
+  async function loadTemplate(){
+    try {
+      const r = await fetch(W + '/api/settings/pdf-template', {
+        headers: { Authorization: 'Bearer ' + adminToken }
+      });
+      if (r.ok) {
+        const d = await r.json();
+        if (d.template && PDF_TEMPLATES[d.template]) selectedPdfTemplate = d.template;
+      }
+    } catch (e) {}
+  }
+
+  function populateTemplateSelect(){
+    const sel = $('pdf-template-select');
+    if (!sel) return;
+    sel.innerHTML = Object.entries(PDF_TEMPLATES).map(([id, t]) =>
+      '<option value="' + id + '">' + t.name + '</option>'
+    ).join('');
+    sel.value = selectedPdfTemplate;
+  }
+
   async function boot(){
     const ok = await verifyAdmin();
     if (!ok) return;
 
     $('guard').style.display = 'none';
     $('admin-screen').hidden = false;
+
+    await loadTemplate();
+    populateTemplateSelect();
+
     bindEvents();
     loadStats();
     loadRecords();
