@@ -541,3 +541,117 @@ html{scroll-behavior:auto}
   .settings-card h3{font-size:13px}
   .form-grid-2{gap:6px}
 }
+/* ============================================================
+   SETTINGS LAYOUT FIX — Unified 3-column responsive grid
+   Forces all settings cards into equal-width tracks.
+   Overrides any earlier grid/flex/min-width conflicts.
+   ============================================================ */
+
+.settings-wrap {
+  max-width: 1400px !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  padding: 28px 24px 80px !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  align-items: start !important;
+  box-sizing: border-box !important;
+}
+
+/* Title row spans all columns */
+.settings-wrap > .form-header {
+  grid-column: 1 / -1 !important;
+}
+
+/* Each card: full width within its track, no content expansion */
+.settings-wrap > .settings-card {
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+
+/* Prevent wide inputs from expanding cards */
+.settings-card input,
+.settings-card select,
+.settings-card textarea {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Nested 2-col grids inside cards — stay 2-col on wide cards */
+.settings-card .form-grid-2 {
+  min-width: 0 !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px !important;
+}
+
+/* Text wrapping in labels/help */
+.settings-card h3,
+.settings-card .settings-help,
+.settings-card .field-msg {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Subject rows & add row stay contained */
+.settings-card .subject-add {
+  grid-template-columns: 1fr 120px auto;
+  min-width: 0;
+}
+.settings-card .subject-add > * {
+  min-width: 0;
+}
+
+/* History table stays scrollable if too wide */
+.settings-card #historyList {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* ===== TABLET — 2 columns ===== */
+@media (max-width: 1100px) {
+  .settings-wrap {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 20px 16px 60px !important;
+  }
+}
+
+/* ===== MOBILE — 1 column ===== */
+@media (max-width: 700px) {
+  .settings-wrap {
+    grid-template-columns: 1fr !important;
+    padding: 16px 12px 60px !important;
+    gap: 12px !important;
+  }
+  .settings-card .form-grid-2 {
+    grid-template-columns: 1fr !important;
+  }
+  .settings-card .subject-add {
+    grid-template-columns: 1fr !important;
+    gap: 6px;
+  }
+  .settings-card .subject-add > * {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* ===== SMALL MOBILE ===== */
+@media (max-width: 400px) {
+  .settings-wrap {
+    padding: 12px 8px 60px !important;
+    gap: 10px !important;
+  }
+  .settings-card {
+    padding: 12px 10px !important;
+  }
+}
