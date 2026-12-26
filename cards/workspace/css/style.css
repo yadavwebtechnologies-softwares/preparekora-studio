@@ -198,110 +198,126 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5;font-family:inher
 .poster[data-ratio="4:5"]{width:1080px;height:1350px}
 
 /* ============================================================
-   SETTINGS — Single-column responsive layout
-   All settings cards use the same full-width vertical flow.
+   SETTINGS — Consolidated Clean Layout
+   (single source of truth — no duplicates, no !important)
    ============================================================ */
+
 .settings-wrap{
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
+  max-width:1400px;
   width:100%;
-  max-width:1100px;
   margin:0 auto;
   padding:28px 24px 80px;
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(360px,1fr));
   gap:16px;
-  align-items:stretch;
+  align-items:start;
   box-sizing:border-box;
 }
-.settings-wrap>.form-header{grid-column:1/-1;min-width:0}
+.settings-wrap>.form-header{
+  grid-column:1/-1;
+}
+
 .settings-card{
-  display:block;
-  width:100%;
-  min-width:0;
-  max-width:100%;
-  box-sizing:border-box;
-  overflow-wrap:anywhere;
-  word-break:normal;
   background:var(--surface);
   border:1px solid var(--border);
   border-radius:var(--radius);
   padding:20px;
-}
-.settings-card h3{font-size:15px;font-weight:700;margin-bottom:4px;overflow-wrap:break-word}
-.settings-help{font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:14px;overflow-wrap:break-word}
-.settings-card input,.settings-card select,.settings-card textarea{
-  display:block;
+  min-width:0;
   width:100%;
+  box-sizing:border-box;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.settings-card h3{font-size:15px;font-weight:700;margin-bottom:4px}
+
+.settings-help{font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:14px}
+
+.settings-card input,
+.settings-card select,
+.settings-card textarea{
   min-width:0;
   max-width:100%;
   box-sizing:border-box;
 }
 .settings-card select{width:100%;text-overflow:ellipsis}
+
 .form-grid-2{
   display:grid;
-  grid-template-columns:minmax(0,1fr);
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
   gap:12px;
   min-width:0;
 }
-.subject-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;min-width:0}
-.subject-row{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--surface-2);border-radius:var(--radius-sm);flex-wrap:wrap;min-width:0}
-.subject-row .subj-name-edit{flex:1 1 180px;min-width:0}
-.subject-row .subj-code-edit{flex:0 1 140px;width:100%;max-width:140px;min-width:0}
+
+.subject-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.subject-row{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--surface-2);border-radius:var(--radius-sm);flex-wrap:wrap}
+.subject-row .subj-name-edit{flex:1 1 120px;min-width:0}
+.subject-row .subj-code-edit{max-width:90px}
 .subject-row .subj-remove{padding:6px 10px;font-size:12px;font-weight:600;color:#b42318;background:#fdecec;border-radius:4px;flex-shrink:0}
 .subject-row .subj-remove:hover{background:#fbd5d5}
-.subject-add{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:stretch;min-width:0}
-.subject-add>*{width:100%;min-width:0;max-width:100%}
-.seq-box{margin-top:16px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);min-width:0}
+
+.subject-add{display:grid;grid-template-columns:1fr 120px auto;gap:8px;align-items:center}
+.subject-add>*{min-width:0}
+
+.seq-box{margin-top:16px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm)}
 .seq-title{font-size:12.5px;font-weight:700;margin-bottom:10px;color:var(--text-2)}
-.seq-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--border);min-width:0}
+.seq-row{display:flex;justify-content:space-between;padding:6px 0;font-size:13px;border-bottom:1px solid var(--border)}
 .seq-row:last-child{border-bottom:0}
-.seq-val{font-family:ui-monospace,monospace;color:var(--muted);font-size:12px;overflow-wrap:anywhere;text-align:right}
-#historyList{max-height:360px;max-width:100%;overflow:auto}
-#historyList table{width:100%;border-collapse:collapse}
+.seq-val{font-family:ui-monospace,monospace;color:var(--muted);font-size:12px}
+
+#historyList{max-height:360px;overflow-y:auto;overflow-x:auto;max-width:100%}
 #historyList table thead{position:sticky;top:0;background:var(--surface-2)}
 #historyList th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
 #historyList td{padding:8px 4px;border-bottom:1px solid var(--border)}
 
 /* ===== RESPONSIVE ===== */
 @media (max-width:1024px){
-  .create-layout{grid-template-columns:minmax(0,1fr);min-height:auto}
+  .create-layout{grid-template-columns:1fr;min-height:auto}
   .create-form{max-height:none;border-right:0;border-bottom:1px solid var(--border)}
   .create-preview{min-height:600px}
-  .settings-wrap{grid-template-columns:minmax(0,1fr);max-width:900px;padding:20px 16px 60px}
+  .settings-wrap{grid-template-columns:repeat(2,minmax(0,1fr));padding:20px 16px 60px}
 }
+
 @media (max-width:640px){
-  .ws-header{padding:10px 12px;gap:10px;min-height:58px}
+  .ws-header{padding:0 12px;gap:10px}
   .ws-brand{font-size:15px}
-  .ws-nav{max-width:100%;overflow-x:auto}
   .ws-tab{padding:6px 10px;font-size:12px}
-  .ws-lock{padding:6px 10px;font-size:11.5px;margin-left:auto}
+  .ws-lock{padding:6px 10px;font-size:11.5px}
+
   .intro-wrap{padding:20px 16px}
   .intro-main{padding:40px 0}
   .create-form,.create-preview{padding:16px}
   .preview-stage{padding:14px}
-  .form-group.grid-2{grid-template-columns:minmax(0,1fr)}
+  .form-group.grid-2{grid-template-columns:1fr}
   .keypad{gap:8px}
   .key-btn{font-size:20px;min-height:52px}
   .poster-viewport{max-width:100%}
-  .settings-wrap{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;padding:16px 12px 60px;gap:12px}
-  .settings-wrap>*{min-width:0;max-width:100%}
-  .settings-card{width:100%;padding:14px 12px;border-radius:8px}
+
+  /* Settings — full-width single column on mobile */
+  .settings-wrap{grid-template-columns:1fr;padding:16px 12px 60px;gap:12px}
+  .settings-card{padding:14px 12px;border-radius:8px}
   .settings-card h3{font-size:14px}
   .settings-help{font-size:12px;margin-bottom:10px}
-  .form-grid-2{grid-template-columns:minmax(0,1fr);gap:8px}
+  .form-grid-2{grid-template-columns:1fr;gap:8px}
+
   .subject-row{padding:8px 10px;gap:6px}
   .subject-row .subj-name-edit{flex:1 1 100%;min-width:0}
-  .subject-row .subj-code-edit{max-width:100%}
-  .subject-row .subj-save,.subject-row .subj-remove{padding:6px 10px;font-size:11px}
-  .subject-add{grid-template-columns:minmax(0,1fr);gap:6px}
-  .subject-add #newSubjectName,.subject-add #newSubjectCode{grid-column:1/-1;max-width:100%}
+  .subject-row .subj-code-edit{max-width:80px}
+  .subject-row .subj-save,
+  .subject-row .subj-remove{padding:6px 10px;font-size:11px}
+
+  .subject-add{grid-template-columns:1fr;gap:6px}
+  .subject-add #newSubjectName{grid-column:1/-1}
+  .subject-add #newSubjectCode{max-width:100%}
   .subject-add #addSubjectBtn{width:100%}
+
   .seq-box{padding:10px;margin-top:12px}
-  #historyList{max-width:100%;overflow-x:auto}
   #historyList table{min-width:520px;font-size:12px}
   #historyList th,#historyList td{padding:6px 4px}
+
   input[type="color"].color-picker{height:44px}
   input[type="range"].opacity-slider{height:36px}
 }
+
 @media (max-width:380px){
   .settings-wrap{padding:12px 8px 60px;gap:10px}
   .settings-card{padding:12px 10px}
