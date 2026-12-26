@@ -91,13 +91,13 @@
       const date = new Date(r.createdAt || 0).toLocaleString();
       return (
         '<tr>' +
-          '<td class="gid">#' + r.globalId + '</td>' +
-          '<td class="native-id">' + escapeHtml(r.nativeId || '—') + '</td>' +
-          '<td><span class="app-pill" data-app="' + escapeHtml(r.app || '') + '">' + escapeHtml(r.app || '') + '</span></td>' +
-          '<td><span class="user-id" title="' + escapeHtml(r.userId || '') + '">' + escapeHtml(shortUser) + '</span></td>' +
-          '<td>' + escapeHtml(date) + '</td>' +
-          '<td class="summary-cell">' + summary + '</td>' +
-          '<td><button type="button" class="del-row-btn" data-del="' + r.globalId + '">Delete</button></td>' +
+          '<td class="gid" data-label="GID">#' + r.globalId + '</td>' +
+          '<td class="native-id" data-label="Native ID">' + escapeHtml(r.nativeId || '—') + '</td>' +
+          '<td data-label="App"><span class="app-pill" data-app="' + escapeHtml(r.app || '') + '">' + escapeHtml(r.app || '') + '</span></td>' +
+          '<td data-label="User"><span class="user-id" title="' + escapeHtml(r.userId || '') + '">' + escapeHtml(shortUser) + '</span></td>' +
+          '<td data-label="Created">' + escapeHtml(date) + '</td>' +
+          '<td class="summary-cell" data-label="Summary">' + summary + '</td>' +
+          '<td data-label="Action"><button type="button" class="del-row-btn" data-del="' + r.globalId + '">Delete</button></td>' +
         '</tr>'
       );
     }).join('');
