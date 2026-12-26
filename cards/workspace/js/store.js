@@ -10,7 +10,7 @@
     subjects: [{ name: 'General Knowledge', code: 'GK' }],
     idSettings: { prefix: 'PK', perSet: 99, startSet: 1, startQ: 1 },
     typography: {
-      questionSize: 24, optionSize: 20, answerSize: 24, explanationSize: 20,
+      questionSize: 100, optionSize: 98, answerSize: 96, explanationSize: 96,
       brandSize: 26, subjectSize: 20
     },
     branding: { topBrand: 'preparekora.in', bottomBrand: 'preparekora.in', qrUrl: '' }
