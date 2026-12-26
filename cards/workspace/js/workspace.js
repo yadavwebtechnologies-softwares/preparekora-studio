@@ -278,3 +278,62 @@ to:
 
 This prevents the new asynchronous store API from reporting a custom font as saved
 before the Worker confirms persistence.
+
+6) GENERATED-ID SAFETY — IMPORTANT
+----------------------------------
+The updated store makes reserveId() asynchronous so ID sequence and history must
+be confirmed by the Worker before an image is generated. In handleDownload(),
+replace:
+
+  const entry = PKStore.reserveId(cfg, seq, d.subjectCode, d.subjectName);
+
+with:
+
+  const entry = await PKStore.reserveId(cfg, seq, d.subjectCode, d.subjectName);
+
+If the sequence or history write fails, the download flow will stop and show the
+existing Download failed alert rather than creating an image with an ID that was
+not durably recorded.
+
+7) RESET-SEQUENCE SAFETY
+------------------------
+Replace the existing resetAllSeq click listener in wireSettings() with:
+
+  $('resetAllSeq').addEventListener('click', async () => {
+    if (!confirm('Reset all subject sequences to the starting set/question?')) return;
+    const button = $('resetAllSeq');
+    const c = PKStore.loadCfg();
+    if (button) button.disabled = true;
+    try {
+      await PKStore.resetAllSeq(c);
+      renderSettings();
+      renderPreview();
+      msg('subjMsg', 'All subject sequences were reset and saved to the database.', true);
+    } catch (error) {
+      console.error('[Workspace] Sequence reset failed:', error);
+      msg('subjMsg', 'Sequences were not reset: ' + (error.message || error), false);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+
+This is required because resetAllSeq() now waits for the database result.
+
+8) STARTUP — DO NOT WRITE DEFAULTS OVER SAVED DATA
+-------------------------------------------------
+Inside init(), keep the settings normalization needed for rendering, but remove
+these two startup write behaviours:
+
+  try { PKStore.saveCfg(cfg); } catch (e) { ... }
+
+and the block that creates missing seq entries and calls PKStore.saveSeq(seq).
+
+Do not replace missing subjects with a different default and then save that
+fallback. The store returns DEFAULT_CFG merged with the server config for display;
+only explicit user actions should write settings to the database.
+
+9) CUSTOM FONT SAVE MUST WAIT FOR THE WORKER
+--------------------------------------------
+Use the async saveStoredCustomFonts() helper and await it in the file-import
+handler as described in section 5 above. Do not show "saved" until the Worker
+confirms the fonts endpoint write.
