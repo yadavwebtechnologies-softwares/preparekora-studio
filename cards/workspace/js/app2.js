@@ -12,6 +12,10 @@
   }
 
   function showWorkspace() {
+    if (global.PKStore && typeof global.PKStore.isReady === 'function' && !global.PKStore.isReady()) {
+      alert('Saved Workspace data has not loaded yet. Please reload and try again.');
+      return;
+    }
     const intro = $('introScreen');
     const ws = $('workspaceScreen');
     if (intro) intro.hidden = true;
@@ -24,12 +28,19 @@
       window.location.replace('../../index.html');
       return;
     }
-    try { PKStore.setSession(); } catch (e) {}
 
     try {
-      await PKStore.bootstrap();
-    } catch (e) {
-      console.warn('[app2] bootstrap failed:', e);
+      if (global.PKStore && typeof global.PKStore.setSession === 'function') {
+        global.PKStore.setSession();
+      }
+      await global.PKStore.bootstrap();
+      if (typeof global.PKStore.isReady === 'function' && !global.PKStore.isReady()) {
+        throw new Error('Workspace data did not finish loading.');
+      }
+    } catch (error) {
+      console.error('[app2] Could not load saved workspace data:', error);
+      alert('Your saved Workspace data could not be loaded. No default data has been saved over it. Please check your connection and sign in again.\n\nDetails: ' + (error.message || error));
+      return;
     }
 
     showWorkspace();
