@@ -1,25 +1,3 @@
-STEP 08 — REPLACE ONLY cards/poster/js/store.js
-================================================
-
-Purpose
--------
-This is an intermediate, backward-compatible Store update. It keeps the
-current synchronous PKStore.reserveId() API so the existing workspace.js
-continues to generate poster IDs while the database-save flow is upgraded.
-It adds awaited/checked persistence methods for the next Workspace.js patch.
-
-IMPORTANT
----------
-1. Back up the current js/store.js first.
-2. Replace the complete contents of cards/poster/js/store.js with the code below.
-3. Do NOT change app2.js or workspace.js in this step.
-4. Test that the Workspace opens and that Create > Preview still works.
-5. This step alone does not yet fix the Add Subject success message. That is the
-   next workspace.js step, where the returned save result will be awaited.
-
-FULL store.js
--------------
-
 (function (global) {
   'use strict';
 
@@ -28,7 +6,7 @@ FULL store.js
 
   const DEFAULT_CFG = {
     version: 2,
-    password: '08092003',
+    password: null, // Keep credentials out of frontend source; configure access on the Worker.
     subjects: [{ name: 'General Knowledge', code: 'GK' }],
     idSettings: { prefix: 'PK', perSet: 99, startSet: 1, startQ: 1 },
     typography: {
@@ -121,8 +99,8 @@ FULL store.js
     return ok ? { ok: true } : { ok: false, error: error || 'Database save failed.' };
   }
 
-  // Serializes writes to the same endpoint. On failure, restore the last
-  // server-confirmed cache only when no newer local write has replaced it.
+  // Serialize writes to each endpoint. Restore the last server-confirmed cache
+  // after a failed write only when no newer local write has replaced it.
   function queueWrite(path, value, cacheFns) {
     if (!bootstrapped) {
       return Promise.resolve(makeSaveResult(false, 'Workspace data has not loaded from the database yet.'));
@@ -271,9 +249,8 @@ FULL store.js
     return history.some(item => item.id === id);
   }
 
-  // Backward-compatible synchronous ID reservation for the currently deployed
-  // workspace.js. The sequence/history writes are tracked and can be awaited
-  // through reserveIdAsync() in the next Workspace patch.
+  // Backward-compatible synchronous reservation. Persistence is started and
+  // tracked; use reserveIdAsync() where the caller must wait for durable saves.
   function reserveId(cfg, seq, code, subjectName) {
     const history = loadHistory();
     let sequence = getSubjectSeq(seq, code, cfg);
@@ -315,7 +292,8 @@ FULL store.js
     return entry;
   }
 
-  // Fully awaitable reservation for the next Workspace.js patch.
+  // Fully awaitable reservation: database confirms sequence and history before
+  // the caller generates/downloads an image using the ID.
   async function reserveIdAsync(cfg, seq, code, subjectName) {
     const oldSeq = loadSeq();
     const oldHistory = loadHistory();
@@ -349,12 +327,14 @@ FULL store.js
 
     const seqResult = await saveSeq(nextSeq);
     if (!seqResult.ok) throw new Error(seqResult.error);
+
     const historyResult = await saveHistory(nextHistory);
     if (!historyResult.ok) {
       const rollback = await saveSeq(oldSeq);
       if (!rollback.ok) console.error('[PKStore] Failed to roll back generated sequence.');
       throw new Error(historyResult.error);
     }
+
     Object.keys(seq).forEach(key => { delete seq[key]; });
     Object.assign(seq, nextSeq);
     return entry;
