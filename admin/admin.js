@@ -122,7 +122,7 @@
     const parts = [];
     Object.entries(m).forEach(([k, v]) => {
       if (v === null || v === '' || typeof v === 'object') return;
-      parts.push('<span class="meta-key">' + escapeHtml(k) + ':</span> <span class="meta-val">' + escapeHtml(String(v)) + '</span>');
+      parts.push('<span class="meta-key">' + escapeHtml(labelFor(k)) + ':</span> <span class="meta-val">' + escapeHtml(String(prettifyValue(k, v))) + '</span>');
     });
     return parts.slice(0, 4).join(' · ') || '—';
   }
@@ -161,6 +161,57 @@
     if (app === 'reel')   return ['globalId','userId','createdAt','headingOne','headingTwo','exportWidth','exportHeight','fontSize'];
     if (app === 'post')   return ['globalId','userId','createdAt','title','aspectRatio','exportFormat','exportWidth','exportHeight'];
     return ['globalId','nativeId','userId','createdAt','app','type'];
+  }
+
+  /* ===== Proper capitalization helpers ===== */
+
+  const APP_NAMES = {
+    studio: 'PDF Studio',
+    poster: 'Poster Studio',
+    reel:   'Reel Cover Studio',
+    post:   'Post Cover Studio'
+  };
+
+  const FIELD_LABELS = {
+    globalId: 'GID', nativeId: 'Native ID', userId: 'User', createdAt: 'Created',
+    app: 'App', type: 'Type', subject: 'Subject', subtopic: 'Subtopic',
+    subjectCode: 'Code', title: 'Title', examType: 'Exam Type', mode: 'Mode',
+    language: 'Language', ratio: 'Ratio', pageNum: 'Page', totalPages: 'Pages',
+    totalQuestions: 'Questions', headingOne: 'Heading 1', headingTwo: 'Heading 2',
+    exportWidth: 'Width', exportHeight: 'Height', fontSize: 'Font Size',
+    aspectRatio: 'Aspect Ratio', exportFormat: 'Format'
+  };
+
+  function labelFor(key){ return FIELD_LABELS[key] || key; }
+
+  function prettifyValue(key, value){
+    if (value === null || value === undefined || value === '') return value;
+    const s = String(value);
+    const low = s.toLowerCase();
+    if (key === 'type') {
+      if (low === 'options') return 'Options';
+      if (low === 'direct')  return 'Direct';
+      if (low === 'pdf')     return 'PDF';
+      if (low === 'poster')  return 'Poster';
+      if (low === 'reel')    return 'Reel';
+      if (low === 'post')    return 'Post';
+      if (low === 'mcq')     return 'MCQ';
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+    if (key === 'language' || key === 'mode') {
+      if (low === 'as') return 'Assamese';
+      if (low === 'en') return 'English';
+      if (low === 'bi') return 'Bilingual';
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+    if (key === 'exportFormat') {
+      if (low === 'png')  return 'PNG';
+      if (low === 'jpg')  return 'JPG';
+      if (low === 'webp') return 'WebP';
+      return s.toUpperCase();
+    }
+    if (key === 'app') return APP_NAMES[low] || s;
+    return value;
   }
 
   const PDF_TEMPLATES = {
@@ -244,7 +295,9 @@
     if (key === 'nativeId') return r.nativeId || '';
     if (key === 'userId') return r.userId || '';
     if (key === 'createdAt') return r.createdAt ? new Date(r.createdAt).toISOString() : '';
-    return r.metadata && r.metadata[key] !== undefined ? r.metadata[key] : '';
+    if (key === 'app') return prettifyValue('app', r.app);
+    const raw = r.metadata && r.metadata[key] !== undefined ? r.metadata[key] : '';
+    return prettifyValue(key, raw);
   }
 
   function escapeCSV(v){
@@ -268,7 +321,7 @@
     const records = await fetchAllForExport();
     if (!records.length) { alert('No records to export.'); return; }
     const cols = schemaForApp(state.app);
-    const headers = cols.map(c => c);
+    const headers = cols.map(c => labelFor(c));
     const rows = records.map(r => cols.map(c => escapeCSV(getField(r, c))));
     const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\r\n');
     download(new Blob([csv], { type: 'text/csv;charset=utf-8' }),
@@ -279,13 +332,15 @@
     const records = await fetchAllForExport();
     if (!records.length) { alert('No records to export.'); return; }
     const cols = schemaForApp(state.app);
-    const lines = ['Admin Export — ' + state.app.toUpperCase() + ' — ' + records.length + ' records', '='.repeat(60), ''];
+    const appName = APP_NAMES[state.app] || state.app;
+    const lines = ['Admin Export — ' + appName + ' — ' + records.length + ' records', '='.repeat(60), ''];
     records.forEach(r => {
-      lines.push('#' + r.globalId + (r.nativeId ? ' (' + r.nativeId + ')' : '') + ' — ' + r.app);
+      const appLabel = prettifyValue('app', r.app);
+      lines.push('#' + r.globalId + (r.nativeId ? ' (' + r.nativeId + ')' : '') + ' — ' + appLabel);
       cols.forEach(c => {
         if (c === 'globalId') return;
         const v = getField(r, c);
-        if (v !== '' && v !== null && v !== undefined) lines.push('  ' + c + ': ' + v);
+        if (v !== '' && v !== null && v !== undefined) lines.push('  ' + labelFor(c) + ': ' + v);
       });
       lines.push('');
     });
@@ -383,7 +438,7 @@
       } else {
         const m = r.metadata || {};
         const raw = m[col.key];
-        v = (raw === null || raw === undefined) ? '' : String(raw);
+        v = (raw === null || raw === undefined) ? '' : String(prettifyValue(col.key, raw));
       }
       if (col.truncate && v.length > col.truncate) v = v.slice(0, col.truncate) + '…';
       return v;
@@ -459,7 +514,8 @@
     doc.setFont(T.font, 'bold');
     doc.setFontSize(T.titleSize);
     doc.setTextColor(T.title[0], T.title[1], T.title[2]);
-    doc.text('PrepareKora Admin — ' + state.app.toUpperCase() + ' — ' + records.length + ' records', marginL, currentY - 10);
+    const appTitle = APP_NAMES[state.app] || state.app;
+    doc.text('PrepareKora Admin — ' + appTitle + ' — ' + records.length + ' records', marginL, currentY - 10);
 
     /* Header row */
     drawRow(headerValues, headerHeight, currentY, true, -1);
