@@ -257,8 +257,14 @@ button { -webkit-tap-highlight-color: transparent; cursor: pointer; border: 0; b
 
 .two-column-fields {
   display: grid; grid-template-columns: 1fr 1fr;
-  gap: 10px; margin-top: 14px;
+  gap: 10px; margin-top:14px;
 }
+@media (max-width:420px){
+  .two-column-fields{grid-template-columns:1fr}
+  .color-grid{grid-template-columns:1fr}
+  .color-control{height:auto;min-height:48px}
+}
+
 .two-column-fields > div { min-width: 0; }
 .two-column-fields .field-label { margin-bottom: 7px; }
 
@@ -538,6 +544,11 @@ button { -webkit-tap-highlight-color: transparent; cursor: pointer; border: 0; b
 
 @media (max-width: 420px) {
   .product-name { font-size: 14px; }
+  .control-section{padding:14px 12px}
+  .sidebar-heading{padding:16px 12px 14px}
+  .range-heading{flex-wrap:wrap;row-gap:4px}
+  .unit-input{min-width:0}
+   
   .product-mark { width: 30px; height: 30px; }
   .topbar { gap: 8px; padding: 0 12px; }
   .button { font-size: 11px; padding: 0 11px; }
