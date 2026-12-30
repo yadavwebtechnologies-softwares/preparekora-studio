@@ -463,7 +463,7 @@
         : [{ question: data.question, answer: data.answer }];
 
       const items = questions.map((question, index) => {
-        const separator = index ? 'style="border-top:1px solid var(--line);"' : '';
+        const separator = index ? 'style="border-top:var(--line-border-w,1px) solid var(--line-border-color,var(--line));"' : '';
         return '<div class="item" ' + separator + '>' +
           '<div class="row">' +
             '<div class="marker">Q</div>' +
@@ -587,6 +587,23 @@
     const optBg = (cfg.typography && cfg.typography.optBg) || '';
     if (optBg) poster.style.setProperty('--opt-bg', optBg);
     else poster.style.removeProperty('--opt-bg');
+
+    /* ---- LINE BORDERS ---- */
+    const lineBorderWidth = (cfg.typography && Number.isFinite(cfg.typography.lineBorderWidth))
+      ? cfg.typography.lineBorderWidth : 1;
+    poster.style.setProperty('--line-border-w', (lineBorderWidth >= 0 ? lineBorderWidth : 1) + 'px');
+
+    const lineBorderColor = (cfg.typography && cfg.typography.lineBorderColor) || '';
+    if (lineBorderColor) poster.style.setProperty('--line-border-color', lineBorderColor);
+    else poster.style.removeProperty('--line-border-color');
+
+    const expBorderWidth = (cfg.typography && Number.isFinite(cfg.typography.expBorderWidth))
+      ? cfg.typography.expBorderWidth : 4;
+    poster.style.setProperty('--exp-border-w', (expBorderWidth >= 0 ? expBorderWidth : 4) + 'px');
+
+    const expBorderColor = (cfg.typography && cfg.typography.expBorderColor) || '';
+    if (expBorderColor) poster.style.setProperty('--exp-border-color', expBorderColor);
+    else poster.style.removeProperty('--exp-border-color');
   }
 
   /* ===== CONTENT FITTING ===== */
@@ -989,6 +1006,17 @@
         ? cfg.typography.optRadius : 12;
     }
     if ($('setOptBg')) $('setOptBg').value = cfg.typography.optBg || '#ffffff';
+
+    if ($('setLineBorderWidth')) {
+      $('setLineBorderWidth').value = Number.isFinite(cfg.typography.lineBorderWidth)
+        ? cfg.typography.lineBorderWidth : 1;
+    }
+    if ($('setLineBorderColor')) $('setLineBorderColor').value = cfg.typography.lineBorderColor || '#e2e8f0';
+    if ($('setExpBorderWidth')) {
+      $('setExpBorderWidth').value = Number.isFinite(cfg.typography.expBorderWidth)
+        ? cfg.typography.expBorderWidth : 4;
+    }
+    if ($('setExpBorderColor')) $('setExpBorderColor').value = cfg.typography.expBorderColor || '#4f46e5';
 
     const colors = cfg.typography.colors || {};
     if ($('colorQuestion')) $('colorQuestion').value = colors.question || '#0f172a';
@@ -1686,6 +1714,65 @@
         const result = await PKStore.saveCfg(cfg);
         if (!result || !result.ok) {
           msg('subjMsg', 'Option background colour was not saved: ' + ((result && result.error) || 'database did not confirm the update.'), false);
+          return;
+        }
+        renderPreview();
+      });
+    }
+
+    /* ---- LINE BORDERS ---- */
+    const lineBorderWidthInput = $('setLineBorderWidth');
+    if (lineBorderWidthInput) {
+      lineBorderWidthInput.addEventListener('change', async () => {
+        const cfg = PKStore.loadCfg();
+        const number = Number(lineBorderWidthInput.value);
+        cfg.typography.lineBorderWidth = Number.isFinite(number) && number >= 0 ? number : 1;
+        const result = await PKStore.saveCfg(cfg);
+        if (!result || !result.ok) {
+          msg('subjMsg', 'Line border width was not saved: ' + ((result && result.error) || 'database did not confirm the update.'), false);
+          return;
+        }
+        renderPreview();
+      });
+    }
+
+    const lineBorderColorInput = $('setLineBorderColor');
+    if (lineBorderColorInput) {
+      lineBorderColorInput.addEventListener('input', async () => {
+        const cfg = PKStore.loadCfg();
+        cfg.typography.lineBorderColor = lineBorderColorInput.value;
+        const result = await PKStore.saveCfg(cfg);
+        if (!result || !result.ok) {
+          msg('subjMsg', 'Line border colour was not saved: ' + ((result && result.error) || 'database did not confirm the update.'), false);
+          return;
+        }
+        renderPreview();
+      });
+    }
+
+    const expBorderWidthInput = $('setExpBorderWidth');
+    if (expBorderWidthInput) {
+      expBorderWidthInput.addEventListener('change', async () => {
+        const cfg = PKStore.loadCfg();
+        const number = Number(expBorderWidthInput.value);
+        cfg.typography.expBorderWidth = Number.isFinite(number) && number >= 0 ? number : 4;
+        const result = await PKStore.saveCfg(cfg);
+        if (!result || !result.ok) {
+          msg('subjMsg', 'Explanation border width was not saved: ' + ((result && result.error) || 'database did not confirm the update.'), false);
+          return;
+        }
+        renderPreview();
+      });
+    }
+
+    const expBorderColorInput = $('setExpBorderColor');
+    if (expBorderColorInput) {
+      expBorderColorInput.addEventListener('input', async () => {
+        const cfg = PKStore.loadCfg();
+        cfg.typography.expBorderColor = expBorderColorInput.value;
+        const result = await PKStore.saveCfg(cfg);
+        if (!result || !result.ok) {
+          msg('subjMsg', 'Explanation border colour was not saved: ' + ((result && result.error) || 'database did not confirm the update.'), false);
           return;
         }
         renderPreview();
