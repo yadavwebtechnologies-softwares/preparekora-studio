@@ -782,8 +782,6 @@
     });
   }
 
-  /* ===== DOWNLOAD ===== */
-
   async function handleDownload() {
     if (!global.html2canvas) {
       alert('Export library failed to load. Check your connection.');
@@ -826,60 +824,82 @@
       const totalPages = chunks.length;
       let processed = 0;
 
+      /* Adaptive HD scale — targets ~4000px max dimension:
+         1:1 (1080), 4:5 (1350), 3:4 (1440) → scale 3
+         16:9 (1920), 9:16 (1920)           → scale 2 (already 4K UHD) */
+      const dims = RATIO_DIMS[data.ratio] || RATIO_DIMS['4:5'];
+      const maxDim = Math.max(dims.w, dims.h);
+      const captureScale = Math.max(2, Math.min(3, 4000 / maxDim));
+
       for (let index = 0; index < totalPages; index++) {
         const chunk = chunks[index];
         const chunkData = chunk
           ? Object.assign({}, data, { questions: chunk, totalPages, pageNum: index + 1 })
           : Object.assign({}, data, { totalPages, pageNum: 1 });
 
-        const probe = document.createElement('div');
-        probe.style.cssText = 'position:fixed;left:-99999px;top:0;pointer-events:none';
-        probe.innerHTML = buildPosterHTML(chunkData, 'PROVISIONAL');
-        const probePoster = probe.querySelector('.poster');
-        applyDimsAndTypo(probePoster);
-        renderQR(probePoster.querySelector('.f-qr'), cfg.branding.qrUrl);
-        document.body.appendChild(probe);
+        setStatus('Rendering page ' + (index + 1) + ' of ' + totalPages + '…', '');
 
-        await waitForAllFonts();
-        await new Promise(resolve => setTimeout(resolve, 150));
-
-        const fits = fitPoster(probePoster);
-        probe.remove();
-
-        if (!fits) {
-          alert('Image ' + (index + 1) + ' of ' + totalPages + ' does not fit. ' + processed + ' image(s) already downloaded.');
-          break;
-        }
-
-        // Reserve the ID only after checking that this page fits. The Store
-        // confirms sequence and history persistence before returning an entry.
-        const entry = await PKStore.reserveIdAsync(
-          cfg,
-          PKStore.loadSeq(),
-          data.subjectCode,
-          data.subjectName
-        );
-
+        /* Single render — build final poster directly with PROVISIONAL id.
+           No probe needed — fit check runs on the real poster before ID reserve. */
         const offscreen = document.createElement('div');
         offscreen.style.cssText = 'position:fixed;left:-99999px;top:0;pointer-events:none';
-        offscreen.innerHTML = buildPosterHTML(chunkData, entry.id);
+        offscreen.innerHTML = buildPosterHTML(chunkData, 'PROVISIONAL');
         const poster = offscreen.querySelector('.poster');
         applyDimsAndTypo(poster);
         renderQR(poster.querySelector('.f-qr'), cfg.branding.qrUrl);
         document.body.appendChild(offscreen);
 
-        try {
-          await new Promise(resolve => setTimeout(resolve, 100));
-          fitPoster(poster);
+        let entry = null;
 
+        try {
+          /* Force layout before fit check */
+          void poster.offsetHeight;
+          await new Promise(resolve => requestAnimationFrame(resolve));
+
+          /* Fit check — scales content down to fit (if content is too long → fail) */
+          const fits = fitPoster(poster);
+          if (!fits) {
+            alert('Image ' + (index + 1) + ' of ' + totalPages + ' does not fit. ' + processed + ' image(s) already downloaded.');
+            break;
+          }
+
+          /* Reserve ID only after fit passes */
+          entry = await PKStore.reserveIdAsync(
+            cfg,
+            PKStore.loadSeq(),
+            data.subjectCode,
+            data.subjectName
+          );
+
+          /* Swap PROVISIONAL for real ID */
+          const badge = poster.querySelector('.h-badge');
+          if (badge) badge.textContent = entry.id;
+
+          /* Force reflow + re-check fit (badge text change rarely shifts layout) */
+          void poster.offsetHeight;
+          const bodyElement = poster.querySelector('.list');
+          if (bodyElement && bodyElement.scrollHeight > bodyElement.clientHeight + 1) {
+            fitPoster(poster);
+          }
+
+          await new Promise(resolve => requestAnimationFrame(resolve));
+
+          /* Capture at HD scale */
           const canvas = await global.html2canvas(poster, {
-            scale: 2,
+            scale: captureScale,
             backgroundColor: '#fafbfc',
             useCORS: true,
-            logging: false
+            allowTaint: false,
+            logging: false,
+            imageTimeout: 8000
           });
 
           const imageUrl = canvas.toDataURL('image/png');
+
+          /* Free canvas memory immediately */
+          canvas.width = 0;
+          canvas.height = 0;
+
           const anchor = document.createElement('a');
           anchor.href = imageUrl;
           anchor.download = entry.id.replace(/\//g, '-') + '.png';
@@ -892,7 +912,7 @@
 
         processed++;
 
-        if (global.PKHistory) {
+        if (global.PKHistory && entry) {
           try {
             await global.PKHistory.save({
               app: 'poster',
@@ -913,15 +933,19 @@
           }
         }
 
+        /* Minimal delay between pages (was 400ms) */
         if (index < totalPages - 1) {
-          await new Promise(resolve => setTimeout(resolve, 400));
+          await new Promise(resolve => setTimeout(resolve, 100));
         }
       }
 
       if (processed > 0) {
-        setStatus(processed + ' poster image(s) generated successfully.', 'success');
+        const dimsOutput = RATIO_DIMS[data.ratio] || RATIO_DIMS['4:5'];
+        const outW = Math.round(dimsOutput.w * captureScale);
+        const outH = Math.round(dimsOutput.h * captureScale);
+        setStatus(processed + ' poster image(s) generated — ' + outW + ' × ' + outH + ' px', 'success');
       }
-      setTimeout(renderPreview, 250);
+      setTimeout(renderPreview, 200);
     } catch (error) {
       console.error('[Workspace] Download failed:', error);
       alert('Download failed: ' + (error && error.message ? error.message : error));
