@@ -570,6 +570,23 @@
     const borderRadius = (cfg.typography && Number.isFinite(cfg.typography.posterBorderRadius))
       ? cfg.typography.posterBorderRadius : 6;
     poster.style.setProperty('--poster-radius', (borderRadius >= 0 ? borderRadius : 0) + 'px');
+
+    /* ---- OPTION BOX BORDER ---- */
+    const optBorderWidth = (cfg.typography && Number.isFinite(cfg.typography.optBorderWidth))
+      ? cfg.typography.optBorderWidth : 1.5;
+    poster.style.setProperty('--opt-border-w', (optBorderWidth >= 0 ? optBorderWidth : 1.5) + 'px');
+
+    const optBorderColor = (cfg.typography && cfg.typography.optBorderColor) || '';
+    if (optBorderColor) poster.style.setProperty('--opt-border-color', optBorderColor);
+    else poster.style.removeProperty('--opt-border-color');
+
+    const optRadius = (cfg.typography && Number.isFinite(cfg.typography.optRadius))
+      ? cfg.typography.optRadius : 12;
+    poster.style.setProperty('--opt-radius', (optRadius >= 0 ? optRadius : 12) + 'px');
+
+    const optBg = (cfg.typography && cfg.typography.optBg) || '';
+    if (optBg) poster.style.setProperty('--opt-bg', optBg);
+    else poster.style.removeProperty('--opt-bg');
   }
 
   /* ===== CONTENT FITTING ===== */
@@ -961,6 +978,17 @@
       $('setPosterBorderRadius').value = Number.isFinite(cfg.typography.posterBorderRadius)
         ? cfg.typography.posterBorderRadius : 6;
     }
+
+    if ($('setOptBorderWidth')) {
+      $('setOptBorderWidth').value = Number.isFinite(cfg.typography.optBorderWidth)
+        ? cfg.typography.optBorderWidth : 1.5;
+    }
+    if ($('setOptBorderColor')) $('setOptBorderColor').value = cfg.typography.optBorderColor || '#e2e8f0';
+    if ($('setOptRadius')) {
+      $('setOptRadius').value = Number.isFinite(cfg.typography.optRadius)
+        ? cfg.typography.optRadius : 12;
+    }
+    if ($('setOptBg')) $('setOptBg').value = cfg.typography.optBg || '#ffffff';
 
     const colors = cfg.typography.colors || {};
     if ($('colorQuestion')) $('colorQuestion').value = colors.question || '#0f172a';
@@ -1599,6 +1627,65 @@
         const result = await PKStore.saveCfg(cfg);
         if (!result || !result.ok) {
           msg('subjMsg', 'Border radius was not saved: ' + ((result && result.error) || 'database did not confirm the update.'), false);
+          return;
+        }
+        renderPreview();
+      });
+    }
+
+    /* ---- OPTION BOX BORDER ---- */
+    const optBorderWidthInput = $('setOptBorderWidth');
+    if (optBorderWidthInput) {
+      optBorderWidthInput.addEventListener('change', async () => {
+        const cfg = PKStore.loadCfg();
+        const number = Number(optBorderWidthInput.value);
+        cfg.typography.optBorderWidth = Number.isFinite(number) && number >= 0 ? number : 1.5;
+        const result = await PKStore.saveCfg(cfg);
+        if (!result || !result.ok) {
+          msg('subjMsg', 'Option border width was not saved: ' + ((result && result.error) || 'database did not confirm the update.'), false);
+          return;
+        }
+        renderPreview();
+      });
+    }
+
+    const optBorderColorInput = $('setOptBorderColor');
+    if (optBorderColorInput) {
+      optBorderColorInput.addEventListener('input', async () => {
+        const cfg = PKStore.loadCfg();
+        cfg.typography.optBorderColor = optBorderColorInput.value;
+        const result = await PKStore.saveCfg(cfg);
+        if (!result || !result.ok) {
+          msg('subjMsg', 'Option border colour was not saved: ' + ((result && result.error) || 'database did not confirm the update.'), false);
+          return;
+        }
+        renderPreview();
+      });
+    }
+
+    const optRadiusInput = $('setOptRadius');
+    if (optRadiusInput) {
+      optRadiusInput.addEventListener('change', async () => {
+        const cfg = PKStore.loadCfg();
+        const number = Number(optRadiusInput.value);
+        cfg.typography.optRadius = Number.isFinite(number) && number >= 0 ? number : 12;
+        const result = await PKStore.saveCfg(cfg);
+        if (!result || !result.ok) {
+          msg('subjMsg', 'Option corner radius was not saved: ' + ((result && result.error) || 'database did not confirm the update.'), false);
+          return;
+        }
+        renderPreview();
+      });
+    }
+
+    const optBgInput = $('setOptBg');
+    if (optBgInput) {
+      optBgInput.addEventListener('input', async () => {
+        const cfg = PKStore.loadCfg();
+        cfg.typography.optBg = optBgInput.value;
+        const result = await PKStore.saveCfg(cfg);
+        if (!result || !result.ok) {
+          msg('subjMsg', 'Option background colour was not saved: ' + ((result && result.error) || 'database did not confirm the update.'), false);
           return;
         }
         renderPreview();
