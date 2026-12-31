@@ -46,7 +46,26 @@
   }
 
   async function ensureStoreReady() {
+    /* Poll for PKStore — handles script load timing.
+       store.js must finish executing before PKStore is available. */
+    const start = Date.now();
+    const maxWait = 3000;
+
+    while (Date.now() - start < maxWait) {
+      if (global.PKStore && typeof global.PKStore.bootstrap === 'function') {
+        break;
+      }
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+
     if (!global.PKStore || typeof global.PKStore.bootstrap !== 'function') {
+      console.error('[app2] PKStore diagnostic:', {
+        exists: Boolean(global.PKStore),
+        type: typeof global.PKStore,
+        hasBootstrap: global.PKStore ? typeof global.PKStore.bootstrap : 'N/A',
+        keys: global.PKStore ? Object.keys(global.PKStore) : [],
+        waitedMs: Date.now() - start
+      });
       throw new Error('The Workspace data module (PKStore) did not load.');
     }
 
