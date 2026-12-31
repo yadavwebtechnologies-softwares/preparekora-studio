@@ -6,7 +6,7 @@
 
   const DEFAULT_CFG = {
     version: 2,
-    password: null, // Keep credentials out of frontend source; configure access on the Worker.
+    password: null,
     subjects: [{ name: 'General Knowledge', code: 'GK' }],
     idSettings: { prefix: 'PK', perSet: 99, startSet: 1, startQ: 1 },
     typography: {
@@ -61,7 +61,6 @@
     if (!getToken()) {
       throw new Error('Workspace session is missing or expired. Please sign in again.');
     }
-
     const options = {
       method: method || 'GET',
       headers: Object.assign({ Accept: 'application/json' }, authHeaders())
@@ -70,21 +69,18 @@
       options.headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(body);
     }
-
     let response;
     try {
       response = await fetch(W + path, options);
     } catch (_) {
       throw new Error('Could not connect to the Workspace database service.');
     }
-
     const raw = await response.text();
     let data = null;
     if (raw) {
       try { data = JSON.parse(raw); }
       catch (_) { data = { message: raw }; }
     }
-
     if (!response.ok) {
       const message = data && (data.message || data.error || data.detail);
       throw new Error(message || ('Request failed with HTTP ' + response.status + '.'));
@@ -99,13 +95,10 @@
     return ok ? { ok: true } : { ok: false, error: error || 'Database save failed.' };
   }
 
-  // Serialize writes to each endpoint. Restore the last server-confirmed cache
-  // after a failed write only when no newer local write has replaced it.
   function queueWrite(path, value, cacheFns) {
     if (!bootstrapped) {
       return Promise.resolve(makeSaveResult(false, 'Workspace data has not loaded from the database yet.'));
     }
-
     let snapshot;
     try { snapshot = clone(value); }
     catch (_) { return Promise.resolve(makeSaveResult(false, 'Data could not be prepared for saving.')); }
@@ -231,8 +224,21 @@
     });
   }
 
+  /* ===== KEY ENCODING — safe for RTDB (no / . [ ] $ # inside keys) ===== */
+
+  function encodeKey(code) {
+    return encodeURIComponent(String(code)).replace(/\./g, '%2E');
+  }
+
+  function decodeKey(key) {
+    try { return decodeURIComponent(String(key)); }
+    catch (_) { return String(key); }
+  }
+
+  /* ===== SEQUENCES ===== */
+
   function getSubjectSeq(seq, code, cfg) {
-    return seq[code] || { set: cfg.idSettings.startSet, q: cfg.idSettings.startQ };
+    return seq[encodeKey(code)] || { set: cfg.idSettings.startSet, q: cfg.idSettings.startQ };
   }
 
   function pad2(number) { return String(number).padStart(2, '0'); }
@@ -249,8 +255,6 @@
     return history.some(item => item.id === id);
   }
 
-  // Backward-compatible synchronous reservation. Persistence is started and
-  // tracked; use reserveIdAsync() where the caller must wait for durable saves.
   function reserveId(cfg, seq, code, subjectName) {
     const history = loadHistory();
     let sequence = getSubjectSeq(seq, code, cfg);
@@ -273,6 +277,7 @@
     if (nextQ > cfg.idSettings.perSet) { nextSet++; nextQ = 1; }
 
     seq[encodeKey(code)] = { set: nextSet, q: nextQ };
+
     const entry = {
       id,
       subjectName,
@@ -292,13 +297,12 @@
     return entry;
   }
 
-  // Fully awaitable reservation: database confirms sequence and history before
-  // the caller generates/downloads an image using the ID.
   async function reserveIdAsync(cfg, seq, code, subjectName) {
     const oldSeq = loadSeq();
     const oldHistory = loadHistory();
     const nextSeq = clone(oldSeq);
     const nextHistory = clone(oldHistory);
+    const key = encodeKey(code);
 
     let sequence = getSubjectSeq(nextSeq, code, cfg);
     let id = buildId(cfg, code, sequence);
@@ -314,7 +318,9 @@
     let nextSet = sequence.set;
     let nextQ = sequence.q + 1;
     if (nextQ > cfg.idSettings.perSet) { nextSet++; nextQ = 1; }
-    nextSeq[encodeKey(code)] = { set: nextSet, q: nextQ };
+
+    nextSeq[key] = { set: nextSet, q: nextQ };
+
     const entry = {
       id,
       subjectName,
@@ -335,7 +341,7 @@
       throw new Error(historyResult.error);
     }
 
-    Object.keys(seq).forEach(key => { delete seq[key]; });
+    Object.keys(seq).forEach(k => { delete seq[k]; });
     Object.assign(seq, nextSeq);
     return entry;
   }
@@ -357,8 +363,8 @@
     return results.every(result => result && result.ok);
   }
 
-  function setSession() { /* Portal session is managed by the parent application. */ }
-  function clearSession() { /* Portal session is managed by the parent application. */ }
+  function setSession() { /* Portal session managed by parent */ }
+  function clearSession() { /* Portal session managed by parent */ }
   function hasSession() { return Boolean(getToken()); }
 
   global.PKStore = {
