@@ -1194,12 +1194,14 @@
 
     try {
       if (newCode !== oldCode) {
+        const oldKey = PKStore.encodeKey(oldCode);
+        const newKey = PKStore.encodeKey(newCode);
         const migratedSequence = Object.assign({}, oldSequence);
-        migratedSequence[newCode] = migratedSequence[newCode] || migratedSequence[oldCode] || {
+        migratedSequence[newKey] = migratedSequence[newKey] || migratedSequence[oldKey] || {
           set: cfg.idSettings.startSet,
           q: cfg.idSettings.startQ
         };
-        delete migratedSequence[oldCode];
+        delete migratedSequence[oldKey];
 
         const sequenceResult = await PKStore.saveSeq(migratedSequence);
         if (!sequenceResult || !sequenceResult.ok) {
@@ -1256,7 +1258,7 @@
 
     const oldSequence = PKStore.loadSeq();
     const nextSequence = Object.assign({}, oldSequence);
-    delete nextSequence[code];
+    delete nextSequence[PKStore.encodeKey(code)];
 
     const nextConfig = Object.assign({}, cfg, {
       subjects: cfg.subjects.filter(subject => subject.code !== code)
@@ -1337,8 +1339,9 @@
 
       let sequenceWarning = '';
       const sequence = PKStore.loadSeq();
-      if (!sequence[code]) {
-        sequence[code] = {
+      const seqKey = PKStore.encodeKey(code);
+      if (!sequence[seqKey]) {
+        sequence[seqKey] = {
           set: cfg.idSettings.startSet,
           q: cfg.idSettings.startQ
         };
