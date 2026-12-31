@@ -272,7 +272,7 @@
     let nextQ = sequence.q + 1;
     if (nextQ > cfg.idSettings.perSet) { nextSet++; nextQ = 1; }
 
-    seq[code] = { set: nextSet, q: nextQ };
+    seq[encodeKey(code)] = { set: nextSet, q: nextQ };
     const entry = {
       id,
       subjectName,
@@ -314,7 +314,7 @@
     let nextSet = sequence.set;
     let nextQ = sequence.q + 1;
     if (nextQ > cfg.idSettings.perSet) { nextSet++; nextQ = 1; }
-    nextSeq[code] = { set: nextSet, q: nextQ };
+    nextSeq[encodeKey(code)] = { set: nextSet, q: nextQ };
     const entry = {
       id,
       subjectName,
@@ -343,7 +343,7 @@
   function resetAllSeq(cfg) {
     const empty = {};
     (cfg.subjects || []).forEach(subject => {
-      empty[subject.code] = {
+      empty[encodeKey(subject.code)] = {
         set: cfg.idSettings.startSet,
         q: cfg.idSettings.startQ
       };
@@ -379,6 +379,8 @@
     getCustomFonts,
     setCustomFonts,
     flush,
+    encodeKey,
+    decodeKey,
     setSession,
     clearSession,
     hasSession
