@@ -1381,6 +1381,41 @@
     return true;
   }
 
+  /* ===== AUTO-HEAL: create sequence entries for any subject that is missing one ===== */
+  async function ensureSequencesForAllSubjects() {
+    const cfg = PKStore.loadCfg();
+    const subjects = Array.isArray(cfg.subjects) ? cfg.subjects : [];
+    if (!subjects.length) return;
+
+    const seq = PKStore.loadSeq();
+    let changed = false;
+
+    subjects.forEach(subject => {
+      if (!subject || !subject.code) return;
+      const key = PKStore.encodeKey(subject.code);
+      if (!seq[key]) {
+        seq[key] = {
+          set: cfg.idSettings.startSet,
+          q: cfg.idSettings.startQ
+        };
+        changed = true;
+      }
+    });
+
+    if (!changed) return;
+
+    try {
+      const result = await PKStore.saveSeq(seq);
+      if (result && result.ok) {
+        console.log('[Workspace] Auto-created missing sequence entries for orphan subject(s).');
+      } else {
+        console.warn('[Workspace] Could not auto-create sequence entries:', result && result.error);
+      }
+    } catch (error) {
+      console.warn('[Workspace] Auto-heal sequence save failed:', error && error.message ? error.message : error);
+    }
+  }
+
   /* ===== SETTINGS WIRING ===== */
 
   function wireSettings() {
@@ -2007,6 +2042,7 @@
 
       switchTab('create');
       await loadAllCustomFonts();
+      await ensureSequencesForAllSubjects();
       renderPreview();
       console.log('[Workspace] Initialized successfully.');
       return true;
