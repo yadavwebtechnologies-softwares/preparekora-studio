@@ -1159,8 +1159,8 @@
       nameInput.focus();
       return;
     }
-    if (!/^[A-Z0-9]{1,8}$/.test(newCode)) {
-      msg('subjMsg', 'Code must contain 1–8 letters or numbers.', false);
+    if (!/^[A-Z0-9()\[\]{},/\-_. ]{1,8}$/.test(newCode)) {
+      msg('subjMsg', 'Code must be 1–8 characters: letters, numbers, brackets ( ) [ ] { }, comma, /, dash, underscore, dot or space.', false);
       codeInput.focus();
       return;
     }
@@ -1304,8 +1304,8 @@
       nameInput.focus();
       return;
     }
-    if (!/^[A-Z0-9]{1,8}$/.test(code)) {
-      msg('subjMsg', 'Code must contain 1–8 letters or numbers.', false);
+    if (!/^[A-Z0-9()\[\]{},/\-_. ]{1,8}$/.test(code)) {
+      msg('subjMsg', 'Code must be 1–8 characters: letters, numbers, brackets ( ) [ ] { }, comma, /, dash, underscore, dot or space.', false);
       codeInput.focus();
       return;
     }
