@@ -13,7 +13,24 @@
 <link rel="stylesheet" href="css/style.css?v=5">
 
 <link rel="preload" href="fonts/Jyotirupa.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="fonts/Rangmon.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="fonts/Rangmon.ttf" as="font" type="font/ttf" crossorigin>
+
+  <!-- MathJax 3 — SVG renderer (html2canvas-compatible) -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)'], ['$', '$']],
+        displayMath: [['\\[', '\\]'], ['$$', '$$']]
+      },
+      svg: {
+        fontCache: 'local'
+      },
+      startup: {
+        typeset: false
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
 </head>
 <body>
 
@@ -104,13 +121,17 @@
           <div class="form-group">
             <label>Question type *</label>
 
-            <div class="segmented" role="group">
+            <div class="segmented three-col" role="group">
               <button class="seg-btn active" data-type="direct" type="button">
                 Direct Answer
               </button>
 
               <button class="seg-btn" data-type="options" type="button">
                 Four Options
+              </button>
+
+              <button class="seg-btn" data-type="math" type="button">
+                Math (LaTeX)
               </button>
             </div>
           </div>
@@ -195,6 +216,45 @@ Explanation: Explanation with the logic"
               <small class="field-help">
                 Required labels: Q, A, B, C, D, Correct and Explanation.
                 Keep the correct answer as A, B, C or D.
+              </small>
+            </div>
+
+          </div>
+
+          <!-- MATH / LATEX STRUCTURED INPUT -->
+          <div id="mathFields" hidden>
+
+            <div class="form-group">
+              <label for="inpMathInput">Math Question (LaTeX + Diagram) *</label>
+
+              <p class="field-help">
+                Enter one complete math MCQ. Use <code>\(...\)</code> or <code>$...$</code> for
+                inline LaTeX, <code>\[...\]</code> or <code>$$...$$</code> for display math.
+                Add an optional SVG diagram inside <code>[figure]...[/figure]</code>.
+              </p>
+
+              <textarea
+                id="inpMathInput"
+                class="input"
+                rows="22"
+                spellcheck="false"
+                placeholder="Q: Solve \( x^2 + 5x + 6 = 0 \)
+
+A: 1, 2
+B: -2, -3
+C: 3, -1
+D: 6, -6
+
+Correct: B
+
+Explanation: Factorize \( (x+2)(x+3) = 0 \), so \( x = -2 \) or \( x = -3 \)
+
+Shortcut: Sum = -\frac{b}{a} = -5, Product = \frac{c}{a} = 6"
+              ></textarea>
+
+              <small class="field-help">
+                Required: Q, A, B, C, D, Correct, Explanation.
+                Optional: Shortcut (or Short / Trick), and a [figure]...[/figure] SVG block.
               </small>
             </div>
 
