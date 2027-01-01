@@ -114,6 +114,7 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5;font-family:inher
 .segmented{display:grid;grid-template-columns:1fr 1fr;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:3px;gap:2px}
 .seg-btn{padding:8px 10px;font-size:12.5px;font-weight:600;color:var(--muted);border-radius:4px;transition:all .15s}
 .seg-btn.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+.segmented.three-col{grid-template-columns:1fr 1fr 1fr}
 .ratio-group{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ratio-btn{padding:10px 4px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);display:flex;flex-direction:column;align-items:center;gap:2px;transition:all .15s;cursor:pointer}
 .ratio-btn:hover{border-color:var(--border-strong)}
@@ -487,3 +488,74 @@ input[type="range"].opacity-slider{
 }
 
 html{scroll-behavior:auto}
+/* ============================================================
+   MATH MODULE POSTER STYLES
+   ============================================================ */
+
+/* Figure block — centered SVG diagram inside poster */
+.poster .figure-block{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:14px 0;
+  padding:12px;
+  background:#f8fafc;
+  border:1px solid var(--line);
+  border-radius:10px;
+  overflow:hidden;
+  max-height:220px;
+}
+
+.poster .figure-block svg{
+  max-width:100%;
+  max-height:100%;
+  width:auto;
+  height:auto;
+  display:block;
+}
+
+/* Shortcut block — same base style as explanation, green accent */
+.poster .explanation.shortcut-block{
+  border-left-color:var(--ok);
+}
+
+.poster .explanation.shortcut-block .exp-label{
+  color:var(--ok);
+}
+
+/* MathJax SVG sizing inside poster — inherit text colour, no clipping */
+.poster mjx-container{
+  color:inherit;
+  font-size:inherit;
+}
+
+.poster mjx-container svg{
+  max-width:100%;
+  height:auto;
+}
+
+.poster .text mjx-container,
+.poster .q-text mjx-container,
+.poster .opt mjx-container,
+.poster .exp-text mjx-container{
+  vertical-align:middle;
+}
+
+/* Display math inside options/explanation — keep compact */
+.poster .opt mjx-container[display="true"],
+.poster .exp-text mjx-container[display="true"]{
+  margin:.2em 0;
+}
+
+/* Math questions with diagram — slight spacing tweak */
+.poster[data-type="math"] .item{
+  gap:16px;
+}
+
+.poster[data-type="math"] .options-grid{
+  margin-left:42px;
+}
+
+.poster[data-type="math"] .explanation{
+  margin-left:42px;
+}
