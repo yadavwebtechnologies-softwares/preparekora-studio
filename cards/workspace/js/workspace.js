@@ -147,6 +147,35 @@
     }
   }
 
+  /* ===== MATHJAX ===== */
+
+  async function waitForMathJax() {
+    if (global.MathJax && typeof global.MathJax.typesetPromise === 'function') {
+      return true;
+    }
+    const start = Date.now();
+    while (Date.now() - start < 8000) {
+      if (global.MathJax && typeof global.MathJax.typesetPromise === 'function') {
+        return true;
+      }
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    return false;
+  }
+
+  async function typesetMathIn(root) {
+    const ready = await waitForMathJax();
+    if (!ready) {
+      console.warn('[Workspace] MathJax not loaded — math may show as source text.');
+      return;
+    }
+    try {
+      await global.MathJax.typesetPromise([root]);
+    } catch (error) {
+      console.warn('[Workspace] MathJax typeset failed:', error);
+    }
+  }
+
   /* ===== ASSAMESE FONT MANAGEMENT ===== */
 
   function getAssameseFont(cfg) {
@@ -298,6 +327,83 @@
     };
   }
 
+  function parseMathInput(raw) {
+    const errors = [];
+    const fields = {};
+    let activeField = '';
+    let inFigure = false;
+    let figureBuf = [];
+
+    const labels = {
+      Q: 'question', QUESTION: 'question',
+      A: 'optionA', B: 'optionB', C: 'optionC', D: 'optionD',
+      CORRECT: 'correct', 'CORRECT ANSWER': 'correct',
+      EXPLANATION: 'explanation', EXP: 'explanation',
+      SHORTCUT: 'shortcut', SHORT: 'shortcut', TRICK: 'shortcut'
+    };
+
+    const lines = String(raw || '').split(/\r?\n/);
+
+    lines.forEach(line => {
+      const value = line.trim();
+
+      if (value === '[figure]') { inFigure = true; figureBuf = []; return; }
+      if (value === '[/figure]') {
+        inFigure = false;
+        fields.figure = figureBuf.join('\n').trim();
+        figureBuf = [];
+        return;
+      }
+      if (inFigure) { figureBuf.push(line); return; }
+      if (!value) return;
+
+      const match = value.match(/^([a-zA-Z]+(?:\s+[a-zA-Z]+)?)\s*:\s*(.*)$/);
+      if (match) {
+        const label = match[1].trim().toUpperCase();
+        const field = labels[label];
+        if (field) {
+          if (Object.prototype.hasOwnProperty.call(fields, field)) {
+            errors.push('Duplicate ' + match[1] + ' field found.');
+            activeField = '';
+            return;
+          }
+          fields[field] = match[2].trim();
+          activeField = field;
+          return;
+        }
+      }
+
+      if (activeField) {
+        fields[activeField] += (fields[activeField] ? ' ' : '') + value;
+      } else {
+        errors.push('Unrecognised input line: ' + value);
+      }
+    });
+
+    if (inFigure && figureBuf.length) {
+      fields.figure = figureBuf.join('\n').trim();
+    }
+
+    const options = {};
+    ['A', 'B', 'C', 'D'].forEach(letter => {
+      options[letter] = fields['option' + letter] || '';
+    });
+
+    const correctMatch = String(fields.correct || '').trim().match(/^(?:OPTION\s*)?([A-D])$/i);
+    const correct = correctMatch ? correctMatch[1].toUpperCase() : '';
+    if (!correct) errors.push('Correct must be A, B, C or D.');
+
+    return {
+      question: fields.question || '',
+      options,
+      correct,
+      explanation: fields.explanation || '',
+      shortcut: fields.shortcut || '',
+      figure: fields.figure || '',
+      errors
+    };
+  }
+
   /* ===== NAVIGATION ===== */
 
   function switchTab(name) {
@@ -366,6 +472,14 @@
       });
     }
 
+    if (state.questionType === 'math') {
+      const parsed = parseMathInput($('inpMathInput') ? $('inpMathInput').value : '');
+      const errors = parsed.errors;
+      const questionData = Object.assign({}, parsed);
+      delete questionData.errors;
+      return Object.assign({}, base, questionData, { parseErrors: errors });
+    }
+
     const parsed = parseMcqInput($('inpMcqStructured') ? $('inpMcqStructured').value : '');
     const errors = parsed.errors;
     const questionData = Object.assign({}, parsed);
@@ -390,6 +504,13 @@
           if (!question.answer) errors.push('Answer ' + (index + 1) + ' is required.');
         });
       }
+    } else if (data.type === 'math') {
+      if (!data.question) errors.push('Question is required.');
+      ['A', 'B', 'C', 'D'].forEach(letter => {
+        if (!data.options || !data.options[letter]) errors.push('Option ' + letter + ' is required.');
+      });
+      if (!data.correct) errors.push('Select the correct answer.');
+      if (!data.explanation) errors.push('Explanation is required.');
     } else {
       if (!data.question) errors.push('Question is required.');
       ['A', 'B', 'C', 'D'].forEach(letter => {
@@ -403,7 +524,6 @@
   }
 
   /* ===== TYPE / LANGUAGE / RATIO ===== */
-
   function setType(type) {
     state.questionType = type;
     document.querySelectorAll('.seg-btn[data-type]').forEach(button => {
@@ -411,6 +531,16 @@
     });
     if ($('directFields')) $('directFields').hidden = type !== 'direct';
     if ($('optionsFields')) $('optionsFields').hidden = type !== 'options';
+    if ($('mathFields')) $('mathFields').hidden = type !== 'math';
+
+    /* Math type needs vertical room — auto-switch 1:1 to 4:5 */
+    if (type === 'math' && state.ratio === '1:1') {
+      state.ratio = '4:5';
+      document.querySelectorAll('.ratio-btn').forEach(button => {
+        button.classList.toggle('active', button.dataset.ratio === '4:5');
+      });
+    }
+
     renderPreview();
   }
 
@@ -477,6 +607,54 @@
       }).join('');
 
       body = '<div class="list">' + items + '</div>';
+    } else if (data.type === 'math') {
+      let figureHtml = '';
+      if (data.figure) {
+        const svgMatch = String(data.figure).match(/<svg[\s\S]*?<\/svg>/i);
+        if (svgMatch) {
+          const cleanSvg = svgMatch[0]
+            .replace(/<script[\s\S]*?<\/script>/gi, '')
+            .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
+            .replace(/javascript:/gi, '');
+          figureHtml = '<div class="figure-block">' + cleanSvg + '</div>';
+        }
+      }
+
+      const option = letter => '<div class="opt' + (data.correct === letter ? ' correct' : '') + '">' +
+        '<div class="key">' + letter + '</div>' +
+        '<div>' + esc(data.options[letter]) + '</div>' +
+      '</div>';
+
+      let explanationHtml = '';
+      if (data.explanation) {
+        explanationHtml = '<div class="explanation">' +
+          '<div class="exp-label">Explanation</div>' +
+          '<div class="exp-text">' + esc(data.explanation) + '</div>' +
+        '</div>';
+      }
+
+      let shortcutHtml = '';
+      if (data.shortcut) {
+        shortcutHtml = '<div class="explanation shortcut-block">' +
+          '<div class="exp-label">Shortcut</div>' +
+          '<div class="exp-text">' + esc(data.shortcut) + '</div>' +
+        '</div>';
+      }
+
+      body = '<div class="list">' +
+        '<div class="item">' +
+          '<div class="q-row">' +
+            '<div class="marker">Q</div>' +
+            '<div class="q-text">' + esc(data.question) + '</div>' +
+          '</div>' +
+          figureHtml +
+          '<div class="options-grid">' +
+            option('A') + option('B') + option('C') + option('D') +
+          '</div>' +
+          explanationHtml +
+          shortcutHtml +
+        '</div>' +
+      '</div>';
     } else {
       const option = letter => '<div class="opt' + (data.correct === letter ? ' correct' : '') + '">' +
         '<div class="key">' + letter + '</div>' +
@@ -747,12 +925,17 @@
       ? waitForAssameseFont(getAssameseFont(cfg))
       : Promise.resolve(true);
 
-    Promise.all([assamesePromise, waitForAllFonts()]).then(results => {
+    Promise.all([assamesePromise, waitForAllFonts()]).then(async results => {
       const fontLoaded = results[0];
       if (token !== previewRenderToken || !poster.isConnected) return;
 
       if (!fontLoaded && data.language === 'as') {
         console.warn('Selected Assamese font is not registered.');
+      }
+
+      if (data.type === 'math') {
+        await typesetMathIn(poster);
+        if (token !== previewRenderToken || !poster.isConnected) return;
       }
 
       requestAnimationFrame(() => {
@@ -855,6 +1038,11 @@
           /* Force layout before fit check */
           void poster.offsetHeight;
           await new Promise(resolve => requestAnimationFrame(resolve));
+
+          /* Typeset math before fit calculation */
+          if (data.type === 'math') {
+            await typesetMathIn(poster);
+          }
 
           /* Fit check — scales content down to fit (if content is too long → fail) */
           const fits = fitPoster(poster);
@@ -1946,7 +2134,7 @@
       button.addEventListener('click', () => setRatio(button.dataset.ratio));
     });
 
-    ['inpSubject', 'inpDirectBatch', 'inpMcqStructured'].forEach(id => {
+    ['inpSubject', 'inpDirectBatch', 'inpMcqStructured', 'inpMathInput'].forEach(id => {
       const element = $(id);
       if (!element) return;
       element.addEventListener('input', renderPreview);
