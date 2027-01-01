@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biodata</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:#e3e7ee;font-family:'Source Sans 3',Arial,sans-serif;color:#1f2937}
+.toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;width:min(210mm,calc(100% - 16px));margin:12px auto;padding:12px;background:#fff;border-radius:12px}
+.toolbar input,.toolbar button{font:inherit;padding:7px 10px;border:1px solid #9aa6b8;border-radius:12px;max-width:100%}
+.toolbar button{background:#1e3a5f;color:#fff;cursor:pointer}
+#sheet{width:210mm;height:297mm;margin:0 auto 16px;padding:8mm;background:#fff;border-radius:12px;overflow:hidden}
+.frame{height:100%;border:1.5px solid #1e3a5f;border-radius:12px;padding:6mm 8mm;display:flex;flex-direction:column;justify-content:space-between;font-size:var(--fs,14px);line-height:1.35}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#1e3a5f;color:#fff;border-radius:12px;padding:12px 16px}
+h1{font-size:2em;letter-spacing:2px}
+header h2{font-size:1.57em;font-weight:600}
+.photo{width:35mm;height:43mm;flex:none;background:#fff;color:#64748b;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.photo img{width:100%;height:100%;border-radius:12px}
+h3{font-size:1.07em;color:#1e3a5f;background:#e8eef6;border-radius:12px;padding:3px 12px;margin-bottom:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 20px;padding:0 6px}
+.row{display:grid;grid-template-columns:125px minmax(0,1fr);gap:6px}
+.row b{font-weight:600}
+.text{padding:0 12px}
+table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #b8c4d6;border-radius:12px;overflow:hidden}
+th,td{padding:5px 10px;text-align:left;border-bottom:1px solid #b8c4d6;border-right:1px solid #b8c4d6;overflow-wrap:anywhere}
+th{background:#e8eef6}
+tr>:last-child{border-right:0}
+tbody tr:last-child td{border-bottom:0}
+section{position:relative}
+.tools{position:absolute;top:1px;right:6px;display:flex;gap:4px}
+.tools button,.same{font:12px Arial,sans-serif;padding:2px 8px;border:1px solid #1e3a5f;border-radius:12px;background:#fff;color:#1e3a5f;cursor:pointer}
+.address{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 12px}
+.address b{display:block}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}
+.same{display:inline-flex;align-items:center;gap:4px}
+#warn{width:100%;text-align:center;color:#b00020}
+footer{display:flex;justify-content:space-between;align-items:flex-end;padding:0 6px}
+.sig{width:65mm;text-align:center}
+#signature{font-family:'Great Vibes',cursive;font-size:32px;line-height:1.5;min-height:48px;white-space:nowrap;overflow:hidden}
+.sig p{border-top:1px solid #1f2937}
+[contenteditable]{outline:none;border-radius:12px;overflow-wrap:anywhere}
+[contenteditable]:hover,[contenteditable]:focus{background:#fff3bf;color:#111}
+.exporting [contenteditable]{background:transparent!important}
+.exporting header [contenteditable]{color:#fff!important}
+@page{size:A4;margin:0}
+@media print{body{background:#fff}.toolbar,.tools,.same{display:none!important}#sheet{margin:0;zoom:1!important}}
+#themes{display:flex;flex-wrap:wrap;gap:6px}
+.toolbar #themes button{width:34px;height:34px;padding:0;border:2px solid #cbd5e1}
+.toolbar input[type=color]{width:44px;height:34px;padding:2px;vertical-align:middle}
+#sheet{background:var(--paper,#ffffff)}
+.frame{border-color:var(--main,#1e3a5f)}
+header{background:var(--main,#1e3a5f);color:var(--on-main,#ffffff)}
+.exporting header [contenteditable]{color:var(--on-main,#ffffff)!important}
+h3{background:var(--badge,#e8eef6);color:var(--on-badge,#1e3a5f)}
+th{background:var(--badge,#e8eef6);color:var(--on-badge,#1e3a5f)}
+table,th,td{border-color:var(--main,#1e3a5f)}
+.row b,.address b,footer b{color:var(--main,#1e3a5f)}
+</style>
+</head>
+<body>
+<div class="toolbar">
+<label>Photo <input type="file" id="photoInput" accept="image/*"></label>
+<label>Signature <input type="text" id="sigInput" placeholder="Type your name" maxlength="28"></label>
+<label>Font size <input type="range" id="size" min="11" max="18" step="0.5" value="14"> <output id="sizeOut">14px</output></label>
+<span id="themes"></span>
+<label>Header <input type="color" id="cMain" value="#1e3a5f"></label>
+<label>Badge <input type="color" id="cBadge" value="#e8eef6"></label>
+<label>Page <input type="color" id="cPaper" value="#ffffff"></label>
+<button id="addSection">+ New section</button>
+<button id="undo">Undo delete</button>
+<button id="download">Download as PNG</button>
+<div id="warn"></div>
+</div>
+<main id="sheet"><div class="frame">
+<header>
+<div><h1>BIODATA</h1><h2 contenteditable>[Enter Name]</h2><p contenteditable>[Enter Mobile]</p><p contenteditable>[Enter Email]</p></div>
+<div class="photo" id="photo">Passport size<br>photo</div>
+</header>
+<section><h3 contenteditable>Personal Details</h3><div class="grid" id="personal"></div></section>
+<section><h3 contenteditable>Contact Details</h3><div class="address">
+<div><b contenteditable>Current Address</b><div id="current" contenteditable>[Enter Current Address]</div></div>
+<div><div class="head"><b contenteditable>Permanent Address</b><label class="same" data-html2canvas-ignore><input type="checkbox" id="same"> Same as current</label></div><div id="permanent" contenteditable>[Enter Permanent Address]</div></div>
+</div></section>
+<section><h3 contenteditable>Educational Qualifications</h3>
+<div class="tools" data-html2canvas-ignore><button id="addRow">+ Row</button><button id="delRow">Delete row</button></div>
+<table>
+<thead><tr><th contenteditable>Degree / Class</th><th contenteditable>Board / University</th><th contenteditable>Year</th><th contenteditable>Percentage</th></tr></thead>
+<tbody>
+<tr><td contenteditable>[Degree/Class 1]</td><td contenteditable>[Board/University]</td><td contenteditable>[Year]</td><td contenteditable>[Percentage]</td></tr>
+<tr><td contenteditable>[Degree/Class 2]</td><td contenteditable>[Board/University]</td><td contenteditable>[Year]</td><td contenteditable>[Percentage]</td></tr>
+</tbody>
+</table></section>
+<section><h3 contenteditable>Skills &amp; Strengths</h3><p class="text" contenteditable>[Enter Skills]</p></section>
+<section><h3 contenteditable>Work Experience</h3><p class="text" contenteditable>[Enter Experience or Fresher]</p></section>
+<section><h3 contenteditable>Declaration</h3><p class="text" contenteditable>I hereby declare that the information given above is true to the best of my knowledge and belief.</p></section>
+<footer>
+<div><p><b>Place:</b> <span contenteditable>[Enter City]</span></p><p><b>Date:</b> <span contenteditable>[Enter Date]</span></p></div>
+<div class="sig"><div id="signature" contenteditable></div><p contenteditable>Signature</p></div>
+</footer>
+</div></main>
+<script>
+const $ = id => document.getElementById(id);
+const rows = (target, list) => list.forEach(([label, value]) => {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `<b contenteditable>${label}</b><span contenteditable>${value}</span>`;
+  $(target).append(row);
+});
+rows('personal', [["Father's Name","[Enter Father's Name]"],["Mother's Name","[Enter Mother's Name]"],['Date of Birth','[DD/MM/YYYY]'],['Gender','[Male/Female]'],['Marital Status','[Single/Married]'],['Nationality','Indian'],['Languages Known','[Enter Languages]']]);
+
+// Crop the photo to the frame's shape so the export does not stretch it
+$('photoInput').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = 700; c.height = 860;
+    const s = Math.max(c.width / img.width, c.height / img.height);
+    c.getContext('2d').drawImage(img, (c.width - img.width * s) / 2, (c.height - img.height * s) / 2, img.width * s, img.height * s);
+    const out = new Image();
+    out.alt = 'Photo';
+    out.src = c.toDataURL('image/png');
+    $('photo').replaceChildren(out);
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+};
+
+$('sigInput').oninput = e => $('signature').textContent = e.target.value;
+
+// Paste as plain text so the design stays intact
+document.addEventListener('paste', e => {
+  if (!e.target.closest('[contenteditable]')) return;
+  e.preventDefault();
+  document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+});
+
+const fit = () => $('sheet').style.zoom = Math.min(1, (document.documentElement.clientWidth - 16) / $('sheet').offsetWidth);
+addEventListener('resize', fit);
+fit();
+
+const sheet = $('sheet'), frame = sheet.querySelector('.frame');
+const check = () => $('warn').textContent = frame.scrollHeight > frame.clientHeight + 1
+  ? 'Content is longer than one A4 page. Reduce the font size or delete something.' : '';
+$('size').oninput = e => {
+  frame.style.setProperty('--fs', e.target.value + 'px');
+  $('sizeOut').textContent = e.target.value + 'px';
+  check();
+};
+
+// Same as current address
+const sync = () => { if ($('same').checked) $('permanent').innerText = $('current').innerText; };
+$('same').onchange = () => { $('permanent').contentEditable = !$('same').checked; sync(); check(); };
+$('current').oninput = sync;
+
+// Education rows: delete removes the row last clicked, otherwise the last row
+const body = document.querySelector('tbody');
+const removed = [];
+let picked = null;
+body.addEventListener('focusin', e => picked = e.target.closest('tr'));
+const remove = el => {
+  removed.push({ el, parent: el.parentNode, next: el.nextElementSibling });
+  el.remove();
+  check();
+};
+$('addRow').onclick = () => {
+  const tr = body.insertRow();
+  ['[Degree/Class]', '[Board/University]', '[Year]', '[Percentage]'].forEach(text => {
+    const td = tr.insertCell();
+    td.contentEditable = true;
+    td.textContent = text;
+  });
+  check();
+};
+$('delRow').onclick = () => {
+  const row = picked && picked.isConnected ? picked : body.rows[body.rows.length - 1];
+  if (row) remove(row);
+  picked = null;
+};
+
+// Sections: every section gets a delete button
+const addDelete = section => {
+  let tools = section.querySelector('.tools');
+  if (!tools) {
+    tools = document.createElement('div');
+    tools.className = 'tools';
+    tools.setAttribute('data-html2canvas-ignore', '');
+    section.prepend(tools);
+  }
+  const b = document.createElement('button');
+  b.textContent = '✕ Section';
+  b.onclick = () => remove(section);
+  tools.append(b);
+};
+document.querySelectorAll('.frame section').forEach(addDelete);
+$('addSection').onclick = () => {
+  const s = document.createElement('section');
+  s.innerHTML = '<h3 contenteditable>New Section</h3><p class="text" contenteditable>Write details here</p>';
+  frame.insertBefore(s, frame.querySelector('footer'));
+  addDelete(s);
+  check();
+};
+$('undo').onclick = () => {
+  const last = removed.pop();
+  if (!last) return;
+  const next = last.next && last.next.parentNode === last.parent ? last.next
+    : last.parent === frame ? frame.querySelector('footer') : null;
+  last.parent.insertBefore(last.el, next);
+  check();
+};
+frame.addEventListener('input', check);
+
+// Colour themes: [name, header/border, badge, page]
+const themes = [
+  ['Navy', '#1e3a5f', '#e8eef6', '#ffffff'],
+  ['Teal', '#0f5c5c', '#d7efec', '#fbfefd'],
+  ['Maroon', '#6b1e2e', '#f6e1e5', '#fffafa'],
+  ['Green', '#2f5233', '#e2efda', '#fcfdf9'],
+  ['Purple', '#4b2e83', '#ebe4f7', '#fdfcff'],
+  ['Gold', '#3a3226', '#f1dfae', '#fffdf6'],
+  ['Solid blue', '#1d4ed8', '#1d4ed8', '#f7f9ff'],
+  ['Black & white', '#222222', '#e6e6e6', '#ffffff']
+];
+// Pick black or white text, whichever reads better on the colour
+const textOn = hex => {
+  const [r, g, b] = [1, 3, 5].map(i => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? '#000000' : '#ffffff';
+};
+// Dark page colours are not used, so the body text stays readable
+const applyColors = () => {
+  if (textOn($('cPaper').value) === '#ffffff') $('cPaper').value = '#ffffff';
+  // Keep header colour dark enough to work as label text on the page
+  const main = $('cMain').value, badge = $('cBadge').value;
+  const vars = { '--main': main, '--on-main': textOn(main), '--badge': badge, '--on-badge': textOn(badge), '--paper': $('cPaper').value };
+  Object.entries(vars).forEach(([k, v]) => sheet.style.setProperty(k, v));
+  if (textOn(main) === '#000000') {
+    sheet.querySelectorAll('.row b, .address b, footer b').forEach(el => el.style.color = '#1f2937');
+  } else {
+    sheet.querySelectorAll('.row b, .address b, footer b').forEach(el => el.style.color = '');
+  }
+};
+themes.forEach(([name, main, badge, paper]) => {
+  const b = document.createElement('button');
+  b.title = name;
+  b.setAttribute('aria-label', name + ' theme');
+  b.style.background = `linear-gradient(135deg, ${main} 55%, ${badge} 55%)`;
+  b.onclick = () => {
+    $('cMain').value = main; $('cBadge').value = badge; $('cPaper').value = paper;
+    applyColors();
+  };
+  $('themes').append(b);
+});
+['cMain', 'cBadge', 'cPaper'].forEach(id => $(id).oninput = applyColors);
+
+$('download').onclick = async () => {
+  if (!window.html2canvas) return alert('Connect to the internet and reload to export.');
+  if (frame.scrollHeight > frame.clientHeight + 1) return alert('The text is too long for one A4 page. Please shorten it.');
+  document.activeElement.blur();
+  sheet.style.zoom = 1;
+  sheet.classList.add('exporting');
+  try {
+    await document.fonts.ready;
+    const canvas = await html2canvas(sheet, { scale: 2480 / sheet.offsetWidth, backgroundColor: null });
+    const a = document.createElement('a');
+    a.download = 'Biodata.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  } finally {
+    sheet.classList.remove('exporting');
+    fit();
+  }
+};
+</script>
+</body>
+</html>
