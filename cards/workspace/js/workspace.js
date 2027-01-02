@@ -142,7 +142,9 @@
   }
 
   async function waitForAllFonts() {
-    if (document.fonts && document.fonts.ready) {
+    if (!document.fonts) return;
+    if (document.fonts.status === 'loaded') return;   /* fast path — no await */
+    if (document.fonts.ready) {
       try { await document.fonts.ready; } catch (_) {}
     }
   }
@@ -188,6 +190,10 @@
     if (!document.fonts || typeof document.fonts.load !== 'function') return false;
     try {
       const sample = 'অসমীয়া ৰ ৱ';
+      /* Fast path — font already loaded from previous render */
+      if (document.fonts.check('16px "' + fontName + '"', sample)) {
+        return true;
+      }
       const faces = await document.fonts.load('16px "' + fontName + '"', sample);
       await document.fonts.ready;
       return faces.length > 0 && document.fonts.check('16px "' + fontName + '"', sample);
@@ -847,13 +853,68 @@
     viewport.style.aspectRatio = dims.w + ' / ' + dims.h;
   }
 
-  /* ===== QR ===== */
+  /* ===== QR CACHE — render once per URL, reuse as <img> ===== */
+  const qrCache = { url: null, dataUrl: null };
 
   function renderQR(container, url) {
     if (!container) return;
     container.innerHTML = '';
     if (!url || !global.QRCode) return;
 
+    /* Cache hit — instant */
+    if (qrCache.url === url && qrCache.dataUrl) {
+      const img = document.createElement('img');
+      img.src = qrCache.dataUrl;
+      img.style.width = '100%';
+      img.style.height = '100%';
+      img.style.display = 'block';
+      container.appendChild(img);
+      return;
+    }
+
+    /* Cache miss — render QRCode in offscreen, extract data URL, cache */
+    try {
+      const temp = document.createElement('div');
+      temp.style.cssText = 'position:fixed;left:-99999px;top:0;opacity:0;pointer-events:none;';
+      document.body.appendChild(temp);
+
+      new QRCode(temp, {
+        text: url,
+        width: 200,
+        height: 200,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      const qrCanvas = temp.querySelector('canvas');
+      const qrImg = temp.querySelector('img');
+      let dataUrl = null;
+
+      if (qrCanvas) {
+        try { dataUrl = qrCanvas.toDataURL('image/png'); } catch (_) {}
+      }
+      if (!dataUrl && qrImg && qrImg.src && qrImg.src.indexOf('data:') === 0) {
+        dataUrl = qrImg.src;
+      }
+
+      temp.remove();
+
+      if (dataUrl) {
+        qrCache.url = url;
+        qrCache.dataUrl = dataUrl;
+
+        const img = document.createElement('img');
+        img.src = dataUrl;
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.display = 'block';
+        container.appendChild(img);
+        return;
+      }
+    } catch (error) {
+      console.error('QR generation failed:', error);
+    }
+
+    /* Fallback — direct render (if cache-miss extraction failed) */
     try {
       new QRCode(container, {
         text: url,
@@ -1007,9 +1068,6 @@
       const totalPages = chunks.length;
       let processed = 0;
 
-      /* Adaptive HD scale — targets ~4000px max dimension:
-         1:1 (1080), 4:5 (1350), 3:4 (1440) → scale 3
-         16:9 (1920), 9:16 (1920)           → scale 2 (already 4K UHD) */
       const dims = RATIO_DIMS[data.ratio] || RATIO_DIMS['4:5'];
       const maxDim = Math.max(dims.w, dims.h);
       const captureScale = Math.max(2, Math.min(3, 4000 / maxDim));
@@ -1022,8 +1080,6 @@
 
         setStatus('Rendering page ' + (index + 1) + ' of ' + totalPages + '…', '');
 
-        /* Single render — build final poster directly with PROVISIONAL id.
-           No probe needed — fit check runs on the real poster before ID reserve. */
         const offscreen = document.createElement('div');
         offscreen.style.cssText = 'position:fixed;left:-99999px;top:0;pointer-events:none';
         offscreen.innerHTML = buildPosterHTML(chunkData, 'PROVISIONAL');
@@ -1035,23 +1091,20 @@
         let entry = null;
 
         try {
-          /* Force layout before fit check */
           void poster.offsetHeight;
           await new Promise(resolve => requestAnimationFrame(resolve));
 
-          /* Typeset math before fit calculation */
           if (data.type === 'math') {
             await typesetMathIn(poster);
           }
 
-          /* Fit check — scales content down to fit (if content is too long → fail) */
           const fits = fitPoster(poster);
           if (!fits) {
             alert('Image ' + (index + 1) + ' of ' + totalPages + ' does not fit. ' + processed + ' image(s) already downloaded.');
             break;
           }
 
-          /* Reserve ID only after fit passes */
+          /* Reserve ID — parallel DB writes now inside reserveIdAsync */
           entry = await PKStore.reserveIdAsync(
             cfg,
             PKStore.loadSeq(),
@@ -1059,11 +1112,9 @@
             data.subjectName
           );
 
-          /* Swap PROVISIONAL for real ID */
           const badge = poster.querySelector('.h-badge');
           if (badge) badge.textContent = entry.id;
 
-          /* Force reflow + re-check fit (badge text change rarely shifts layout) */
           void poster.offsetHeight;
           const bodyElement = poster.querySelector('.list');
           if (bodyElement && bodyElement.scrollHeight > bodyElement.clientHeight + 1) {
@@ -1072,58 +1123,62 @@
 
           await new Promise(resolve => requestAnimationFrame(resolve));
 
-          /* Capture at HD scale */
+          /* Capture — imageTimeout reduced from 8000 to 5000 */
           const canvas = await global.html2canvas(poster, {
             scale: captureScale,
             backgroundColor: '#fafbfc',
             useCORS: true,
             allowTaint: false,
             logging: false,
-            imageTimeout: 8000
+            imageTimeout: 5000
           });
 
-          const imageUrl = canvas.toDataURL('image/png');
+          /* toBlob — async PNG encode, no base64 step, doesn't block UI */
+          const blob = await new Promise(function(resolve) {
+            canvas.toBlob(resolve, 'image/png');
+          });
 
-          /* Free canvas memory immediately */
           canvas.width = 0;
           canvas.height = 0;
 
+          if (!blob) throw new Error('PNG encoding failed.');
+
+          const imageUrl = URL.createObjectURL(blob);
           const anchor = document.createElement('a');
           anchor.href = imageUrl;
           anchor.download = entry.id.replace(/\//g, '-') + '.png';
           document.body.appendChild(anchor);
           anchor.click();
           anchor.remove();
+          setTimeout(function() { URL.revokeObjectURL(imageUrl); }, 10000);
         } finally {
           offscreen.remove();
         }
 
         processed++;
 
+        /* Fire-and-forget history save — don't await, don't block button */
         if (global.PKHistory && entry) {
-          try {
-            await global.PKHistory.save({
-              app: 'poster',
-              type: 'poster',
-              nativeId: entry.id,
-              metadata: {
-                subject: data.subjectName || '',
-                subjectCode: data.subjectCode || '',
-                type: data.type || 'direct',
-                language: data.language || 'en',
-                ratio: data.ratio || '4:5',
-                pageNum: index + 1,
-                totalPages
-              }
-            });
-          } catch (historyError) {
+          global.PKHistory.save({
+            app: 'poster',
+            type: 'poster',
+            nativeId: entry.id,
+            metadata: {
+              subject: data.subjectName || '',
+              subjectCode: data.subjectCode || '',
+              type: data.type || 'direct',
+              language: data.language || 'en',
+              ratio: data.ratio || '4:5',
+              pageNum: index + 1,
+              totalPages: totalPages
+            }
+          }).catch(function(historyError) {
             console.warn('[Workspace] Shared generated-content history save failed:', historyError);
-          }
+          });
         }
 
-        /* Minimal delay between pages (was 400ms) */
         if (index < totalPages - 1) {
-          await new Promise(resolve => setTimeout(resolve, 100));
+          await new Promise(resolve => setTimeout(resolve, 50));
         }
       }
 
